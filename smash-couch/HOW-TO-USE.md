@@ -2,7 +2,7 @@
 
 ## What this download contains
 
-[Download the launcher ZIP](https://github.com/eatkinson234/metal-backend/raw/refs/heads/main/smash-couch/downloads/Smash-Couch-58.4.0-macOS-arm64.zip).
+[Download the launcher ZIP](https://github.com/AOE-234/metal-backend/raw/refs/heads/main/smash-couch/downloads/Smash-Couch-58.4.0-macOS-arm64.zip).
 
 This is **the Smash Couch controller-lobby launcher only**. It contains no Smash Bros. game, emulator bundle, keys, firmware, saves or shader cache. It runs locally without an AI service or paid subscription.
 
