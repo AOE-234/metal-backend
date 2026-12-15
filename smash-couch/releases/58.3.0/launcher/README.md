@@ -1,10 +1,7 @@
-# 启动器 58.3.0
+# Launcher 58.3.0
 
-对应正式安装提交 `3019700648524392780b0e748024242b1ad6f4b3`，运行包 r16。任意面键/Menu 加入、多人同时加入、统一标准位置映射、按键动画、八逻辑配置、数字扳机与交接锁存、全屏快捷键、输入遥测。默认 4 ms 轮询；事件输入为可选且缺少真实背景控制器验收。
+Use the [build steps for r16](../README.md) on Apple Silicon with the macOS 26.5 SDK. Use a fresh directory and keep your working app separate.
 
-```sh
-bash ./run-cpu-checks.sh
-bash ./build-launcher.sh
-```
+The original installation recorded 127 passing checks. Private paths were removed from the published test data. The unchanged launcher checks require the original settings, so the full public suite cannot pass with these substituted files.
 
-原机记录 127 软件检查通过；公开脱敏夹具与原生产门禁的私有种子身份不兼容，未通过公开副本的全套检查，也未削弱门禁。构建和实际运行仍需原生依赖与批准配置。详见 [来源/脱敏清单](SNAPSHOT.json)、[上级构建说明](../README.md)。
+[Source record](SNAPSHOT.json) · [Original technical notes](https://github.com/AOE-234/metal-backend/blob/2d8f46d5ac3bc1a1df5b7741edb0996fddb4da22/smash-couch/releases/58.3.0/launcher/README.md)

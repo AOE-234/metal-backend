@@ -1,38 +1,19 @@
 ---
-name: Bug 报告
-about: 报告项目中的 Bug
-title: "[BUG] "
+name: Report a problem
+about: Tell us what went wrong and how to repeat it
+title: "[Bug] "
 labels: bug
-assignees: ""
 ---
 
-## Bug 描述
+## What did you try?
 
-请清晰简洁地描述 Bug 是什么。
+## What did you expect, and what happened instead?
 
-## 复现步骤
+## Your setup
 
-1. 执行 '...'
-2. 观察 '...'
-3. 出现错误
+- Mac chip and macOS version
+- Launcher version and matching game software
+- Controller model and connection method
+- For Joy-Con, generation, side and single or paired use
 
-## 期望行为
-
-请描述你期望发生什么。
-
-## 环境信息
-
-- macOS 版本：
-- 芯片型号（M1/M2/M3）：
-- devkitPro 版本：
-- .NET 版本：
-- Rust 版本：
-- metal-shaderconverter 版本：
-
-## 日志/截图
-
-如有相关日志或截图请附上。
-
-## 补充说明
-
-任何其他补充信息。
+Remove personal information from screenshots. Leave out private files, keys and game data.

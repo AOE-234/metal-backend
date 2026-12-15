@@ -1,27 +1,12 @@
 ---
-name: 功能请求
-about: 建议新功能或改进
-title: "[FEATURE] "
+name: Suggest an improvement
+about: Describe something you would like to do
+title: "[Idea] "
 labels: enhancement
-assignees: ""
 ---
 
-## 功能描述
+## What are you trying to do?
 
-请描述你希望添加的功能。
+## What gets in the way?
 
-## 使用场景
-
-这个功能在什么场景下会被使用？解决什么问题？
-
-## 建议实现
-
-如果你有具体的实现想法，请描述。
-
-## 替代方案
-
-是否有其他替代方案可以考虑？
-
-## 补充说明
-
-任何其他补充信息。
+## What would make this easier?

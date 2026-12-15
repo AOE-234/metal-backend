@@ -1,21 +1,11 @@
-# 贡献指南
+# Help improve Smash Couch
 
-## 分支策略
-main（稳定） ← develop ← feature/* | hotfix/* | release/*
+Describe a problem or an improvement in plain English. Include your launcher version, Mac chip, macOS version, controller model, what you tried and what happened. For Joy-Con, say which generation, which side, and whether you used a pair.
 
-## 提交规范（约定式提交）
-```
-<type>(<scope>): <描述>
-type:  feat|fix|docs|test|refactor|perf|build|ci|chore
-scope: metal|gal|shader|demo|cmd|tools|docs|test
-```
+Keep personal paths, device identifiers and private files out of reports. Never attach game files, keys, firmware, settings, saves or caches.
 
-## Agent 会话流程
-1. 读取 NEXT_TASK.md
-2. 在 PROGRESS.md 中标记 🔄
-3. 执行 → 验证 → 标记 ✅
-4. 提交 + 运行 gen_next_task.py
-5. 记录到 SESSION_LOG.md
+## Code changes
 
-## 语言要求
-本项目所有文档、注释、提交信息均使用简体中文。代码标识符（变量名、函数名、类名）可使用英文，但注释必须使用中文。AI Agent 在进行推理和思考时也应使用中文上下文。
+Use a separate branch and a short English summary. Explain how to reproduce the problem and how you checked the fix. For controller work, run the [offline checks](smash-couch/releases/58.9.2/) and distinguish simulated input from physical play. Preserve the checks that protect existing installations.
+
+The upstream graphics project keeps its own engineering records and task list. Use its contribution rules when submitting changes there.

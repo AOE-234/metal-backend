@@ -1,8 +1,5 @@
-# 深度快照内存诊断/修复候选 — 未安装
+# Memory use experiment
 
-针对一次约 12.15→16.82 GiB 内存上升的待验证假设。
+A session grew from about 12.15 to 16.82 GiB. The first patch adds counters to r21. The second applies on top and accounts for snapshot allocations when deciding when to send work to the graphics chip.
 
-- `r21-snapdiag-step0.patch`：`0fdd732`，相对正式 r21，增加计数/驻留诊断。
-- `r21-snapflush-step1.patch`：`ce275b2`，相对诊断版本，将快照分配字节纳入提交权重。
-
-原机记录为编译和审查适合受控测量；诊断烟测正常结束，但没有呈现帧或触发快照，因此不是内存根因或修复验证。未运行游戏 A/B，未安装。候选不是严格全局字节上限；后续需冻结规则、视觉和性能检查。不要直接替换当前运行包。
+The short test displayed no frames and made no snapshots. It established neither the cause nor a fix. This experiment sets no hard overall memory limit and was never installed.

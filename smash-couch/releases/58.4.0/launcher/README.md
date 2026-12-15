@@ -1,7 +1,7 @@
-# Smash Couch 启动器 58.4.0
+# Launcher 58.4.0
 
-来源 `921c5533659f104f319f3346ae54bae4f02cdb95`，对应正式安装 r21 运行包。新增停止期间保持中立、未映射按钮动画、Sony 配对说明修正。保留同时加入、标准位置映射、扳机/交接锁存、八逻辑配置、原生全屏和遥测；默认轮询，事件输入为未完整硬件验收的可选项。
+Use the [build steps for r21](../README.md) on Apple Silicon with the macOS 26.5 SDK. Use a fresh directory and keep your working app separate.
 
-[下载应用](../../../downloads) · [使用说明](../../../HOW-TO-USE.md) · [源码/夹具来源](SNAPSHOT.json)
+The original installation recorded 127 passing checks. Private paths were removed from the published test data. The unchanged launcher checks require the original settings, so the full public suite cannot pass with these substituted files.
 
-运行 `bash ./run-cpu-checks.sh`、`bash ./build-launcher.sh`。公开脱敏夹具与固定私有种子门禁不一致；原机 127 检查通过不等于公开副本通过。应用包为 ad hoc 签名、未公证、需要匹配本地配置，不是完整便携安装器。
+[Source record](SNAPSHOT.json) · [Original technical notes](https://github.com/AOE-234/metal-backend/blob/2d8f46d5ac3bc1a1df5b7741edb0996fddb4da22/smash-couch/releases/58.4.0/launcher/README.md)

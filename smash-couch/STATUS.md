@@ -1,36 +1,16 @@
-# Smash Couch 最新进度 — 2026-10-13
+# What's new in 58.9.2
 
-**最新正式安装：启动器 58.4.0 + 原生 Metal .58 r21**，2026-10-13 01:03 MDT 安装。两个已安装可执行文件与运行包清单的 SHA-256 本次重新核对。[源码/构建/回滚](releases/58.4.0)、[构建身份](releases/58.4.0/BUILD-IDENTITY.json)。
+[Before you download](HOW-TO-USE.md) · [Controller guide](CONTROLLERS.md)
 
-按用户新增授权，现提供 [Smash Couch 启动器应用下载](downloads)，以及 [How to use / 使用说明](HOW-TO-USE.md)。ZIP 内含原应用的四个文件，以及离线 README/MIT 许可，解压逐文件一致，签名验证通过；不含 Nintendo 游戏、模拟器应用、固件、密钥、存档、配置和缓存。它仍需要兼容的本地批准运行包，不是便携完整安装器。
+Since the previous public download, 58.4.0, the lobby has gained the following features.
 
-## 已安装变化
+- **58.8.0** added direct Bluetooth connections for Switch 2 controllers. Two Joy-Con 2 can play as a pair or separately.
+- **58.9.0** added sideways controls for the original right Joy-Con and separate Start and Leave hints on each player's card.
+- **58.9.1** switched to a matching game app named Super Smash Bros. Ultimate. The older r21 setup cannot run this version.
+- **58.9.2** improved pairing instructions and error messages, added Home as Leave for the Switch 2 GameCube controller, and keeps up to ten automatic save backups after normal exits.
 
-- r21 新帧节奏已启用，已核对 `pacing-legacy` 不存在；取代 58.3/r16 的 legacy 默认效果。
-- 避免每次加载结束重写完整着色器缓存，降低中断时缓存被丢弃风险。
-- 编译失败时不使用不匹配的着色器替代，保留受保护失败路径。
-- 控制器名称键盘框结束后不重放框内按键；关闭游戏期间输入保持中立；修正未映射按钮动画和 Sony 配对提示。
-- 继承此前明确加入、八逻辑槽位、标准位置映射、扳机与交接锁存、全屏快捷键和输入遥测。默认仍是 4 ms 轮询，事件模式未获真实控制器背景及时性验收。
+## What has been checked
 
-## 记录的验证，不是本次新运行
+Xbox, PS4, Joy-Con 2 and an original right Joy-Con have been used in play on the development Mac. [Check your model](CONTROLLERS.md) for exceptions. The original left Joy-Con by itself still lacks a complete sideways layout.
 
-原机安装记录为 127 启动器软件检查通过、运行门禁通过。初始两次预热约 35.2/33.5 秒、零错误；两轮缓存补充后最后两次约 38.1/35.6 秒，20,856 程序、26,258 准备流水线，零编译失败。新增缓存覆盖来自已见内容，不代表未见角色/效果无需首次编译；这些缓存没有上传。
-
-显示节奏记录共 12 次新/12 次旧启动，包含 r20 与精确 r21 记录；报告两刷新显示比例为 99.87–100%。**不是每次都通过原 99.9% 规则**：验收记录明确 A1 和 play1 A3 未满足，一次有通知横幅干扰；独立审查接受的是有范围的取舍，不能写成所有冻结条件通过。软件“完成画面到显示”约 16.78 vs 17.41 ms，不是物理按键到画面测量。
-
-随机八 CPU 巡视中 43/45 个超过 100 ms 的战斗卡顿与首次着色器/流水线工作同期；这是关联与内容覆盖记录，不是每个卡顿的充分根因。四轮缓存补充来源约 2 小时 20 分钟，随机场景不能代替严格匹配 A/B，更不是八真实控制器验收。两次无首次工作解释的卡顿仍未归因。
-
-## 未解决：内存、首见卡顿、物理输入与显示覆盖
-
-第五次八 CPU 巡视的内存约两秒内从 12.15 升到 16.82 GiB，被测试的 16 GiB 保护终止（143）；当前启动器在此机的保护为 24 GiB，不能推断真实会话一定安全。深度快照分配/驻留是待验证假设，不是已证明或已修复的原因。约 0.3 秒结果画面切换暂停、首见内容卡顿、真实输入组合/端到端延迟、两/四/八真实控制器及 60 Hz 电视仍有验证空缺。
-
-## 未安装的实验
-
-- [r21q.3 源码增量](experiments/r21q3)：两帧队列软件测量可减少约一帧等待，但匹配结束出现重复帧取舍；短队列未安装。并发编译 opt-in 冷加载无明确收益，保持关闭。完整身份与补丁结果已核对。
-- [深度快照诊断与提交权重候选](experiments/depth-snapshot-memory)：诊断 `0fdd732`、提交权重 `ce275b2` 已编译/审查为可做受控实验；诊断烟测未呈现帧或触发快照。没有游戏 A/B 或安装，不是内存问题已解决。
-
-## 本次发布检查
-
-r16→r21 增量重建 5,198 源文件逐一匹配；r21q.3 增量完整树一致；启动器生产源码与已安装源提交一致。ZIP 含 4 个应用文件及 2 个文档，无链接或额外载荷，完整字节往返与签名检查通过。没有新运行游戏、安装或系统设置改动。
-
-公开脱敏夹具仍与原生产门禁的私有种子不兼容，此前已复现拒绝；本次不重复失败检查或削弱门禁。原机 127 项记录不等于公开夹具的新通过。保留 [.53](BUILD.md)、[58.2](releases/58.2.0)、[58.3](releases/58.3.0) 历史与原项目。
+The offline checks covered lobby behavior and controller input. They cannot tell you how quickly a particular TV or controller responds. No new gameplay or graphics tests were run for this publication.

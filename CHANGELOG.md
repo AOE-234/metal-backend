@@ -1,50 +1,10 @@
-# 变更日志
+# Smash Couch release history
 
-本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式，
-版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+[Find the right download](smash-couch/downloads/) · [Full controller guide](smash-couch/CONTROLLERS.md)
 
-## [2026-10-13] — 58.4.0/r21 与启动器应用下载
+- **58.9.2** — [Switch 2 support, original right Joy-Con improvements, clearer prompts and automatic save backups](smash-couch/STATUS.md). Requires r24-named.
+- **58.4.0** — [First launcher ZIP and revised frame timing](smash-couch/releases/58.4.0/). Requires r21.
+- **58.3.0** — [Press a button to join and use one standard layout](smash-couch/releases/58.3.0/). Uses r16.
+- **58.2.0** — [Graphics, memory, input and shutdown fixes](smash-couch/releases/58.2.0/). Uses r15.
 
-- 更新已安装源码/身份/构建与回滚，新帧节奏启用。
-- 用户授权独立上传 Smash Couch 启动器 ZIP，新增完整使用说明、SHA-256 和四文件包清单。
-- 明确不含游戏或模拟器应用，依赖已有本地配置、ad hoc 签名且未公证。
-- 记录未解决内存上升、首见卡顿和物理输入验证空缺；实验候选与已安装版本分别列出。
-
-## [2026-10-12] — 最新安装版本 58.3.0 / r16
-
-- 新增已安装 58.3.0/r16 源码快照、完整身份清单、补丁、构建与回滚说明。
-- 同步加入/输入/全屏功能与原机验证记录，明确当前保留 legacy pacing。
-- 单独公开最新 r19 实验增量，明确未安装，保留待完成 A/B 与真实输入验收。
-
-## [2026-10-11] — Smash Couch 58.2.0 原生 Metal 源码同步
-
-- 同步已安装 .58 r15 模拟器与 58.2.0 启动器源码、身份清单、构建与回滚说明。
-- 更新反馈绘制、后台编译与配方保存、输入队列、内存保留、退出与宿主访问崩溃修复的证据及边界。
-- 记录用户最新流畅反馈；保留未覆盖场景和未安装 58.3/r16 工作的区别。
-- 保留原项目及 .53 历史快照；无游戏文件、密钥、固件、存档、运行缓存或签名应用。
-
-## [未发布]
-
-### 新增
-- 项目仓库模板初始化
-- Phase 0（开发环境与工具链搭建）全部 15 个任务完成
-- 4 个 Ally Skill 创建（toolchain/shader-debug/metal-api/gal-mapping）
-- Agent 操作系统（AGENTS.md + PROGRESS.md + NEXT_TASK.md + SESSION_LOG.md）
-- tools-verify.sh 环境验证脚本（15 项检查 + Path A 端到端）
-- VS Code 工作区配置（扩展推荐/设置/启动/任务）
-- CI/CD 流水线（GitHub Actions）
-
-### 变更
-- 无
-
-### 弃用
-- 无
-
-### 移除
-- 无
-
-### 修复
-- 无
-
-### 安全
-- 无
+[Original project change log and historical notes](https://github.com/AOE-234/metal-backend/blob/2d8f46d5ac3bc1a1df5b7741edb0996fddb4da22/CHANGELOG.md)
