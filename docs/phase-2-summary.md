@@ -1,429 +1,429 @@
-# Phase 2 总结 — 渐进式渲染 Demo
+# Phase 2 summary — Progressive rendering demos
 
-> **阶段**: Phase 2 — 渐进式渲染 Demo
-> **状态**: ✅ 全部完成（19/19 任务）
-> **时间跨度**: 2026-06-12 05:14 → 2026-06-13 02:48（约 22 小时）
-> **出口标准**: D8 复杂 Demo 在 M1 上 ≥60fps，且 D1-D8 均有构建、运行和证据产物
-> **出口达成**: D8 离屏 1098 FPS（超目标 18×），窗口 ~59 FPS（vsync 60Hz 限流）
+> **Stage**: Phase 2 — Progressive rendering demos
+> **Status**: ✅ All 19/19 tasks completed
+> **Duration**: 2026-06-12 05:14 → 2026-06-13 02:48 (about 22 hours)
+> **Acceptance criteria**: D8 must reach ≥60fps on M1. Keep build records, run logs and outputs for D1-D8
+> **Results**: D8 reached 1098 FPS offscreen (18× the target) and about 59 FPS in a window with 60Hz vertical sync
 
 ---
 
-## 一、阶段目标与达成
+## 1. Phase goals and results
 
-### 1.1 核心目标
+### 1.1 Main goals
 
-通过 8 个渐进式 Demo（D1→D8），验证 Metal 后端的完整渲染能力：
+Test the Metal backend in eight increasingly complex demos (D1→D8)
 
-- **从零到 PBR**：从最简三角形到完整的 PBR + 后处理 + 粒子系统
-- **着色器路径验证**：Path A（Slang→DXIL→MSC→metallib）端到端可用
-- **性能基线**：M1 上 D8 ≥60fps
-- **开发体验**：窗口实时预览 + 统一构建入口
+- **From a triangle to PBR** — Start with a triangle and build up to physically based rendering, post-processing and particles
+- **Shader path** — Verify Path A end to end (Slang→DXIL→MSC→metallib)
+- **Performance baseline** — D8 ≥60fps on M1
+- **Developer tools** — Live window previews and a common build command
 
-### 1.2 任务清单
+### 1.2 Task list
 
-| ID | 任务 | 状态 | 完成时间 |
+| ID | Task | Status | Completion time |
 |----|------|------|----------|
-| P2.0 | 规格收口：D1-D8 验收标准 + 证据格式 | ✅ | 2026-06-12T05:14 |
-| P2.1 | D1 Hello Triangle 实现 | ✅ | 2026-06-12T05:27 |
-| P2.2 | D1 运行验证 | ✅ | 2026-06-12T05:39 |
-| P2.3 | D2 Textured Quad 实现（首次 Path A） | ✅ | 2026-06-12T05:48 |
-| P2.4 | D2 运行验证 | ✅ | 2026-06-12T06:01 |
-| P2.5 | D3 Multi-Texture 实现 + 验证 | ✅ | 2026-06-12T06:10 |
-| P2.6 | D4 Basic Lighting 实现 + 验证 | ✅ | 2026-06-12T07:30 |
-| P2.6a | 预览窗口（NSWindow + CAMetalLayer） | ✅ | 2026-06-12T15:39 |
-| P2.6b | D4 实时旋转窗口版 | ✅ | 2026-06-12T16:06 |
-| P2.7 | D5 Advanced Texturing 实现 + 验证 | ✅ | 2026-06-12T16:33 |
-| P2.7a | D5 MSAA 对比增强 | ✅ | 2026-06-12T21:59 |
-| P2.8 | D6 Advanced Lighting 实现 + 验证 | ✅ | 2026-06-12T22:18 |
-| P2.8a | D6 Path A 桥接（Shadow/Scene→metallib） | ✅ | 2026-06-12T22:52 |
-| P2.8b | D6 双路径像素对照验证 | ✅ | 2026-06-12T23:07 |
-| P2.8c | D6 高风险语义回归固化 | ✅ | 2026-06-12T23:11 |
-| P2.9 | D7 GPU-Driven 实现 + 验证 | ✅ | 2026-06-12T23:42 |
-| P2.10 | D8 Complex Showcase 实现 + 验证 | ✅ | 2026-06-13T01:35 |
-| P2.11 | D8 性能验证（≥60fps） | ✅ | 2026-06-13T02:45 |
-| P2.12 | 统一构建入口 + 证据规范 | ✅ | 2026-06-13T02:48 |
+| P2.0 | Define the acceptance criteria and evidence format for D1-D8 | ✅ | 2026-06-12T05:14 |
+| P2.1 | Implement D1 Hello Triangle | ✅ | 2026-06-12T05:27 |
+| P2.2 | Verify D1 | ✅ | 2026-06-12T05:39 |
+| P2.3 | Implement D2 Textured Quad (first use of Path A) | ✅ | 2026-06-12T05:48 |
+| P2.4 | Verify D2 | ✅ | 2026-06-12T06:01 |
+| P2.5 | Implement and verify D3 Multi-Texture | ✅ | 2026-06-12T06:10 |
+| P2.6 | Implement and verify D4 Basic Lighting | ✅ | 2026-06-12T07:30 |
+| P2.6a | Preview window (NSWindow + CAMetalLayer) | ✅ | 2026-06-12T15:39 |
+| P2.6b | Live D4 window with a rotating cube | ✅ | 2026-06-12T16:06 |
+| P2.7 | Implement and verify D5 Advanced Texturing | ✅ | 2026-06-12T16:33 |
+| P2.7a | Improve the D5 MSAA comparison | ✅ | 2026-06-12T21:59 |
+| P2.8 | Implement and verify D6 Advanced Lighting | ✅ | 2026-06-12T22:18 |
+| P2.8a | Connect D6 to Path A (Shadow/Scene→metallib) | ✅ | 2026-06-12T22:52 |
+| P2.8b | Compare D6 output pixel by pixel across both paths | ✅ | 2026-06-12T23:07 |
+| P2.8c | Add regression tests for high-risk D6 shader behavior | ✅ | 2026-06-12T23:11 |
+| P2.9 | Implement and verify D7 GPU-Driven | ✅ | 2026-06-12T23:42 |
+| P2.10 | Implement and verify D8 Complex Showcase | ✅ | 2026-06-13T01:35 |
+| P2.11 | Verify D8 performance (≥60fps) | ✅ | 2026-06-13T02:45 |
+| P2.12 | Common build command and evidence requirements | ✅ | 2026-06-13T02:48 |
 
 ---
 
-## 二、Demo 技术详解
+## 2. Technical details by demo
 
 ### D1 — Hello Triangle
 
-| 项目 | 详情 |
+| Project | Details |
 |------|------|
-| **文件** | `src/main.cpp` (196 行) |
-| **着色器** | MSL 内联（无独立文件） |
-| **路径** | handwritten-msl |
-| **产物** | `d1_triangle` |
+| **File** | `src/main.cpp` (196 lines) |
+| **Shader** | Inline MSL (no separate file) |
+| **Path** | handwritten-msl |
+| **Output** | `d1_triangle` |
 
-最简 Metal 离屏渲染管线。`MTL::CreateSystemDefaultDevice` → `CommandQueue` → 内联 MSL 编译 → `RenderPipelineState` → 渲染三角形 → `getBytes` 读回 → PPM 输出。顶点着色器用 `vertex_id` 直接生成坐标，无顶点缓冲。分辨率 256×256。
+The simplest Metal offscreen rendering pipeline. `MTL::CreateSystemDefaultDevice` → `CommandQueue` → Internal MSL compilation → `RenderPipelineState` → Render the triangle → `getBytes` Read back → PPM output. Vertex shader is used `vertex_id` Generate coordinates directly, no vertex buffering. Resolution 256×256.
 
-**验证**: 彩色三角形帧缓冲截图。
+**Verification**: Colorful triangular framebuffer screenshot.
 
 ---
 
 ### D2 — Textured Quad
 
-| 项目 | 详情 |
+| Project | Details |
 |------|------|
-| **文件** | `src/main.cpp` (255 行) + `shaders/quad.slang` (38 行) |
-| **着色器** | `shaders/quad.slang` → DXIL → metallib |
-| **路径** | **path-a-metallib**（首次引入） |
-| **产物** | `d2_textured_quad` + `quad_vertex.metallib` + `quad_fragment.metallib` |
+| **File** | `src/main.cpp` (255 lines) + `shaders/quad.slang` (38 lines) |
+| **Shader** | `shaders/quad.slang` → DXIL → metallib |
+| **Path** | **path-a-metallib**(First introduction) |
+| **Output** | `d2_textured_quad` + `quad_vertex.metallib` + `quad_fragment.metallib` |
 
-**Path A 里程碑**：首次完成 Slang→DXIL→MSC→metallib 全链路。`slangc` 编译 Slang → DXIL（vertex/fragment 分别编译），`metal-shaderconverter` 转 metallib。`#define IR_RUNTIME_METALCPP` + `metal_irconverter_runtime.h` 运行时加载。程序化棋盘格纹理 + 采样器。分辨率 256×256。
+**The milestone in Path A** — Complete the full chain Slang→DXIL→MSC→metallib for the first time. `slangc` Compile Slang → DXIL (compile vertex/fragment separately),`metal-shaderconverter` Switch to metallib. `#define IR_RUNTIME_METALCPP` + `metal_irconverter_runtime.h` Load at runtime. Programmable chessboard grid texture + sampler. Resolution 256×256.
 
-**验证**: 纹理四边形截图 + vertex/fragment reflection.json。
+**Verification**: Texture quadrilateral screenshot + vertex/fragment reflection.json.
 
 ---
 
 ### D3 — Multi-Texture Mix
 
-| 项目 | 详情 |
+| Project | Details |
 |------|------|
-| **文件** | `src/main.cpp` (321 行) + `shaders/multi_texture.slang` (44 行) |
-| **路径** | path-a-metallib |
-| **产物** | `d3_multi_texture` + 两个 metallib |
+| **File** | `src/main.cpp` (321 lines) + `shaders/multi_texture.slang` (44 lines) |
+| **Path** | path-a-metallib |
+| **Output** | `d3_multi_texture` + two metallib |
 
-多纹理绑定：主纹理（repeat + linear + mipLinear）+ 叠加纹理（clamp + nearest）。多采样器配置，验证不同寻址模式和过滤方式。分辨率 256×256。
+Multiple texture binding: main texture (repeat + linear + mipLinear) + overlay texture (clamp + nearest). Multiple sampler configurations to verify different address modes and filtering methods. Resolution 256×256.
 
-**验证**: 多纹理混合截图 + reflection.json。
+**Verification**: Multiple texture mixing screenshot + reflection.json.
 
 ---
 
 ### D4 — Basic Lighting (Phong)
 
-| 项目 | 详情 |
+| Project | Details |
 |------|------|
-| **文件** | `src/main.cpp` (282 行) + `src/scene_common.hpp` (351 行) + `src/window_main.mm` (403 行) |
-| **路径** | handwritten-msl |
-| **产物** | `d4_basic_lighting`（离屏）+ `d4_basic_lighting_window`（窗口） |
+| **File** | `src/main.cpp` (282 lines) + `src/scene_common.hpp` (351 lines) + `src/window_main.mm` (403 lines) |
+| **Path** | handwritten-msl |
+| **Output** | `d4_basic_lighting`(offscreen) + `d4_basic_lighting_window`(Window) |
 
-3D 立方体（36 顶点）+ 法线数据，双顶点缓冲。Uniform Buffer 传递 MVP 矩阵 + 光源 + 相机。`Depth32Float` 深度测试 + `CompareFunctionLess` + `CullModeBack`。Phong 光照（ambient + diffuse + specular）。手写矩阵数学（perspective, lookAt, rotate）。
+3D Cube (36 vertices) + normal vector data, double vertex buffer. Uniform Buffer transmits the MVP matrix + light + camera. `Depth32Float` Deep testing + `CompareFunctionLess` + `CullModeBack`. Phong lighting (ambient + diffuse + specular). Handwritten matrix mathematics (perspective, lookAt, rotate).
 
-**双模式**：离屏渲染（PPM）+ 实时旋转窗口（AppKit + CAMetalLayer）。
+**Dual mode** — offscreen rendering (PPM) + Real-time rotating window (AppKit + CAMetalLayer).
 
-**验证**: 3D 光照截图 + 窗口旋转日志。
+**Verification**: 3D light screenshot + window rotation log.
 
 ---
 
-### D5 — Advanced Texturing (Normal Map + MSAA)
+### D5 — Advanced Texturing (normal map + MSAA)
 
-| 项目 | 详情 |
+| Project | Details |
 |------|------|
-| **文件** | `src/main.cpp` (1081 行) |
-| **路径** | handwritten-msl |
-| **产物** | `d5_advanced_texturing` |
+| **File** | `src/main.cpp` (1081 lines) |
+| **Path** | handwritten-msl |
+| **Output** | `d5_advanced_texturing` |
 
-法线贴图（TBN 矩阵 + normalStrength）。双面板对照：无法线贴图 vs 有法线贴图。MSAA 对比面板（1x vs 4x 放大并排）。`setSampleCount(4)` 多采样纹理。连续天空盒 / Cubemap 模拟。分辨率 768×768（showcase）+ 1536×768（MSAA compare）。
+Normal line texture (TBN matrix + normalStrength). Dual panel comparison: Unable line-drawing vs. With line-drawing. MSAA comparison panel (1x vs 4x amplified side by side). `setSampleCount(4)` Multiple sampling textures. Continuous Skybox / Cubemap simulation. Resolution 768×768 (showcase) + 1536×768 (MSAA compare).
 
-**验证**: 法线贴图对照 + MSAA 1x/4x 对比截图。
+**Verification**: Reference to the normal mapping and MSAA 1x/4x comparison screenshots.
 
 ---
 
 ### D6 — Advanced Lighting (Shadow + HDR + Bloom)
 
-| 项目 | 详情 |
+| Project | Details |
 |------|------|
-| **文件** | `src/main.cpp` (1155 行) + `shaders/advanced_lighting.slang` (93 行) |
-| **路径** | **混合** — Shadow/Scene 用 Path A，Bloom/ToneMapping 用 handwritten-msl |
-| **产物** | `d6_advanced_lighting` + 3 个 Slang metallib |
+| **File** | `src/main.cpp` (1155 lines) + `shaders/advanced_lighting.slang` (93 lines) |
+| **Path** | **Mixed** — Shadow/Scene uses Path A, Bloom/ToneMapping uses handwritten-msl |
+| **Output** | `d6_advanced_lighting` + 3 Slang metallib |
 
-**四段渲染管线**：
-1. **Shadow Pass**: 1024×1024 depth-only，方向光阴影
-2. **Scene Pass**: HDR（`RGBA16Float`）主场景渲染
-3. **Bloom**: 提取亮区 → 高斯模糊（水平+垂直）
+**Four-segment rendering pipeline**:
+1. **Shadow Pass**: 1024×1024 depth-only, directional light shadows
+2. **Scene Pass**: HDR (`RGBA16Float`) Main scene rendering
+3. **Bloom**: Extract bright areas → Gaussian blurring (horizontal + vertical)
 4. **Composite**: Tone Mapping HDR→LDR
 
-`SceneUniforms` (160B) + `ObjectUniforms` (224B) 双 uniform buffer。`CompareFunctionLessEqual` 阴影比较。
+`SceneUniforms` (160B) + `ObjectUniforms` (224B) Dual uniform buffer. `CompareFunctionLessEqual` Compare the shadow.
 
-**Path A 桥接验证**（P2.8a-P2.8c）：
-- Shadow/Lighting Pass 切换到 Slang→DXIL→MSC→metallib
-- 双路径像素对比：mismatch_ratio = 1.70e-05，rmse = 0.0358
-- 5/5 高风险语义检查全通过（uniform_matrix_cbv, depth_compare_sampler, hdr_attachment_config, shadow_compare_function, path_parity）
+**Path A Bridge Verification** (P2.8a-P2.8c):
+- Switch to Shadow/Lighting Pass to Slang→DXIL→MSC→metallib
+- Two-path pixel comparison: mismatch_ratio = 1.70e-05, rmse = 0.0358
+- 5/5 High-risk semantic checks are all passed (uniform_matrix_cbv, depth_compare_sampler, hdr_attachment_config, shadow_compare_function, path_parity)
 
 ---
 
 ### D7 — GPU-Driven Particles
 
-| 项目 | 详情 |
+| Project | Details |
 |------|------|
-| **文件** | `src/main.cpp` (552 行) + `shaders/particle_update.slang` (89 行) |
-| **路径** | **混合** — Compute 用 Path A，Render 用 handwritten-msl |
-| **产物** | `d7_gpu_driven` + `d7_particle_update.metallib` |
+| **File** | `src/main.cpp` (552 lines) + `shaders/particle_update.slang` (89 lines) |
+| **Path** | **Mixed** — Use Path A for Compute, and handwritten-msl for Render |
+| **Output** | `d7_gpu_driven` + `d7_particle_update.metallib` |
 
-Compute Shader 更新 4096 个粒子（位置/速度/颜色/大小/年龄/生命周期）。GPU Indirect Draw：`DrawArgs` 缓冲由 GPU 写入 `instanceCount`。CPU 每帧仅 1 次 compute dispatch + 1 次 indirect draw。`threadgroupSize = 64`。分辨率 960×720。
+Compute Shader Update: 4096 particles (position/velocity/color/size/age/life cycle) updated. GPU Indirect Draw: `DrawArgs` The buffer is written by the GPU `instanceCount`. CPU performs only 1 compute dispatch + 1 indirect draw per frame. `threadgroupSize = 64`. Resolution 960×720.
 
-**性能**: **2968 FPS** (0.337ms/帧)，4096 粒子，3672 存活实例。
+**Performance**: **2968 FPS** (0.337ms/frame), 4096 particles, 3672 active instances.
 
 ---
 
-### D8 — Complex Showcase (PBR + 全特效)
+### D8 — Complex Showcase (PBR + Full Effects)
 
-| 项目 | 详情 |
+| Project | Details |
 |------|------|
-| **文件** | `src/main.cpp` (114 行) + `src/d8_core.h` (1740 行) + `src/metal_cpp_impl.cpp` (10 行) + `src/window_main.mm` (185 行) |
-| **着色器** | `shaders/particle_update.slang` (98 行) |
-| **路径** | **混合** — Compute 用 Path A，Render 用 handwritten-msl |
-| **产物** | `d8_complex_showcase`（离屏）+ `d8_window`（窗口） |
+| **File** | `src/main.cpp` (114 lines) + `src/d8_core.h` (1740 lines) + `src/metal_cpp_impl.cpp` (10 lines) + `src/window_main.mm` (185 lines) |
+| **Shader** | `shaders/particle_update.slang` (98 lines) |
+| **Path** | **Mixed** — Use Path A for Compute, and handwritten-msl for Render |
+| **Output** | `d8_complex_showcase`(offscreen) + `d8_window`(Window) |
 
-**8-pass 渲染管线**：
+**8-pass rendering pipeline**:
 
 ```
-Compute（粒子更新）
-  → Shadow Pass（1024×1024 depth）
-    → Scene Pass（PBR + 程序化天空盒，HDR RGBA16Float）
-      → Bloom Extract（亮区提取）
-        → Bloom Blur H（水平高斯模糊）
-          → Bloom Blur V（垂直高斯模糊）
-            → Composite（Tone Mapping + 合成）
-              → Particles（间接绘制粒子）
-                → HUD（覆盖层）
+Compute (particle update)
+  → Shadow Pass (1024×1024 depth)
+    → Scene Pass (PBR + Procedural Skybox, HDR RGBA16Float)
+      → Bloom Extract (bright area extraction)
+        → Bloom Blur H (horizontal Gaussian blur)
+          → Bloom Blur V (vertical Gaussian blur)
+            → Composite (Tone Mapping + Composite)
+              → Particles (indirectly drawing particles)
+                → HUD (overlay)
 ```
 
-**PBR 实现**：
-- **模型**: Cook-Torrance GGX 微表面 BRDF
-- **法线分布**: GGX (Trowbridge-Reitz)
-- **几何项**: Smith_G height-correlated
-- **菲涅尔**: Schlick 近似
-- **7 种材质**: Gold / Chrome / Copper / Plastic / Ceramic / Blue Metal / Green Metal
-- 每种材质独立的 albedo / metallic / roughness / F0 参数
+**PBR implementation**:
+- **Model**: Cook-Torrance GGX Micro Surface BRDF
+- **Distribution of the force line**: GGX (Trowbridge-Reitz)
+- **Geometric terms**: Smith_G height-correlated
+- **Fienel**: Schlick similar
+- **7 types of materials**: Gold / Chrome / Copper / Plastic / Ceramic / Blue Metal / Green Metal
+- Independent albedo / metallic / roughness / F0 parameters for each material
 
-**架构特点**：
-- `d8_core.h` 包含全部渲染逻辑（namespace d8），`main.cpp` 仅为入口
-- `RenderContext` 结构体管理所有 Metal 资源生命周期
-- `RenderFrame` 支持外部 command buffer（`externalCB` 参数）
-- `metal_cpp_impl.cpp` 独立存放 PRIVATE_IMPLEMENTATION 宏
-- 窗口版使用 ObjC `id<MTLCommandBuffer>` + `__bridge` 转换
+**Characteristics of the architecture**:
+- `d8_core.h` Includes all rendering logic (namespace d8),`main.cpp` is the entry point only
+- `RenderContext` Structures manage the lifecycle of all Metal resources
+- `RenderFrame` Supports external command buffer (`externalCB` Parameters)
+- `metal_cpp_impl.cpp` Store independently PRIVATE_IMPLEMENTATION macro
+- The window version uses ObjC `id<MTLCommandBuffer>` + `__bridge` Conversion
 
-**验证**: 7 PBR 球体截图 + 性能 JSON。
+**Verification**: 7 PBR sphere screenshot + Performance JSON.
 
 ---
 
-## 三、性能数据汇总
+## III. Summary of performance data
 
-| Demo | 分辨率 | FPS | 帧时间 | 备注 |
+| Demo | Resolution | FPS | Frame time | Remarks |
 |------|--------|-----|--------|------|
-| D7 GPU-Driven | 960×720 | **2968** | 0.337ms | 4096 粒子 + indirect draw |
-| D8 离屏 | 960×720 | **1098** | 0.910ms | 8-pass PBR 全特效 |
-| D8 窗口 | 960×720 | **~59** | ~16.9ms | vsync 60Hz 限流，GPU 余量 18× |
+| D7 GPU-Driven | 960×720 | **2968** | 0.337ms | 4096 particles + indirect draw |
+| D8 offscreen | 960×720 | **1098** | 0.910ms | 8-pass PBR full effect |
+| D8 window | 960×720 | **~59** | ~16.9ms | vsync 60Hz limited streaming, GPU remaining 18× |
 
-**结论**：D8 在 M1 上 GPU 渲染性能达 1098 FPS，超出 ≥60fps 目标 **18 倍**。窗口模式受 display vsync 60Hz 限流，非性能瓶颈。
+**Conclusion** — D8 on M1, GPU rendering performance reaches 1098 FPS, exceeding the ≥60fps target **18 times**. Window mode is limited by display vsync 60Hz throttling, not a performance bottleneck.
 
 ---
 
-## 四、着色器路径验证
+## 4. Shader path verification tool
 
-### 4.1 Path A 使用情况
+### 4.1 Path A usage situation
 
-| Demo | Vertex | Fragment | Compute | 说明 |
+| Demo | Vertex | Fragment | Compute | Explanation |
 |------|--------|----------|---------|------|
-| D1 | — | — | — | 手写 MSL 内联 |
-| D2 | ✅ Path A | ✅ Path A | — | **首次 Path A 验证** |
-| D3 | ✅ Path A | ✅ Path A | — | 多纹理 |
-| D4 | — | — | — | 手写 MSL |
-| D5 | — | — | — | 手写 MSL |
-| D6 | ✅ Path A | ✅ Path A | — | Shadow + Scene，后处理手写 |
+| D1 | — | — | — | Handwritten MSL internal link |
+| D2 | ✅ Path A | ✅ Path A | — | **First Path A verification** |
+| D3 | ✅ Path A | ✅ Path A | — | Multiple textures |
+| D4 | — | — | — | Handwritten MSL |
+| D5 | — | — | — | Handwritten MSL |
+| D6 | ✅ Path A | ✅ Path A | — | Shadow + Scene, post-processing handwritten |
 | D7 | — | — | ✅ Path A | Compute shader |
 | D8 | — | — | ✅ Path A | Compute shader |
 
-### 4.2 Path A 编译链
+### 4.2 Path A compilation pipeline
 
 ```
 slangc input.slang -target dxil -entry <name> -profile <sm_6_0|ps_6_0|cs_6_0> -o output.dxil
 metal-shaderconverter output.dxil -o output.metallib [--output-reflection-file output.reflect.json]
 ```
 
-### 4.3 关键发现
+### 4.3 Key discoveries
 
-- **输入必须是 Slang 原生语法**（HLSL 风格），不能用 GLSL 的 `std140`/`push_constant`
-- **Profile 严格绑定**：VS=`sm_6_0`、FS=`ps_6_0`、CS=`cs_6_0`
-- **DXIL SM 6.0 不支持 `SV_PointSize`**（P8 需处理点精灵兼容）
-- **MSC 反射 API** 可用于参数绑定验证（`newArgumentEncoder`）
-- **双路径输出一致性极高**：rmse = 0.0358（D6 对照验证）
+- **The input must be native Slang syntax**(HLSL style), cannot be used with GLSL `std140`/`push_constant`
+- **Profile strictly binding**: VS=`sm_6_0`, FS=`ps_6_0`, CS=`cs_6_0`
+- **DXIL SM 6.0 is not supported `SV_PointSize`**(P8 Requires point-sprite compatibility processing)
+- **MSC Reflection API** Can be used for parameter binding verification (`newArgumentEncoder`)
+- **The consistency of dual-path output is extremely high** — rmse = 0.0358 (D6 comparison verification)
 
 ---
 
-## 五、关键技术决策与经验教训
+## 5. Key technology decision-making and experience lessons
 
-### 5.1 ADR 在 P2 中的体现
+### 5.1 The manifestation of ADR in P2
 
-| ADR | 决策 | P2 验证 |
+| ADR | Decision | P2 Verification |
 |-----|------|---------|
-| ADR-001 | Slang+DXIL+MSC 为主路径 | D2 起全面使用，D6 完成桥接验证，D8 全量使用 |
-| ADR-002 | Ryubing 为模拟器基础 | P2 未直接涉及（P3 Fork） |
-| ADR-003 | C++/C# 混合架构 | Demo 层使用 C++/metal-cpp，P3 接入 C# |
-| ADR-004 | 五条路径冗余 | D6 双路径对照验证了 Path A 与 MSL 输出一致性 |
+| ADR-001 | Slang+DXIL+MSC is the main path | Start full use of D2, complete bridge verification of D6, and use it fully of D8 |
+| ADR-002 | Ryubing is the foundation of simulators | P2 does not directly involve (P3 Fork) |
+| ADR-003 | C++/C# Hybrid Architecture | The Demo layer uses C++/metal-cpp, and P3 integrates with C# |
+| ADR-004 | Five-path redundancy | D6 two-path control verified the consistency of Path A with MSL output |
 
-### 5.2 踩坑记录
+### 5.2 Record of mistakes
 
-| 问题 | 根因 | 解决 |
+| Problem | Root cause | Solution |
 |------|------|------|
-| `E36107: unavailable features` | GLSL std140 在 DXIL SM 6.0 无对应语义 | CommandMapper 输出 Slang 原生语法 |
-| `SV_PointSize is invalid` | DXIL SM 6.0 VS 无此语义 | 标记为 P8 待处理 |
-| slangc 返回 0 但无 DXIL 产物 | 片段着色器 profile 错误 | 固定 `-profile ps_6_0` |
-| ObjC++ bridge 类型转换错误 | C++ 侧 MTL::CommandBuffer* 不能 `__bridge` | 改为 ObjC 侧创建 + bridge 到 C++ |
-| duplicate symbol `_main` | 多可执行文件共享 PRIVATE_IMPLEMENTATION | 独立 `metal_cpp_impl.cpp` 存放宏定义 |
-| `IR_RUNTIME_METALCPP` 未全局定义 | ObjC++ TU 使用不同 IRBufferView 类型 | CXXFLAGS 添加 `-DIR_RUNTIME_METALCPP` |
-| 窗口帧率不足 60fps | 16ms sleep 限制 | 移除 sleep + 合并 command buffer |
+| `E36107: unavailable features` | GLSL std140 has no corresponding semantics in DXIL SM 6.0 | CommandMapper outputs native slang grammar |
+| `SV_PointSize is invalid` | DXIL SM 6.0 VS No this semantics | Marked as P8 pending processing |
+| slangc returns 0 but no DXIL product | Incorrect fragment shader profile | fixed `-profile ps_6_0` |
+| ObjC++ bridge type conversion error | C++ side MTL::CommandBuffer* cannot `__bridge` | Changed to ObjC side creation + bridge to C++ |
+| duplicate symbol `_main` | More executable file sharing PRIVATE_IMPLEMENTATION | Independent `metal_cpp_impl.cpp` Store macro definitions |
+| `IR_RUNTIME_METALCPP` Not globally defined | ObjC++ TU uses different IRBufferView types | CXXFLAGS Add `-DIR_RUNTIME_METALCPP` |
+| Window frame rate is insufficient (less than 60fps) | 16ms sleep restriction | Remove sleep + merge command buffer |
 
-### 5.3 metal-cpp 私有实现模式
+### 5.3 metal-cpp private implementation mode
 
-D8 引入的多文件编译架构（后续 Demo 可复用）：
+The multi-file compilation architecture introduced in D8 (can be reused in subsequent demos):
 
 ```
-metal_cpp_impl.cpp    ← 仅含 PRIVATE_IMPLEMENTATION 宏 + 头文件
-main.cpp              ← 离屏入口（不含宏）
-window_main.mm        ← 窗口入口（ObjC++）
-d8_core.h             ← 共享核心（namespace + inline 函数/变量）
+metal_cpp_impl.cpp    ← Contains only PRIVATE_IMPLEMENTATION macro + header file
+main.cpp              ← offscreen entry (excluding macro)
+window_main.mm        ← Window entry point (ObjC++)
+d8_core.h             ← Shared core (namespace + inline functions/variables)
 ```
 
-- `NS_PRIVATE_IMPLEMENTATION` / `MTL_PRIVATE_IMPLEMENTATION` / `IR_PRIVATE_IMPLEMENTATION` 只在 `metal_cpp_impl.cpp` 中定义
-- 头文件使用 `inline constexpr` 和 `inline` 函数避免 ODR 违规
-- `RenderFrame` 的 `externalCB` 参数支持外部 command buffer 注入
+- `NS_PRIVATE_IMPLEMENTATION` / `MTL_PRIVATE_IMPLEMENTATION` / `IR_PRIVATE_IMPLEMENTATION` Only in `metal_cpp_impl.cpp` Central definition
+- Usage of the header file `inline constexpr` and `inline` Functions avoid ODR violations
+- `RenderFrame` of `externalCB` Parameters support external command buffer injection
 
 ---
 
-## 六、构建体系
+## 6. Build the system
 
-### 6.1 顶层入口
-
-```bash
-make build-demos    # 构建 D1-D8 全部 + preview
-make evidence       # 收集 Demo 证据
-```
-
-### 6.2 Demo 级入口
+### 6.1 Top-level commands
 
 ```bash
-make -C src/demos d8          # 构建 D8 离屏
-make -C src/demos run-d8      # 运行 D8
-make -C src/demos evidence-d8 # 收集 D8 证据
+make build-demos    # Build D1-D8 all + preview
+make evidence       # Collect Demo evidence
 ```
 
-### 6.3 构建产物清单
+### 6.2 Commands for individual demos
 
-| 产物 | 路径 |
+```bash
+make -C src/demos d8          # Build D8 offscreen mode
+make -C src/demos run-d8      # Run D8
+make -C src/demos evidence-d8 # Collect D8 evidence
+```
+
+### 6.3 Build the product list
+
+| Output | Path |
 |------|------|
-| D1 可执行文件 | `src/demos/d1/build/d1_triangle` |
-| D2 可执行文件 | `src/demos/d2/build/d2_textured_quad` |
-| D3 可执行文件 | `src/demos/d3/build/d3_multi_texture` |
-| D4 可执行文件 | `src/demos/d4/build/d4_basic_lighting` |
-| D4 窗口版 | `src/demos/d4/build/d4_basic_lighting_window` |
-| D5 可执行文件 | `src/demos/d5/build/d5_advanced_texturing` |
-| D6 可执行文件 | `src/demos/d6/build/d6_advanced_lighting` |
-| D7 可执行文件 | `src/demos/d7/build/d7_gpu_driven` |
-| D8 可执行文件 | `src/demos/d8/build/d8_complex_showcase` |
-| D8 窗口版 | `src/demos/d8/build/d8_window` |
+| D1 Executable files | `src/demos/d1/build/d1_triangle` |
+| D2 Executable files | `src/demos/d2/build/d2_textured_quad` |
+| D3 Executable files | `src/demos/d3/build/d3_multi_texture` |
+| D4 Executable files | `src/demos/d4/build/d4_basic_lighting` |
+| D4 window version | `src/demos/d4/build/d4_basic_lighting_window` |
+| D5 Executable files | `src/demos/d5/build/d5_advanced_texturing` |
+| D6 Executable files | `src/demos/d6/build/d6_advanced_lighting` |
+| D7 Executable files | `src/demos/d7/build/d7_gpu_driven` |
+| D8 Executable files | `src/demos/d8/build/d8_complex_showcase` |
+| D8 window version | `src/demos/d8/build/d8_window` |
 | Preview | `src/demos/preview/build/demos_preview` |
 
-### 6.4 编译工具链
+### 6.4 Compilation toolchain
 
-| 工具 | 用途 |
+| Tools | Uses |
 |------|------|
-| `clang++` (Xcode CLT) | C++/ObjC++ 编译 |
+| `clang++` (Xcode CLT) | Compilation of C++/ObjC++ |
 | `slangc` | Slang → DXIL |
 | `metal-shaderconverter` (MSC) | DXIL → metallib |
-| `sips` | PPM → PNG 转换 |
-| `metal-cpp` | C++ Metal API 头文件 |
-| `metal_irconverter_runtime` | metallib 运行时加载 |
+| `sips` | PPM → PNG conversion |
+| `metal-cpp` | C++ Metal API header file |
+| `metal_irconverter_runtime` | metallib runtime loading |
 
 ---
 
-## 七、证据体系
+## 7. Evidence system
 
-### 7.1 证据文件统计
+### 7.1 Statistics of evidence documents
 
-共 **60+ 个证据文件**，覆盖全部 Demo，存放于 `docs/evidence/`：
+Common **60+ evidence documents**, covers all demos, stored at `docs/evidence/`:
 
-| 类别 | 数量 | 格式 |
+| Category | Quantity | Format |
 |------|------|------|
-| 构建日志 | 5+ | `.txt` / `.log` |
-| 运行日志 | 15+ | `.txt` / `.log` |
-| 截图 | 15+ | `.ppm` + `.png` |
-| 元数据 | 15+ | `-meta.json` |
-| 性能数据 | 4 | `-perf.json` |
-| 着色器反射 | 8+ | `.reflect.json` |
-| 语义检查 | 2 | `.txt` |
-| 对照验证 | 3 | 热力图 + 比较文本 |
+| Build log | 5+ | `.txt` / `.log` |
+| Running log | 15+ | `.txt` / `.log` |
+| Screenshot | 15+ | `.ppm` + `.png` |
+| Metadata | 15+ | `-meta.json` |
+| Performance data | 4 | `-perf.json` |
+| Shader reflection | 8+ | `.reflect.json` |
+| Semantic check | 2 | `.txt` |
+| Comparative verification | 3 | Heatmap + Compare Text |
 
-### 7.2 证据规范
+### 7.2 Evidence standards
 
-参见 [`docs/p2-demo-evidence.md`](p2-demo-evidence.md)：
+See [`docs/p2-demo-evidence.md`](p2-demo-evidence.md):
 
-- **最低要求**: 构建日志 + 运行证据 + 元数据 JSON
-- **性能任务**: 增加 perf.json（FPS、帧时间、设备信息）
-- **窗口任务**: 增加窗口日志/截图
-- **命名规则**: `P{X}.{Y}-<description>.<ext>`
+- **Minimum requirements**: Build logs + run evidence + metadata JSON
+- **Performance tasks**: Add perf.json (FPS, frame time, device information)
+- **Window tasks**: Add window logs/screenshots
+- **Naming rules**: `P{X}.{Y}-<description>.<ext>`
 
 ---
 
-## 八、代码量统计
+## 8. Source code size
 
-| Demo | 源文件数 | C++/ObjC++ 行数 | Shader 行数 | 总计 |
+| Demo | Number of source files | C++/ObjC++ line count | Number of shader instructions | Total |
 |------|---------|----------------|------------|------|
-| D1 | 1 | 196 | 0 (内联) | 196 |
+| D1 | 1 | 196 | 0 (internal link) | 196 |
 | D2 | 1+1 | 255 | 38 | 293 |
 | D3 | 1+1 | 321 | 44 | 365 |
-| D4 | 3 | 1036 | 0 (内联) | 1036 |
-| D5 | 1 | 1081 | 0 (内联) | 1081 |
+| D4 | 3 | 1036 | 0 (internal link) | 1036 |
+| D5 | 1 | 1081 | 0 (internal link) | 1081 |
 | D6 | 1+1 | 1155 | 93 | 1248 |
 | D7 | 1+1 | 552 | 89 | 641 |
 | D8 | 4+1 | 2049 | 98 | 2147 |
-| **合计** | **14** | **6645** | **362** | **7007** |
+| **Total** | **14** | **6645** | **362** | **7007** |
 
 ---
 
-## 九、已知问题与遗留风险
+## 9. Known problems and residual risks
 
-### 9.1 待 P4+ 解决的问题
+### 9.1 Issues pending for P4+ to resolve
 
-| 问题 | 影响阶段 | 说明 |
+| Problem | Influence stage | Explanation |
 |------|----------|------|
-| `SV_PointSize` DXIL 不支持 | P8 | 点精灵需要替代机制 |
-| 几何着色器 / 曲面细分 | P5.11 / P5.12 | GS/Tess 尚未验证 |
-| GLSL→Path A 不兼容 | P4 | CommandMapper 必须输出 Slang 原生语法 |
-| 未初始化变量诊断 | P4+ | 真实语料中的常见问题 |
-| TEXCOORD overlap / varying 压缩 | P4+ | 语义布局策略 |
+| `SV_PointSize` DXIL is not supported | P8 | The point sprite needs a replacement mechanism |
+| Geometric shaders / tessellation | P5.11 / P5.12 | GS/Tess has not been verified yet |
+| GLSL→Path A is incompatible | P4 | CommandMapper must output native Slang syntax |
+| Uninitialized variable diagnosis | P4+ | Common questions in real corpus data |
+| TEXCOORD overlap / varying compression | P4+ | Semantic layout strategy |
 
-### 9.2 当前限制
+### 9.2 Current restrictions
 
-- **无 Xcode.app**: Path B（xcrun metal）不可用，Path C（SPIR-V 桥）作为备选
-- **无 GPU 调试工具**: 无 Instruments / GPU Frame Capture
-- **窗口 vsync 限流**: 无法突破 60Hz 显示刷新率（非性能瓶颈）
-- **D8 渲染逻辑集中在 d8_core.h**: 1740 行单文件，后续可考虑拆分
+- **No Xcode.app**: Path B (xcrun metal) is unavailable, Path C (SPIR-V bridge) as a backup option
+- **No GPU debugging tools**: No Instruments / GPU Frame Capture
+- **Window vsync throttling**: Cannot break the 60Hz display refresh rate (not a performance bottleneck)
+- **D8 rendering logic is centralized in d8_core.h**: 1740 transaction order file, can consider splitting it later
 
-### 9.3 经验总结
+### 9.3 Experience summary
 
-1. **Path A 可靠性已验证**: Slang→DXIL→MSC 链路在 D2-D8 全链路通过，rmse < 0.04
-2. **渐进式设计有效**: D1→D8 逐步引入新特性，每步都有回归验证
-3. **双路径对照价值大**: D6 的 Path A vs MSL 对比消除了着色器语义疑虑
-4. **metal-cpp TU 隔离**: PRIVATE_IMPLEMENTATION 必须独立编译单元，避免链接冲突
-5. **证据驱动开发**: 每个任务产出可追溯的证据文件，确保"已完成"可验证
-
----
-
-## 十、对后续阶段的建议
-
-### P3（Ryubing Fork + GAL 集成）
-
-- 参考 D8 的 `RenderContext` 架构设计 MetalRenderer 生命周期
-- P/Invoke 接口参考 `metal_cpp_impl.cpp` 的宏隔离策略
-- GAL IRenderer/IPipeline 的 63 个方法可参考 D4-D8 的 Metal API 使用模式
-
-### P4（核心 Metal 后端实现）
-
-- CommandMapper **必须输出 Slang 原生语法**，不要用 GLSL
-- 阶段识别与 profile 绑定是最高优先级的设计约束
-- 输入分类至少分 `must-pass` / `known-good` / `known-failure` 三桶
-- 参考 D6 的双路径验证模式做回归测试
-
-### P5+（命令映射与状态跟踪）
-
-- D7 的 Compute + Indirect Draw 模式可作为 GPU-Driven 渲染参考
-- D8 的多 pass 渲染管线（shadow→scene→bloom→composite）可作为 render graph 基础
-- D4 的 Uniform Buffer 模式可参考 `SceneUniforms` / `ObjectUniforms` 分离设计
+1. **Path A reliability has been verified**: Slang→DXIL→MSC link passes through the entire D2-D8 range, rmse < 0.04
+2. **Progressive design is effective**: D1→D8 gradually introduce new features, with regression verification at each step
+3. **Comparing paths**: Comparing Path A with MSL in D6 resolved questions about shader behavior
+4. **metal-cpp TU isolation**: PRIVATE_IMPLEMENTATION Must compile independent units to avoid linking conflicts
+5. **Evidence-driven development**: Each task produces traceable evidence documents, ensuring that "completed" can be verified
 
 ---
 
-*本文件生成时间：2026-06-13。Phase 2 全部 19 个任务已完成。*
+## 10. Suggestions for the subsequent stage
+
+### P3 (Ryubing Fork + GAL Integration)
+
+- Use the D8 `RenderContext` design to plan the MetalRenderer lifecycle.
+- Use `metal_cpp_impl.cpp` as a guide to isolating macros in the P/Invoke interface.
+- The 63 methods of GAL IRenderer/IPipeline can refer to the Metal API usage mode in D4-D8
+
+### P4 (Core Metal backend implementation)
+
+- CommandMapper **must output native Slang syntax**, don't use GLSL
+- Phase identification and profile binding are the highest priority design constraints
+- Divide inputs into at least three groups — `must-pass`, `known-good` and `known-failure`.
+- Perform regression tests using the two-path verification mode referenced in D6
+
+### P5+ (Command Mapping and State Tracking)
+
+- The Compute + Indirect Draw mode in D7 can serve as a reference for GPU-Driven rendering
+- The multi-pass rendering pipeline (shadow → scene → bloom → composite) of D8 can be used as the foundation of the render graph
+- Follow D4’s uniform buffer design by keeping `SceneUniforms` and `ObjectUniforms` separate.
+
+---
+
+*Document generation time: 2026-06-13. Phase 2: All 19 tasks have been completed.*

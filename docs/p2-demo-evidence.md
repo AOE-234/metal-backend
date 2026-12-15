@@ -1,116 +1,71 @@
-# P2 Demo 证据格式
+# How to document Phase 2 demos
 
-> 读者：执行 Phase 2 Demo 任务的维护者或 Agent。
->
-> 目标：让 D1-D8 的“已完成”不仅有代码，还有统一可查的构建日志、运行证据和性能记录。
+For maintainers and agents working on D1–D8. Keep the build log, evidence of what ran and any performance measurements alongside the code.
 
-## 适用范围
+## Scope
 
-本规范适用于：
+- `P2.0` defines the evidence rules. It does not require running a demo or collecting every historical result.
+- `P2.1` through `P2.11` cover implementing and running each demo.
+- `P2.12` covers the common build and regression commands.
 
-- `P2.1` 到 `P2.11` 的各级 Demo 实现与运行验证
-- `P2.12` 的统一构建与回归入口
+## Minimum evidence
 
-`P2.0` 的出口不是跑通某个 Demo，而是先把下面这套证据口径固定下来。
+The first three rows are required for every demo. Add performance data whenever a task has a performance target. For a window preview, include the last row when practical.
 
-## 最低证据要求
+| Record | What to include | Suggested location |
+|---|---|---|
+| Build log | Command, result and key output paths | `docs/evidence/P2.X-build.log` |
+| Run record | Screenshot notes, framebuffer summary or successful window startup | `docs/evidence/P2.X-run.log` |
+| Metadata | Demo, phase, shader path and important options | `docs/evidence/P2.X-meta.json` |
+| Performance | Frames per second, frame time, sample duration and computer details | `docs/evidence/P2.X-perf.json` |
+| Window preview | Startup log, screenshot and instructions for closing or switching demos | `docs/evidence/P2.X-window.txt` / `docs/evidence/P2.X-window.png` |
 
-每个 Demo 完成时，至少需要三类证据：
+## File names
 
-| 类别 | 必需内容 | 建议路径 |
-|------|----------|----------|
-| 构建日志 | 构建命令、是否成功、关键产物路径 | `docs/evidence/P2.X-build.log` |
-| 运行证据 | 截图说明、帧缓冲摘要，或窗口成功启动记录 | `docs/evidence/P2.X-run.log` |
-| 元数据 | Demo 名称、阶段、着色器路径、关键开关 | `docs/evidence/P2.X-meta.json` |
+Start each filename with the task ID, such as `P2.1` or `P2.8`. For repeated checks, add a timestamp as in `P2.1-build-20260612-153000.log`. Give each demo its own log. A shared `demo.log` makes results difficult to trace.
 
-如果任务包含性能目标，还必须增加第四类：
+## Build log
 
-| 类别 | 必需内容 | 建议路径 |
-|------|----------|----------|
-| 性能数据 | FPS、帧时间、样本时长、机器信息 | `docs/evidence/P2.X-perf.json` |
+Record the command, the computer environment (for example, `uname -a` or key tool versions), the target demo, whether the build succeeded and where to find the executable, `metallib` and texture resources. Keep the log even if the build fails.
 
-如果任务同时包含窗口预览，还建议增加第五类：
+## Evidence from a run
 
-| 类别 | 建议内容 | 建议路径 |
-|------|----------|----------|
-| 预览窗口 | 窗口启动日志、窗口截图、交互说明（如关闭/切换 Demo） | `docs/evidence/P2.X-window.txt` / `docs/evidence/P2.X-window.png` |
+Provide at least one of the following.
 
-## 命名规则
+- A screenshot path and a description of when it was taken.
+- A framebuffer export path and the pixel format.
+- For a command-line or headless stage, a log showing the steps reached, such as window creation, RenderPass execution or a Present call.
 
-- 文件名前缀统一使用任务号，例如 `P2.1`、`P2.8`
-- 同一任务若包含多次验证，使用时间戳后缀，例如 `P2.1-build-20260612-153000.log`
-- 不要把不同 Demo 共用一个笼统的 `demo.log`
+For D1–D5, prefer a screenshot or framebuffer summary.
 
-## 构建日志要求
+For local previews, also keep a screenshot of the window, a successful `CAMetalLayer` / `Present` log and an explanation of how the preview and offscreen output use the same scene.
 
-构建日志至少要包含：
+For D6–D8, supplement the screenshot with the shader source, whether the `metallib` loaded and which rendering passes ran. Check the shadow, HDR and Bloom passes where applicable.
 
-- 执行命令
-- 当前机器环境摘要，例如 `uname -a` 或关键工具版本
-- 目标 Demo 名称
-- 成功或失败结论
-- 关键产物路径，例如可执行文件、`metallib`、纹理资源目录
+## JSON metadata
 
-如果构建失败，也应保留失败日志，不要因为任务未完成就不留痕迹。
-
-## 运行证据要求
-
-运行证据至少满足以下之一：
-
-- 截图文件路径 + 截图时机说明
-- 帧缓冲导出文件路径 + 像素格式说明
-- 如果当前阶段只有命令行窗口或无头模式，至少要有“窗口已创建 / RenderPass 已执行 / Present 已调用”的日志
-
-对于 D1-D5，优先接受截图或帧缓冲摘要。
-
-如果该任务实现了本地预览窗口，建议同时保留：
-
-- 窗口截图
-- `CAMetalLayer` / `Present` 成功日志
-- 预览窗口与离屏输出使用同一渲染内容的说明
-
-对于 D6-D8，除截图外，最好补充：
-
-- 使用的着色器来源
-- `metallib` 加载是否成功
-- 关键渲染通道是否执行，例如 shadow pass、HDR pass、Bloom pass
-
-## 元数据 JSON 字段
-
-建议每个 Demo 至少输出这些字段：
-
-| 字段 | 含义 |
-|------|------|
-| `task` | 任务号，例如 `P2.3` |
-| `demo` | Demo 名称，例如 `D2` |
-| `scene` | 当前场景简述 |
+| Field | Meaning |
+|---|---|
+| `task` | Task number, such as `P2.3` |
+| `demo` | Demo name, such as `D2` |
+| `scene` | Short description of the scene |
 | `shader_path` | `handwritten-msl` / `path-a-metallib` |
-| `artifacts` | 关键产物路径数组 |
-| `notes` | 已知限制或临时说明 |
+| `artifacts` | Array of paths to key outputs |
+| `notes` | Known limits and temporary notes |
 
-如果任务和性能相关，再增加：
+For performance work, add these fields.
 
-| 字段 | 含义 |
-|------|------|
-| `avg_fps` | 平均 FPS |
-| `avg_frame_ms` | 平均帧时间 |
-| `sample_seconds` | 采样时长 |
-| `device` | 设备信息，例如 `Apple M1` |
+| Field | Meaning |
+|---|---|
+| `avg_fps` | Average frames per second |
+| `avg_frame_ms` | Average time per frame in milliseconds |
+| `sample_seconds` | Sample duration in seconds |
+| `device` | Device details, such as `Apple M1` |
 
-## 与 PROGRESS.md 的关系
+## Recording progress
 
-在 `PROGRESS.md` 中将 P2 任务标记为 `✅` 时，证据列必须引用至少一个真实存在的证据路径。
+When marking a P2 task `✅` in `PROGRESS.md`, cite at least one existing evidence file. Examples include `docs/evidence/P2.1-build.log + P2.1-run.log` and `docs/evidence/P2.8-perf.json — Bloom pass worked, averaging 58fps`. A bare “passed” gives the reader nothing to check.
 
-推荐写法：
+## When the rules apply
 
-- `docs/evidence/P2.1-build.log + P2.1-run.log`
-- `docs/evidence/P2.8-perf.json：Bloom pass 正常，平均 58fps`
-
-不要只写“验证通过”这种不可追溯描述。
-
-## 当前阶段约束
-
-- `P2.0` 只负责把规则定清楚，不要求补齐所有历史证据
-- `P2.1` 起每个新任务都应遵守本规范
-- `P2.6a` 起允许在保留离屏证据的前提下增加轻量窗口预览，作为开发体验补充
-- `P2.12` 再统一考虑是否增加自动截图、自动帧缓冲导出和回归比对
+Apply these rules to new work starting at `P2.1`. From `P2.6a`, a lightweight preview window can supplement the offscreen records. Keep those records. At `P2.12`, consider automated screenshots, framebuffer exports and regression comparisons together.

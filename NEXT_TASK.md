@@ -1,36 +1,36 @@
-# 下一任务 — P3.1a 收口 libmetal_bridge 模块骨架 + C ABI/opaque handle 方案
+# Next task — P3.1a Finalize the libmetal_bridge module structure and C ABI with opaque handles
 
-> 生成时间：2026-06-13 12:29:21
-> 所属阶段：Phase 3 — Ryubing Fork 与 GAL 集成
+> Generated at 2026-06-13 12:29:21
+> Phase: Phase 3 — Ryubing fork and GAL integration
 
-## 任务详情
+## Task details
 
-| 项目 | 内容 |
+| Field | Details |
 |------|------|
-| 任务 ID | P3.1a |
-| 任务名称 | 收口 libmetal_bridge 模块骨架 + C ABI/opaque handle 方案 |
-| 当前状态 | ⬜ |
-| 优先级 | 🔴 高 |
-| 前置依赖 | 参见 PROGRESS.md |
+| Task ID | P3.1a |
+| Task | Finalize the libmetal_bridge module structure and C ABI with opaque handles |
+| Status | ⬜ |
+| Priority | 🔴 High |
+| Prerequisites | See PROGRESS.md |
 
-## 执行步骤
+## Steps
 
-1. 阅读相关技术规格（`blueprint/architecture.md`）
-2. 在 PROGRESS.md 中将任务标记为 🔄
-3. 执行任务
-4. 验证出口标准
-5. 在 PROGRESS.md 中将任务标记为 ✅
-6. 提交代码（约定式提交格式）
-7. 运行本脚本重新生成此文件
+1. Read the relevant section of `blueprint/architecture.md`.
+2. Mark the task 🔄 in PROGRESS.md.
+3. Complete the work.
+4. Check the acceptance criteria.
+5. Mark the task ✅ in PROGRESS.md.
+6. Commit the changes using the Conventional Commits format.
+7. Run this script again to refresh this page.
 
-## 完成后
+## After finishing
 
-- 更新 PROGRESS.md：P3.1a → ✅
-- 重新运行 `python3 tools/gen_next_task.py` 生成下一个任务
-- 记录 SESSION_LOG.md
+- Update PROGRESS.md by marking P3.1a ✅.
+- Run `python3 tools/gen_next_task.py` to generate the next task.
+- Record the work in SESSION_LOG.md.
 
-## 参考
+## References
 
-- [AGENTS.md](AGENTS.md) — Agent 行为规范
-- [PROGRESS.md](PROGRESS.md) — 总体进度
-- [blueprint/architecture.md](blueprint/architecture.md) — 技术规格
+- [Instructions for agents](AGENTS.md)
+- [Overall progress](PROGRESS.md)
+- [Technical specifications](blueprint/architecture.md)

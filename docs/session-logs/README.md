@@ -1,38 +1,28 @@
-# 会话日志归档规则
+# How to archive session logs
 
-本目录保存从 `SESSION_LOG.md` 切出的阶段级历史记录。
+This directory holds older entries from `SESSION_LOG.md`, organized by phase and date.
 
-## 为什么切片
+## Why keep separate archives?
 
-线性会话日志会越来越长，后期会造成三个问题：
+Long logs take more time to read, make old conclusions look current and bury key findings. Keeping task evidence, technical conclusions and session history separate makes each easier to review.
 
-- Agent 读取成本升高，容易把旧结论当作当前事实
-- 人类查找关键发现时需要翻流水账
-- 技术结论、任务证据、会话审计混在一起，不利于复盘
+## Organizing the files
 
-## 切片方式
+- Keep the index, current summary and latest three to five entries in `SESSION_LOG.md`.
+- Store the complete Phase 0 history in `phase-0.md` and Phase 1 in `phase-1.md`.
+- Add `phase-2.md`, `phase-3.md` and further files as needed.
 
-采用“按阶段归档，按时间排序”的方式：
+## Where to record each type of information
 
-- `SESSION_LOG.md`：只保留索引、当前状态摘要、最近 3 到 5 条记录
-- `phase-0.md`：Phase 0 完整历史
-- `phase-1.md`：Phase 1 完整历史
-- 后续阶段新增 `phase-2.md`、`phase-3.md` 等文件
-
-## 信息归宿
-
-| 信息类型 | 写入位置 |
+| Information type | Writing position |
 |----------|----------|
-| 当前任务和下一步 | `NEXT_TASK.md` |
-| 任务状态和证据路径 | `PROGRESS.md` |
-| 最近会话摘要 | `SESSION_LOG.md` |
-| 阶段完整历史 | `docs/session-logs/phase-*.md` |
-| 稳定技术结论 | `docs/*.md` |
-| 架构决策 | `blueprint/architecture.md` |
+| Current tasks and next steps | `NEXT_TASK.md` |
+| Task status and evidence path | `PROGRESS.md` |
+| Recent session summary | `SESSION_LOG.md` |
+| Complete historical overview of the stage | `docs/session-logs/phase-*.md` |
+| Stable technical conclusions | `docs/*.md` |
+| Architecture decision | `blueprint/architecture.md` |
 
-## 维护规则
+## Keeping the log current
 
-- 每次会话结束，先在 `SESSION_LOG.md` 追加简短记录
-- 当 `SESSION_LOG.md` 超过 5 条记录，把较旧记录迁移到对应 `phase-*.md`
-- 归档时保留原始时间顺序
-- 重要发现必须同步到对应 `docs/*.md`，不能只存在于会话日志
+At the end of each session, append a short entry to `SESSION_LOG.md`. Once it contains more than five entries, move the older entries to the corresponding `phase-*.md` files in chronological order. Also record important findings in the relevant `docs/*.md` file so they can be found outside the log.

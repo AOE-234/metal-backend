@@ -1,39 +1,39 @@
 # D7 — GPU-Driven
 
-> `P2.9` 目标：用 `Path A compute + instancing + indirect draw` 做一版真正由 GPU 驱动的粒子场景，并留下截图、运行日志和性能记录。
+> `P2.9` uses `Path A compute + instancing + indirect draw` to render particles on the GPU and record screenshots, logs and timing.
 
-## 当前实现
+## How it works
 
-- **Compute 更新**：粒子状态由 `Slang -> DXIL -> MSC -> metallib` 的 compute shader 每帧更新
-- **Indirect Draw**：compute shader 同时写入 `MTLDrawPrimitivesIndirectArguments` 布局的参数缓冲
-- **Instancing 渲染**：渲染阶段使用 instanced quad，每个实例读取一个粒子
-- **CPU 提交量固定**：每帧只有 `1 次 compute dispatch + 1 次 indirect draw`
-- **性能记录**：运行结束会输出平均 FPS、平均帧时间，以及 indirect `instanceCount` 的变化范围
+- A compute shader built through `Slang -> DXIL -> MSC -> metallib` updates particle state every frame.
+- It also writes the draw parameters in the `MTLDrawPrimitivesIndirectArguments` layout.
+- The renderer draws one instance of a quad per particle.
+- The CPU submits a fixed amount of work per frame, `1 compute dispatch + 1 indirect draw`.
+- The run reports average FPS, average frame time and the range of indirect `instanceCount` values.
 
-## 构建
+## Build
 
 ```bash
 make -C src/demos/d7 build
 ```
 
-## 运行
+## Run
 
 ```bash
 make -C src/demos/d7 run
 ```
 
-## 生成验证证据
+## Save the test results
 
 ```bash
 make -C src/demos/d7 evidence
 ```
 
-## 证据产物
+## Test results
 
-| 文件 | 说明 |
+| File | Explanation |
 |------|------|
-| `docs/evidence/P2.9-run.txt` | 运行日志，包含 compute / indirect draw / 性能摘要 |
-| `docs/evidence/P2.9-d7-gpu-driven.png` | 最终粒子画面截图 |
-| `docs/evidence/P2.9-perf.json` | 平均 FPS、平均帧时间、instanceCount 范围 |
-| `docs/evidence/P2.9-compute-reflection.json` | Path A compute 反射文件 |
-| `docs/evidence/P2.9-meta.json` | D7 元数据 |
+| `docs/evidence/P2.9-run.txt` | Run log, including compute / indirect draw / performance summary |
+| `docs/evidence/P2.9-d7-gpu-driven.png` | Final particle screen screenshot |
+| `docs/evidence/P2.9-perf.json` | Average FPS, average frame time, instanceCount range |
+| `docs/evidence/P2.9-compute-reflection.json` | Path A compute reflection file |
+| `docs/evidence/P2.9-meta.json` | D7 metadata |

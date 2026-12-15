@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""验证 PROGRESS.md 的格式与一致性。
+"""Check the format and consistency of PROGRESS.md.
 
-检查项：
-1. 任务总数与完成数的一致性
-2. 不能有两个 🔄 任务同时存在
-3. 任务 ID 不能重复
-4. ✅ 任务必须有完成日期
-5. 百分比计算正确
+Check that
+1. The summary matches the total and completed task counts.
+2. At most one task is active.
+3. Task IDs are unique.
+4. Completed tasks have dates.
+5. The percentage is correct.
 
-用法：python3 tools/verify_progress.py
+Usage: python3 tools/verify_progress.py
 """
 
 import re
@@ -19,11 +19,11 @@ from gen_next_task import find_current_phase, find_next_task, parse_tasks, task_
 
 
 def verify_progress(progress_path: Path, next_task_path: Path) -> tuple[bool, list[str]]:
-    """验证 PROGRESS.md。返回 (是否通过, 错误列表)。"""
+    """Return the result and any problems found in the progress files."""
     errors = []
 
     if not progress_path.exists():
-        errors.append(f"文件不存在：{progress_path}")
+        errors.append(f"File not found: {progress_path}")
         return False, errors
 
     content = progress_path.read_text(encoding="utf-8")
@@ -32,16 +32,16 @@ def verify_progress(progress_path: Path, next_task_path: Path) -> tuple[bool, li
     next_task = find_next_task(tasks)
     current_phase = find_current_phase(tasks, next_task)
 
-    # 检查 1：不能有两个 🔄 同时存在
+    # Allow only one active task.
     if counts["in_progress"] > 1:
-        errors.append(f"发现 {counts['in_progress']} 个 🔄（进行中）任务，同时只能有一个！")
+        errors.append(f"Found {counts['in_progress']} active tasks. Only one can be active.")
 
-    # 检查 2：任务总数与进度百分比
+    # Compare the heading with the task counts.
     if counts["total"] == 0:
-        errors.append("未找到任何任务行（格式：| P0.1 | 描述 | 状态 |）")
+        errors.append("No task rows found. Expected | P0.1 | Description | Status |")
     else:
         header_match = re.search(
-            r"^# 完成度:\s*(\d+)/(\d+)\s*任务\s*\((\d+\.?\d*)%\)",
+            r"^# Progress:\s*(\d+)/(\d+)\s*tasks\s*\((\d+\.?\d*)%\)",
             content,
             flags=re.MULTILINE,
         )
@@ -51,71 +51,71 @@ def verify_progress(progress_path: Path, next_task_path: Path) -> tuple[bool, li
             reported_pct = float(header_match.group(3))
             if reported_completed != counts["completed"] or reported_total != counts["total"]:
                 errors.append(
-                    "顶部完成度不一致："
-                    f"报告中 {reported_completed}/{reported_total}，"
-                    f"实际 {counts['completed']}/{counts['total']}"
+                    "Progress mismatch. "
+                    f"Heading reports {reported_completed}/{reported_total}, "
+                    f"rows show {counts['completed']}/{counts['total']}"
                 )
             if abs(reported_pct - counts["percent"]) > 0.1:
                 errors.append(
-                    f"顶部百分比不一致：报告中 {reported_pct}%，实际 {counts['percent']}%"
+                    f"Heading reports {reported_pct}%, rows show {counts['percent']}%"
                 )
         else:
-            errors.append("缺少顶部完成度行：# 完成度: N/M 任务 (P%)")
+            errors.append("Missing heading: # Progress: N/M tasks (P%)")
 
-    # 检查 3：重复的任务 ID
+    # Detect duplicate IDs.
     task_ids = [task["task_id"] for task in tasks]
     seen = {}
     for tid in task_ids:
         if tid in seen:
-            errors.append(f"重复的任务 ID：{tid}")
+            errors.append(f"Duplicate task ID: {tid}")
         seen[tid] = True
 
-    # 检查 4：✅ 任务必须有日期
+    # Completed tasks require a date.
     for task in tasks:
         if task["status"] == "✅" and not re.search(r"\d{4}-\d{2}-\d{2}", task["done_at"]):
-            errors.append(f"{task['task_id']} 标记为 ✅ 但没有完成日期")
+            errors.append(f"{task['task_id']} is marked ✅ without a completion date")
 
-    # 检查 5：底部统计必须与任务表一致
+    # Compare the summary with the task table.
     expected_stats = {
-        "总任务数": str(counts["total"]),
-        "已完成": f"{counts['completed']} ({counts['percent']}%)",
-        "进行中": str(counts["in_progress"]),
-        "阻塞": str(counts["blocked"]),
-        "跳过": str(counts["skipped"]),
-        "待开始": str(counts["pending"]),
-        "当前阶段": current_phase,
-        "下一任务": (
+        "Total tasks": str(counts["total"]),
+        "Completed": f"{counts['completed']} ({counts['percent']}%)",
+        "In progress": str(counts["in_progress"]),
+        "Blocked": str(counts["blocked"]),
+        "Skipped": str(counts["skipped"]),
+        "Pending": str(counts["pending"]),
+        "Current phase": current_phase,
+        "Next task": (
             f"{next_task['task_id']} — {next_task['task_desc']}"
             if next_task is not None
-            else "无"
+            else "None"
         ),
     }
     for key, expected in expected_stats.items():
         stat_match = re.search(rf"^- {re.escape(key)}:\s*(.+)$", content, flags=re.MULTILINE)
         if not stat_match:
-            errors.append(f"统计区缺少字段：{key}")
+            errors.append(f"Missing summary field: {key}")
             continue
         actual = stat_match.group(1).strip()
         if actual != expected:
-            errors.append(f"统计区字段 {key} 不一致：报告中 {actual}，实际 {expected}")
+            errors.append(f"Summary field {key} reads {actual}, expected {expected}")
 
-    # 检查 6：NEXT_TASK.md 必须与 PROGRESS.md 的当前/下一任务一致
+    # Check that both files identify the same task.
     if not next_task_path.exists():
-        errors.append(f"文件不存在：{next_task_path}")
+        errors.append(f"File not found: {next_task_path}")
     elif next_task is not None:
         next_task_content = next_task_path.read_text(encoding="utf-8")
-        id_match = re.search(r"\| 任务 ID \|\s*(P\d+\.\d+(?:\.\d+)?[a-z]?)\s*\|", next_task_content)
+        id_match = re.search(r"\| Task ID \|\s*(P\d+\.\d+(?:\.\d+)?[a-z]?)\s*\|", next_task_content)
         if not id_match:
-            errors.append("NEXT_TASK.md 缺少任务 ID")
+            errors.append("NEXT_TASK.md is missing the task ID")
         elif id_match.group(1) != next_task["task_id"]:
             errors.append(
-                f"NEXT_TASK.md 指向 {id_match.group(1)}，"
-                f"但 PROGRESS.md 当前/下一任务是 {next_task['task_id']}"
+                f"NEXT_TASK.md points to {id_match.group(1)}, "
+                f"but PROGRESS.md indicates {next_task['task_id']}"
             )
     else:
         next_task_content = next_task_path.read_text(encoding="utf-8")
-        if "所有任务已完成" not in next_task_content:
-            errors.append("PROGRESS.md 无待办任务，但 NEXT_TASK.md 未显示所有任务已完成")
+        if "All tasks complete" not in next_task_content:
+            errors.append("No tasks remain, but NEXT_TASK.md does not show completion")
 
     return len(errors) == 0, errors
 
@@ -125,15 +125,15 @@ def main():
     progress_path = repo_root / "PROGRESS.md"
     next_task_path = repo_root / "NEXT_TASK.md"
 
-    print(f"验证 {progress_path} ...")
+    print(f"Checking {progress_path} ...")
     passed, errors = verify_progress(progress_path, next_task_path)
 
     if passed:
         counts = task_counts(parse_tasks(progress_path.read_text(encoding="utf-8")))
-        print(f"✅ 验证通过！{counts['completed']}/{counts['total']} 任务完成")
+        print(f"✅ Passed. {counts['completed']}/{counts['total']} tasks complete")
         return 0
     else:
-        print(f"🚫 验证失败（{len(errors)} 个问题）：")
+        print(f"🚫 Verification failed with {len(errors)} problems.")
         for err in errors:
             print(f"  - {err}")
         return 1

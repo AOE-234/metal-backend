@@ -1,10 +1,10 @@
-# GAL→Metal 映射速查（Phase 3+）
+# GAL to Metal quick reference (Phase 3 onward)
 
-> Ryubing IPipeline 接口 → Metal API 核心映射。实现 MetalPipeline 时直接引用。
+> Key mappings between Ryubing IPipeline and the Metal API. Use these when implementing MetalPipeline.
 
-## 核心映射表
+## Core mappings
 
-| GAL IPipeline 方法组 | Metal 对应 API |
+| GAL IPipeline method group | Metal API |
 |----------------------|----------------|
 | `SetProgram` | `setRenderPipelineState` / `setComputePipelineState` |
 | `SetRenderTargets` | `MTLRenderPassDescriptor` |
@@ -17,26 +17,26 @@
 | `SetDepthTest` / `SetStencilTest` | `MTLDepthStencilState` |
 | `SetFaceCulling` / `SetFrontFace` | `setCullMode` / `setFrontFacingWinding` |
 | `SetPolygonMode` | `setTriangleFillMode` |
-| `SetPrimitiveTopology` | 影响 `drawPrimitives` 的 primitiveType |
+| `SetPrimitiveTopology` | Sets the `drawPrimitives` primitiveType |
 | `SetDepthBias` | `setDepthBias` / `setDepthSlopeScale` / `setDepthClamp` |
-| `SetMultisampleState` | `MTLRenderPipelineDescriptor` 的 sampleCount |
+| `SetMultisampleState` | `MTLRenderPipelineDescriptor` sampleCount |
 | `Draw` / `DrawIndexed` | `drawPrimitives` / `drawIndexedPrimitives` |
-| `DrawIndirect` | `drawPrimitives:indirectBuffer:` |
+| `DrawIndirect` | `drawPrimitives:indirectBuffer: ` |
 | `DispatchCompute` | `dispatchThreadgroups` (MTLComputeCommandEncoder) |
 | `ClearRenderTarget*` | `MTLRenderPassDescriptor` loadAction = Clear |
 | `CopyBuffer` | `MTLBlitCommandEncoder.copyFromBuffer` |
 | `Barrier` / `CommandBufferBarrier` | `MTLFence` / `waitUntilCompleted` |
-| `BeginTransformFeedback` | 需 Compute Shader 模拟（Metal 无原生 TF） |
-| `TryHostConditionalRendering` | `MTLCounterSampleBuffer`（Metal 3.0+） |
+| `BeginTransformFeedback` | Emulate with a compute shader. Metal has no native transform feedback |
+| `TryHostConditionalRendering` | `MTLCounterSampleBuffer` (Metal 3.0+) |
 
-## 接口定义来源
+## Interface definitions
 
-完整的 63 个方法定义位于 Ryubing 源码：
+The Ryubing source defines all 63 methods here
 - `src/Ryujinx.Graphics.GAL/IPipeline.cs`
-- 本地路径：`~/dev/ryubing/src/Ryujinx.Graphics.GAL/IPipeline.cs`
+- Local path — `~/dev/ryubing/src/Ryujinx.Graphics.GAL/IPipeline.cs`
 
-## Phase 3 实现策略
+## Phase 3 implementation plan
 
-1. 先创建所有方法的 stub（返回空或抛出 NotImplementedException）
-2. 确保编译通过
-3. Phase 4/5 逐步实现每个方法
+1. Start with placeholders for every method. Return an empty result or throw NotImplementedException
+2. Check that the project compiles
+3. Implement the methods in stages during Phases 4 and 5

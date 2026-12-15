@@ -1,44 +1,44 @@
-# Agent 操作手册
+# Agent operation manual
 
-## 四文件状态机
+## Four project records
 
-| 文件 | 角色 | 谁写 | 频率 |
+| File | Role | Owner | Frequency |
 |------|------|------|------|
-| `PROGRESS.md` | 状态机 | Agent | 每个任务 |
-| `NEXT_TASK.md` | 当前指令 | 脚本 | 每次提交 |
-| `SESSION_LOG.md` | 历史记录 | Agent | 每次会话 |
-| `blueprint/` | 技术规格 | 人类 | 方案变更时 |
+| `PROGRESS.md` | State machine | Agent | Each task |
+| `NEXT_TASK.md` | Current instructions | Script | Each commit |
+| `SESSION_LOG.md` | Historical records | Agent | Each session |
+| `blueprint/` | Technical specifications | Human | When changing the plan |
 
-## 会话生命周期
+## Session lifecycle
 
 ```
-开始 → 读 NEXT_TASK.md
-     → 在 PROGRESS.md 中标记 🔄
-     → 按 blueprint/ 规格执行
-     → 验证出口标准
-     → 在 PROGRESS.md 中标记 ✅
-     → git commit（约定式提交）
+Start → Read NEXT_TASK.md
+     → Mark in PROGRESS.md 🔄
+     → Execute according to blueprint/ specifications
+     → Verify acceptance criteria
+     → Mark in PROGRESS.md ✅
+     → git commit (Conventional Commits)
      → python3 tools/gen_next_task.py
-     → 追加到 SESSION_LOG.md
-结束
+     → Append to SESSION_LOG.md
+End
 ```
 
-## PROGRESS.md 状态图标
+## PROGRESS.md status icon
 
-`⬜` 待开始 · `🔄` 进行中 · `✅` 已完成 · `🚫` 已阻塞 · `⏸️` 已跳过
+`⬜` Waiting to start · `🔄` In progress · `✅` Completed · `🚫` Blocked · `⏸️` Skipped
 
-## 提交格式
+## Commit format
 
 ```
-<type>(<scope>): P{X}.{Y} <任务描述> [done]
+<type>(<scope>): P{X}.{Y} <Task description> [done]
 
 type:  feat|fix|docs|test|refactor|perf|build|ci|chore
 scope: tools|demo|gal|metal|shader|cmd|test|docs
 ```
 
-## 各阶段的 Scope 对照
+## Scope comparison at each stage
 
-| 阶段 | Scope |
+| Stage | Scope |
 |------|-------|
 | P0-P1 | tools |
 | P2 | demo |
@@ -50,15 +50,15 @@ scope: tools|demo|gal|metal|shader|cmd|test|docs
 | P8 | fix |
 | P9 | docs |
 
-## 阻塞处理流程
+## Blocking processing process
 
-1. 将任务标记为 🚫
-2. 在阻塞表中添加：阻塞ID / 描述 / 受影响任务 / 解决方案
-3. 如可由其他任务解除 → 转去执行该任务
-4. 如需人类介入 → 报告并等待
+1. Mark the task as 🚫
+2. Add to the Block list: Block ID / Description / Affected task / Solution
+3. If it can be released by another task → transfer to execute that task
+4. If human intervention is required → Report and wait
 
-## 工具脚本
+## Tool script
 
-- `tools/gen_next_task.py` — 生成 NEXT_TASK.md
-- `tools/verify_progress.py` — 验证 PROGRESS.md
-- `.githooks/pre-commit` — 提交时自动验证 + 自动生成
+- `tools/gen_next_task.py` — Generate NEXT_TASK.md
+- `tools/verify_progress.py` — Verify PROGRESS.md
+- `.githooks/pre-commit` — Automatic verification when submitting + automatic generation

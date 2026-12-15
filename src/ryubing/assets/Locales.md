@@ -4,22 +4,24 @@
 Ryubing Locales uses a custom format, which uses a file for defining the supported languages and a folder of json files for the locales themselves.
 Each json file holds the locales for a specific part of the emulator, e.g. the Setup Wizard locales are in `SetupWizard.json`, and each locale entry in the file includes all the supported languages in the same place.
 
+The examples below show English equivalents for readability. In an actual locale file, use the correct language for each code.
+
 ## Languages
-In the `/assets/` folder you will find the `Languages.json` file, which defines all the languages supported by the emulator. 
+In the `/assets/` folder you will find the `Languages.json` file, which defines all the languages supported by the emulator.
 The file includes a table of the language codes and their language names.
 
-    #Example of the format for Languages.json	
+    #Example of the format for Languages.json
     {
       "Languages": {
-        "ar_SA": "اَلْعَرَبِيَّةُ",
+        "ar_SA": "Arabic",
         "en_US": "English (US)",
         ...
-        "zh_TW": "繁體中文 (台灣)"
+        "zh_TW": "Traditional Chinese (Taiwan)"
       }
     }
 
 ## Locales
-In the `/assets/Locales/` folder you will find the json files, which define all the locales supported by the emulator. 
+In the `/assets/Locales/` folder you will find the json files, which define all the locales supported by the emulator.
 Each json file holds locales for a specific part of the emulator in a large array of locale objects.
 Each locale is made up an ID used for lookup and a list of the languages and their matching translations.
 Any empty string or null value will automatically use the English translation instead in the emulator.
@@ -34,7 +36,7 @@ Currently all older locales are stored in `Root.json`, but they are slowly being
 Do **not** add new locales to `Root.json`.
 If no json file exists for the specific part of the emulator you're working on, you should instead add a new json file for that part.
 
-    #Example of the format for Root.json	
+    #Example of the format for Root.json
     {
       "Locales": [
         {
@@ -43,13 +45,13 @@ If no json file exists for the specific part of the emulator you're working on, 
             "ar_SA": "",
             "en_US": "Mii Editor",
             ...
-            "zh_TW": "Mii 編輯器"
+            "zh_TW": "Mii Editor"
           }
         },
         {
           "ID": "KeyNumber9",
           "Translations": {
-            "ar_SA": "٩",
+            "ar_SA": "9",
             "en_US": "9",
             ...
             "zh_TW": null
@@ -57,4 +59,3 @@ If no json file exists for the specific part of the emulator you're working on, 
         }
       ]
     }
-   

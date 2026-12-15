@@ -1,53 +1,53 @@
-# libmetal_bridge — C++ Metal 运行时桥接层
+# libmetal_bridge — C++ Metal runtime bridging layer
 
-> Phase 4 实现。本模块是 C++ 编写的 Metal 运行时，通过 C ABI 暴露给 C# 调用。
+> Phase 4 implementation. This module is a Metal runtime written in C++, exposed to C# calls through the C ABI.
 
-## 模块结构（规划）
+## Module structure (planning)
 
 ```
 libmetal_bridge/
-├── CMakeLists.txt          # CMake 构建配置
+├── CMakeLists.txt          # CMake build configuration
 ├── include/
-│   └── metal_bridge.h      # C ABI 头文件（P/Invoke 接口）
+│   └── metal_bridge.h      # C ABI Header file (P/Invoke interface)
 ├── src/
-│   ├── MetalDevice.cpp     # MTLDevice 创建、GPU 选择
-│   ├── MetalQueue.cpp      # MTLCommandQueue 管理
-│   ├── MetalBuffer.cpp     # MTLBuffer（Managed/Private/Shared 存储模式）
-│   ├── MetalTexture.cpp    # MTLTexture + Maxwell→MTLPixelFormat 映射
-│   ├── ShaderCompiler.cpp  # Slang API + libmetalirconverter 调用 + 缓存
-│   ├── CommandMapper.cpp   # Maxwell 状态 → Metal API 翻译
-│   └── Presenter.cpp       # CAMetalLayer、交换链管理
+│   ├── MetalDevice.cpp     # MTLDevice Create, GPU Selection
+│   ├── MetalQueue.cpp      # MTLCommandQueue Management
+│   ├── MetalBuffer.cpp     # MTLBuffer (Managed/Private/Shared storage mode)
+│   ├── MetalTexture.cpp    # MTLTexture + Maxwell→MTLPixelFormat mapping
+│   ├── ShaderCompiler.cpp  # Slang API + libmetalirconverter calls + caching
+│   ├── CommandMapper.cpp   # Maxwell state → Metal API Translation
+│   └── Presenter.cpp       # CAMetalLayer, Chain Exchange Management
 └── tests/
-    └── test_device.cpp     # 设备创建单元测试
+    └── test_device.cpp     # Device creation unit test
 ```
 
-## 技术栈
+## Technology stack
 
-- **语言**: C++17
-- **Metal 绑定**: [metal-cpp](https://developer.apple.com/metal/cpp/)（非 ObjC/Swift）
-- **编译**: CMake + Apple Clang（CLT SDK）
-- **着色器编译**: Slang API + libmetalirconverter（MSC 运行时库）
+- **Language**: C++17
+- **Metal binding**: [metal-cpp](https://developer.apple.com/metal/cpp/)(Non ObjC/Swift)
+- **Compile**: CMake + Apple Clang (CLT SDK)
+- **shader compilation**: Slang API + libmetalirconverter (MSC runtime library)
 
-## 关键设计决策
+## Key design decisions
 
-- **ADR-001**: 使用 metal-cpp 而非 Swift/ObjC，便于与 Rust/C# FFI 交互
-- **ADR-003**: C++/C# 混合架构，C ABI 为桥接边界
-- **存储模式**: M1 是 UMA 架构，Shared 和 Managed 模式行为相同
+- **ADR-001**: Use metal-cpp instead of Swift/ObjC, which makes it easier to interact with Rust/C# FFI
+- **ADR-003**: C++/C# mixed architecture, C ABI serves as the bridge boundary
+- **Storage mode**: M1 is the UMA architecture, and the behavior of Shared and Managed modes is the same
 
-## 构建
+## Build
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-## 依赖
+## Dependencies
 
-- Xcode Command Line Tools（含 macOS SDK 和 Metal 框架）
-- metal-cpp 头文件（从 Apple 下载）
-- libmetalirconverter.dylib（随 metal-shaderconverter 4.0 安装）
+- Xcode Command Line Tools (including macOS SDK and Metal framework)
+- metal-cpp header file (download from Apple)
+- libmetalirconverter.dylib (installed with metal-shaderconverter 4.0)
 
-## 参考
+## Reference
 
-- [Apple Metal-CPP 文档](https://developer.apple.com/metal/cpp/)
-- [dxmt 实现参考](https://github.com/3Shain/dxmt) — 3Shain/dxmt v0.80
+- [Apple Metal-CPP Documentation](https://developer.apple.com/metal/cpp/)
+- [dxmt implementation reference](https://github.com/3Shain/dxmt) — 3Shain/dxmt v0.80

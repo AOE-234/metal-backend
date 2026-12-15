@@ -1,61 +1,61 @@
 # D4 — Basic Lighting
 
-> `P2.6` 目标：uniform buffer + 3D 变换(MVP) + 深度测试 + 背面剔除 + Phong 光照。
+> `P2.6` combines a uniform buffer, 3D transformations (MVP), depth testing, backface culling and Phong lighting.
 
-## 当前实现
+## How it works
 
-- **手写 MSL**（内嵌在 `src/main.cpp`）：编译自源代码，规避 Path A（Slang→DXIL→MSC）的 `mul`/`dot` 限制
-- **顶点着色器**：从 vertex buffer 读取 position + normal，通过 uniform buffer 的 MVP 矩阵做 3D 变换
-- **片段着色器**：Phong 光照模型（ambient + diffuse + specular），光源/相机位置从 uniform buffer 传入
-- **空间一致性**：顶点阶段先用 `modelMatrix` 生成 world position / world normal，再在片段阶段按 world space 做光照
-- **顶点缓冲**：36 顶点立方体（6 面 × 2 三角 × 3 顶点），position 和 normal 分开绑定到 buffer(0) 和 buffer(1)
-- **Uniform Buffer**：`UniformData`（160 字节，含 `mvpMatrix + modelMatrix + lightPos + cameraPos`），VS @ buffer(2)，FS @ buffer(0)
-- **深度测试**：Depth32Float 纹理 + CompareLess + WriteEnabled
-- **背面剔除**：CullModeBack + WindingCounterClockwise
-- **离屏渲染**：输出 `out/basic_lighting.ppm`（512 × 512）
-- **实时窗口版（P2.6b）**：`NSWindow + CAMetalLayer` 持续渲染自动旋转立方体，用于人眼确认 3D 运动与光照变化
+- The runtime compiles handwritten MSL embedded in `src/main.cpp` to avoid Path A limitations with `mul` and `dot` in Slang → DXIL → MSC.
+- The vertex shader reads positions and normals and transforms the vertices with the MVP matrix.
+- The fragment shader calculates ambient, diffuse and specular lighting from the light and camera positions in the uniform buffer.
+- The vertex stage uses `modelMatrix` to calculate world positions and normals so the fragment stage can apply lighting in the same space.
+- The cube has 36 vertices (6 faces × 2 triangles × 3 vertices). Positions use buffer(0) and normals use buffer(1).
+- `UniformData` holds `mvpMatrix + modelMatrix + lightPos + cameraPos` in 160 bytes. It uses buffer(2) in the vertex stage and buffer(0) in the fragment stage.
+- Depth testing uses Depth32Float, CompareLess and WriteEnabled.
+- Backface culling uses CullModeBack and WindingCounterClockwise.
+- The offscreen image is `out/basic_lighting.ppm` (512 × 512).
+- The P2.6b preview uses `NSWindow + CAMetalLayer` to show the cube rotating so you can see the lighting change.
 
-## 构建
+## Build
 
 ```bash
 make -C src/demos/d4 build
 make -C src/demos/d4 build-window
 ```
 
-## 运行
+## Run
 
 ```bash
 make -C src/demos/d4 run
 make -C src/demos/d4 run-window
 ```
 
-## 生成验证证据
+## Save the test results
 
 ```bash
 make -C src/demos/d4 evidence
 make -C src/demos/d4 evidence-window
 ```
 
-## 技术说明
+## Technical description
 
-D4 采用手写 MSL 而非 Path A（Slang→DXIL→MSC）管线，因为：
-- slangc DXIL 后端的 `mul(float4, float4x4)` 在顶点数 > 3 时导致渲染失败
-- 手写 MSL 通过 `device->newLibrary(source, ...)` 在运行时编译，无此限制
-- 路径选择符合 ADR-004 回退策略
+D4 uses a handwritten MSL pipeline instead of Path A (Slang→DXIL→MSC) because:
+- the backend of slangc DXIL `mul(float4, float4x4)` Causes rendering failure when the vertex count is greater than 3
+- Handwritten MSL passes `device->newLibrary(source, ...)` Compiled at runtime, with no such restrictions
+- Path selection complies with ADR-004 retreat strategy
 
-## 当前限制
+## Current restrictions
 
-- 当前输出仍是单样本离屏渲染，因此立方体边缘会有可见锯齿。
-- 实时窗口版当前也是单样本渲染，因此旋转时边缘锯齿会更明显。
-- 抗锯齿（例如 MSAA）更适合放到 `P2.7 / D5` 的高级贴图与 RTT/MSAA 子集里统一处理。
+- The current output is still single-sample offscreen rendering, so there will be visible jagged edges on the cube's edges.
+- The real-time window version is currently also single-sample rendering, so the edge jaggedness will be more noticeable when rotating.
+- The RTT/MSAA work in `P2.7 / D5` covers anti-aliasing such as MSAA.
 
-## 证据产物
+## Test results
 
-| 文件 | 说明 |
+| File | Explanation |
 |------|------|
-| `docs/evidence/P2.6-run.txt` | 运行日志 |
-| `docs/evidence/P2.6-d4-basic-lighting.png` | 渲染截图 |
-| `docs/evidence/P2.6-meta.json` | 元数据 |
-| `docs/evidence/P2.6b-window.txt` | 实时窗口运行日志 |
-| `docs/evidence/P2.6b-d4-rotating-window.png` | 实时窗口最终帧导出图 |
-| `docs/evidence/P2.6b-meta.json` | 实时窗口元数据 |
+| `docs/evidence/P2.6-run.txt` | Running log |
+| `docs/evidence/P2.6-d4-basic-lighting.png` | Rendering screenshot |
+| `docs/evidence/P2.6-meta.json` | Metadata |
+| `docs/evidence/P2.6b-window.txt` | Real-time window running log |
+| `docs/evidence/P2.6b-d4-rotating-window.png` | Export image of the final frame of the real-time window |
+| `docs/evidence/P2.6b-meta.json` | Real-time window metadata |

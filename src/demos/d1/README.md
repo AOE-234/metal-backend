@@ -1,54 +1,54 @@
 # D1 — Hello Triangle
 
-> `P2.1` 目标：用 `metal-cpp` 和手写 MSL 搭起最小 Metal 渲染管线，并输出一张离屏彩色三角形图像。
+> `P2.1` uses `metal-cpp` and handwritten MSL to draw a colored triangle into an offscreen image.
 
-## 当前实现
+## How it works
 
-- 创建设备与命令队列
-- 内嵌手写 MSL 顶点/片段着色器
-- 创建 `RenderPipelineState`
-- 渲染到 256x256 离屏纹理
-- 将结果写出为 `out/triangle.ppm`
+- Create a device and a command queue.
+- Embed handwritten vertex and fragment shaders in MSL.
+- Create `RenderPipelineState`.
+- Render to a 256x256 offscreen texture.
+- Write the image to `out/triangle.ppm`.
 
-## 构建
+## Build
 
 ```bash
 make -C src/demos/d1 build
 ```
 
-如果 `metal-cpp` 不在默认位置，可覆盖：
+If you keep `metal-cpp` elsewhere, supply its location when building.
 
 ```bash
-make -C src/demos/d1 build METAL_CPP_DIR=/你的/metal-cpp
+make -C src/demos/d1 build METAL_CPP_DIR=/path/to/metal-cpp
 ```
 
-## 运行
+## Run
 
 ```bash
 make -C src/demos/d1 run
 ```
 
-## 生成验证证据
+## Save the test results
 
 ```bash
 make -C src/demos/d1 evidence
 ```
 
-该命令会：
+The command performs these steps.
 
-- 重新运行离屏渲染
-- 复制 `out/triangle.ppm` 到 `docs/evidence/`
-- 自动转换出 `docs/evidence/P2.2-d1-triangle.png`
-- 生成运行说明 `docs/evidence/P2.2-run.txt`
-- 生成元数据 `docs/evidence/P2.2-meta.json`
+- Render the scene offscreen again
+- Copy `out/triangle.ppm` to `docs/evidence/`
+- Convert the image to `docs/evidence/P2.2-d1-triangle.png`
+- Write the run notes to `docs/evidence/P2.2-run.txt`
+- Generate metadata `docs/evidence/P2.2-meta.json`
 
-## 预期产物
+## Expected files
 
-- 可执行文件：`src/demos/d1/build/d1_triangle`
-- 离屏图像：`src/demos/d1/out/triangle.ppm`
-- 人工查看图像：`docs/evidence/P2.2-d1-triangle.png`
+- Executable — `src/demos/d1/build/d1_triangle`
+- Offscreen image — `src/demos/d1/out/triangle.ppm`
+- Image to inspect — `docs/evidence/P2.2-d1-triangle.png`
 
-## 说明
+## Notes
 
-- 当前选择离屏渲染而不是窗口呈现，是为了在 `P2.1` 先验证最小 Metal 管线和 `drawPrimitives` 路径。
-- `P2.2` 再基于这份产物补正式运行证据、截图说明和 M1 验证记录。
+- `P2.1` checks the minimal Metal pipeline and `drawPrimitives` offscreen first.
+- `P2.2` adds run evidence, screenshot notes and M1 verification records.

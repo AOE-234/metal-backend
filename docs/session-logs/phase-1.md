@@ -1,211 +1,211 @@
-# Phase 1 会话日志
+# Phase 1 session log
 
-## 阶段摘要
+## Stage summary
 
-- **阶段**: Phase 1 — 着色器管道概念验证
-- **当前状态**: 进行中
-- **已完成任务**: P1.1–P1.8
-- **下一任务**: P1.9 bench_compile.sh 基准测试脚本
-- **关键发现**:
-  - Path A 端到端可用，但 Path A 输入应转向 Slang 原生语法
-  - GLSL std140 UBO / push_constant 在 slangc DXIL SM 6.0 下不兼容
-  - `gl_PointSize` 在 DXIL SM 6.0 VS 中无 SV_PointSize 语义
-  - 片段阶段 Path A 固定使用 `ps_6_0`，避免 slangc 返回 0 但无 DXIL
-  - compute 阶段 Path A 固定使用 `cs_6_0`，Slang 原生 compute 特性可通过 MSC
-  - Path B 可生成 MSL，但 CLT-only 环境无法用 `xcrun metal` 编译 metallib
-
----
-
-## 2026-06-12 凌晨 | P1.1 Path A 端到端验证脚本 | ✅ 完成
-
-- **Agent**: Qoder
-- **结果**: ✅ P1.1 完成，test_slang_dxil.sh 4/4 PASS
-- **变更**:
-  - 编写 tools/test_slang_dxil.sh：内嵌 VS + FS 两个 GLSL 着色器，验证 GLSL→DXIL→metallib 全流程
-  - 修复 verify_progress.py + gen_next_task.py 正则，支持三级任务 ID（P4.1.1）
-  - 补充 .githooks/pre-commit 调用 verify_progress.py
-  - 校正 PROGRESS.md 统计：76→124 个任务
-- **关键发现**:
-  - GLSL 460 UBO 语法（`uniform Uniforms { mat4 uMVP; }`）与 slangc DXIL SM 6.0 不兼容，需用简化写法
-  - 顶点着色器 DXIL 3128 bytes → metallib 6116 bytes
-  - 片段着色器 DXIL 3828 bytes → metallib 5388 bytes
-- **Commit**: `feat(tools): P1.1 Path A 端到端验证脚本 [done]`
+- **Stage**: Phase 1 — Shader pipeline proof of concept
+- **Current status**: In progress
+- **Task completed**: P1.1–P1.8
+- **Next task**: P1.9 bench_compile.sh benchmark test script
+- **Key discoveries**:
+  - Path A is fully available, but Path A input should be redirected to Slang native syntax
+  - GLSL std140 UBO / push_constant is not compatible with slangc DXIL SM 6.0
+  - `gl_PointSize` There is no SV_PointSize semantics in DXIL SM 6.0 VS
+  - Fixed use of Path A during the fragment stage `ps_6_0`, avoid slangc returning 0 but without DXIL
+  - Path A is fixedly used during the compute phase `cs_6_0`, Slang's native compute features can be accessed through MSC
+  - Path B can generate MSL, but CLT-only environments cannot use it `xcrun metal` Compile metallib
 
 ---
 
-## 2026-06-12 凌晨 | P1.2 Path C SPIR-V 验证脚本 | ✅ 完成
+## 2026-06-12 early morning | P1.1 Path A End-to-End Verification Script | ✅ Completed
 
 - **Agent**: Qoder
-- **结果**: ✅ P1.2 完成，test_glslang_spirv.sh 8/8 PASS
-- **变更**:
-  - 编写 tools/test_glslang_spirv.sh：GLSL→SPIR-V + spirv-val + spirv-opt 全流程
-  - 顶点着色器 SPIR-V 1016 bytes，片段着色器 1144→888 bytes（优化后）
-- **关键发现**:
-  - glslangValidator 不识别 `.glsl` 扩展名，需用 `.vert.glsl` / `.frag.glsl` 复合后缀
-  - spirv-opt -O 对简单着色器优化效果有限（顶点不变，片段 1144→888）
-- **Commit**: `feat(tools): P1.2 Path C SPIR-V 验证脚本 [done]`
+- **Result**: ✅ P1.1 completed, test_slang_dxil.sh 4/4 PASS
+- **Change**:
+  - Write tools/test_slang_dxil.sh: embed two VS + FS GLSL shaders, and verify the entire GLSL→DXIL→metallib workflow
+  - Fix verify_progress.py + gen_next_task.py to be correct and support three-level task IDs (P4.1.1)
+  - Supplement .githooks/pre-commit call verify_progress.py
+  - Correct PROGRESS.md statistics: 76→124 tasks
+- **Key discoveries**:
+  - GLSL 460 UBO syntax (`uniform Uniforms { mat4 uMVP; }`) Does not match with slangc DXIL SM 6.0, needs to be written in simplified form
+  - Vertex shader DXIL 3128 bytes → metallib 6116 bytes
+  - Fragment shader DXIL 3828 bytes → metallib 5388 bytes
+- **Commit**: `feat(tools): P1.1 Add an end-to-end Path A verification script [done]`
 
 ---
 
-## 2026-06-12 凌晨 | P1.3 Slang→SPIR-V 验证脚本 | ✅ 完成
+## 2026-06-12 early morning | P1.2 Path C SPIR-V verification script | ✅ Completed
 
 - **Agent**: Qoder
-- **结果**: ✅ P1.3 完成，test_slang_spirv.sh 8/8 PASS
-- **变更**:
-  - 编写 tools/test_slang_spirv.sh：Slang→SPIR-V + spirv-val + spirv-dis + 交叉对比
-  - 顶点着色器 SPIR-V 584 bytes（41 行反汇编）
-  - 片段着色器 SPIR-V 836 bytes（53 行反汇编）
-- **关键发现**:
-  - Slang 生成的 SPIR-V 比 glslangValidator 小 43%（584 vs 1016 bytes），优化更激进
-  - 两种编译器输出均通过 spirv-val 验证
-- **Commit**: `feat(tools): P1.3 Slang→SPIR-V 验证脚本 [done]`
+- **Result**: ✅ P1.2 completed, test_glslang_spirv.sh 8/8 PASS
+- **Change**:
+  - Write tools/test_glslang_spirv.sh: GLSL→SPIR-V + spirv-val + spirv-opt entire workflow
+  - Vertex shader SPIR-V 1016 bytes, fragment shader 1144→888 bytes (after optimization)
+- **Key discoveries**:
+  - glslangValidator not recognized `.glsl` Extension name, must be used `.vert.glsl` / `.frag.glsl` Compound suffix
+  - spirv-opt -O has limited optimization effects for simple shaders (vertices remain unchanged, fragment 1144→888)
+- **Commit**: `feat(tools): P1.2 Path C SPIR-V Verification Script [done]`
 
 ---
 
-## 2026-06-12 凌晨 | P1.4 Path C 端到端验证脚本 | ✅ 完成
+## 2026-06-12 early morning | P1.3 Slang→SPIR-V Verification Script | ✅ Completed
 
 - **Agent**: Qoder
-- **结果**: ✅ P1.4 完成，test_spirv_cross_msl.sh 10/10 PASS
-- **变更**:
-  - 编写 tools/test_spirv_cross_msl.sh：GLSL→SPIR-V→opt→MSL 全流程
-  - 顶点着色器：1016 bytes SPIR-V → 447 bytes MSL (25 行)
-  - 片段着色器：1144→888 bytes SPIR-V → 617 bytes MSL (24 行)
-  - MSL 输出包含 metal_stdlib + vertex/fragment 关键字
-- **关键发现**:
-  - spirv-cross MSL 输出紧凑有效，包含完整 Metal 着色器结构
-  - MSL→metallib 需完整 Xcode (xcrun metal)，当前 CLT 环境暂不可用，非阻塞
-- **Commit**: `feat(tools): P1.4 Path C 端到端验证脚本 [done]`
+- **Result**: ✅ P1.3 completed, test_slang_spirv.sh 8/8 PASS
+- **Change**:
+  - Write tools/test_slang_spirv.sh: Slang→SPIR-V + spirv-val + spirv-dis + cross-comparison
+  - Vertex shader SPIR-V 584 bytes (41-line reverse disassembly)
+  - fragment shader SPIR-V 836 bytes (53-line disassembly)
+- **Key discoveries**:
+  - The SPIR-V generated by Slang is 43% smaller than glslangValidator (584 vs 1016 bytes), and the optimization is more aggressive
+  - Both compiler outputs are verified through spirv-val
+- **Commit**: `feat(tools): P1.3 Slang→SPIR-V verification script [done]`
 
 ---
 
-## 2026-06-12 凌晨 | P1.5 Path B 尝试脚本 | ✅ 完成
+## 2026-06-12 early morning | P1.4 Path C End-to-End Verification Script | ✅ Completed
 
 - **Agent**: Qoder
-- **结果**: ✅ P1.5 完成，test_slang_metal.sh 4 PASS + 2 预期 SKIP
-- **变更**:
-  - 编写 tools/test_slang_metal.sh：Slang→MSL + 环境检测 + xcrun metal 尝试
-  - 顶点着色器 MSL 1060 bytes (64 行)，片段着色器 MSL 735 bytes (49 行)
-  - xcrun metal 不可用（CLT-only），整体仍 PASS
-- **关键发现**:
-  - Slang `-target metal` 的 fragment 阶段不支持 GLSL `texture()` 采样，需简化着色器
-  - Slang MSL 输出有效但无法编译为 metallib（需完整 Xcode）
-  - Path B 部分可用：MSL 生成 OK，编译 metallib 不可用
-- **Commit**: `feat(tools): P1.5 Path B 尝试脚本 [done]`
+- **Result**: ✅ P1.4 completed, test_spirv_cross_msl.sh 10/10 PASS
+- **Change**:
+  - Write tools/test_spirv_cross_msl.sh: GLSL→SPIR-V→opt→MSL entire workflow
+  - Vertex shader: 1016 bytes SPIR-V → 447 bytes MSL (25 lines)
+  - fragment shader: 1144→888 bytes SPIR-V → 617 bytes MSL (24 lines)
+  - MSL output includes the metal_stdlib + vertex/fragment keywords
+- **Key discoveries**:
+  - spirv-cross MSL output is compact and effective, including a complete Metal shader structure
+  - MSL→metallib requires a complete Xcode (xcrun metal); the current CLT environment is currently unavailable and non-blocking
+- **Commit**: `feat(tools): P1.4 Path C end-to-end verification script [done]`
 
 ---
 
-## 2026-06-12 凌晨 | P1.6 真实顶点着色器 Path A 测试 | ✅ 完成
+## 2026-06-12 early morning | P1.5 Path B Try Script | ✅ Completed
 
 - **Agent**: Qoder
-- **结果**: ✅ P1.6 完成，test_real_vs_path_a.sh 3 PASS + 2 预期失败 + 5 MSL 跳过
-- **数据源**:
+- **Result**: ✅ P1.5 completed, test_slang_metal.sh 4 PASS + 2 expected SKIP
+- **Change**:
+  - Write tools/test_slang_metal.sh: Slang → MSL + environment detection + xcrun metal attempt
+  - Vertex shader MSL 1060 bytes (64 lines), fragment shader MSL 735 bytes (49 lines)
+  - xcrun metal is unavailable (CLT-only), overall still PASS
+- **Key discoveries**:
+  - Slang `-target metal` The fragment stage does not support GLSL `texture()` Sampling requires simplifying the shader
+  - Slang MSL output is valid but cannot be compiled into metallib (requires complete Xcode)
+  - Path B was partially available. Generating MSL worked, but compiling it to metallib required additional tools
+- **Commit**: `feat(tools): P1.5 Path B Try script [done]`
+
+---
+
+## 2026-06-12 early morning | P1.6 Real Vertex Shader Path A Test | ✅ Completed
+
+- **Agent**: Qoder
+- **Result**: ✅ P1.6 completed, test_real_vs_path_a.sh 3 PASS + 2 expected failures + 5 MSL skipped
+- **Data source**:
   - deko3d_metal_runtime/shaders/triangle_vs.glsl → Path A PASS (269→3176→6216 bytes)
   - deko3d_slang_poc/shaders/triangle.vert.glsl → Path A PASS (321→3176→6216 bytes)
   - deko3d_slang_poc/output/roundtrip_vert.glsl → Path A PASS (319→3176→6216 bytes)
-  - complex.vert.glsl (UBO) → 预期失败（GLSL std140 UBO 与 slangc DXIL SM 6.0 不兼容）
-  - complex_v4.vert.glsl (push_constant) → 预期失败（push_constant 是 Vulkan 特有语法）
-  - Ryujinx msl_dump 5 个 MSL 抽样 → 有效但需 xcrun metal
-- **关键发现**:
-  - 简单 GLSL 着色器 Path A 完全可用
-  - GLSL UBO/push_constant 在 slangc DXIL 下不兼容，需 Slang 原生语法
-  - Ryujinx msl_dump 是完整游戏着色器 (600~1000 行)，MSL 格式有效
-- **Commit**: `feat(tools): P1.6 真实顶点着色器 Path A 测试 [done]`
+  - complex.vert.glsl (UBO) → Expected failure (GLSL std140 UBO is incompatible with slangc DXIL SM 6.0)
+  - complex_v4.vert.glsl (push_constant) → Expected failure (push_constant is a Vulkan-specific syntax)
+  - Ryujinx msl_dump 5 MSL samples → Effective but requires xcrun metal
+- **Key discoveries**:
+  - Simple GLSL shader Path A is fully available
+  - GLSL UBO/push_constant is incompatible with slangc DXIL and requires Slang's native syntax
+  - Ryujinx msl_dump is a complete game shader (600~1000 lines), MSL format is valid
+- **Commit**: `feat(tools): P1.6 Real vertex shader Path A test [done]`
 
 ---
 
-## P1.6 补充 — 多样化特性覆盖（2026-06-12）
+## P1.6 Supplement — Coverage of diverse characteristics (2026-06-12)
 
-- **任务**: 补充 P1.6 着色器验证覆盖不足问题
-- **结果**: 11 PASS / 0 FAIL / 8 预期跳过（原 3 PASS / 0 FAIL / 7 SKIP）
-- **新增测试**:
-  - 矩阵运算 (mat4*mat4, mat4*vec4) ✅
-  - 条件分支 (if/else + ternary) ✅
-  - 循环 (for + while) ✅
-  - 数学函数 (sin/cos/pow/sqrt/abs/clamp/mix/min/max) ✅
-  - 多输出 (多个 varying) ✅ (无 gl_PointSize) / ❌ (含 gl_PointSize → 已知失败)
-  - 整数位运算 (&/|/<</>>) ✅
-  - 数组 + swizzle ✅
+- **Task**: Supplement P1.6 on the issue of insufficient coverage of color verification tools
+- **Result**: 11 PASS / 0 FAIL / 8 Expected skip (original 3 PASS / 0 FAIL / 7 SKIP)
+- **Add test**:
+  - Matrix operations (mat4*mat4, mat4*vec4) ✅
+  - Conditional branches (if/else + ternary) ✅
+  - Loop (for + while) ✅
+  - Mathematical functions (sin/cos/pow/sqrt/abs/clamp/mix/min/max) ✅
+  - Multiple outputs (multiple varying) ✅ (no gl_PointSize) / ❌ (with gl_PointSize → known to fail)
+  - Integer bit operations (&/|/<</>>) ✅
+  - Array + swizzle ✅
   - SPV→GLSL roundtrip (vertex_0003.spv → spirv-cross → Path A) ✅
-- **新发现不兼容**:
-  - `gl_PointSize` 在 DXIL SM 6.0 VS 中无 SV_PointSize 语义
-  - Switch 游戏常用点精灵，P4/P8 需处理
-- **文档同步**: 兼容性矩阵从 12 → 22 项特性，失败模式表从 3 → 4 条
+- **New discoveries are incompatible**:
+  - `gl_PointSize` There is no SV_PointSize semantics in DXIL SM 6.0 VS
+  - Switch game commonly used point sprites, P4/P8 need to be processed
+- **Document synchronization**: Compatibility matrix from 12 → 22 characteristics, failure mode table from 3 → 4 items
 
 ---
 
-## 2026-06-12 凌晨 | 状态机循环加固 | ✅ 完成
+## 2026-06-12 early morning | Improve task tracking and verification | ✅ Completed
 
 - **Agent**: Codex
-- **结果**: ✅ 修复 PROGRESS.md / NEXT_TASK.md 统计漂移问题
-- **变更**:
-  - 增强 tools/gen_next_task.py：统一解析任务表、识别当前阶段、刷新 PROGRESS.md 顶部与底部统计、生成带状态的 NEXT_TASK.md
-  - 增强 tools/verify_progress.py：检查顶部完成度、底部统计、NEXT_TASK.md 指向任务是否与 PROGRESS.md 一致
-  - 调整 .githooks/pre-commit：先生成并暂存 PROGRESS.md + NEXT_TASK.md，再执行一致性验证
-  - 刷新 PROGRESS.md 统计区：下一任务从过期的 P1.1 修正为 P1.7
-- **验证**:
+- **Result**: ✅ Fix PROGRESS.md / NEXT_TASK.md statistics drift issues
+- **Change**:
+  - Enhance tools/gen_next_task.py: unify task table parsing, identify the current stage, refresh the PROGRESS.md top and bottom statistics, and generate a NEXT_TASK.md with a status
+  - Enhance tools/verify_progress.py: Check top completion, bottom statistics, and the NEXT_TASK.md directive to ensure tasks are consistent with PROGRESS.md
+  - Adjust .githooks/pre-commit: first generate and temporarily store PROGRESS.md + NEXT_TASK.md, then execute consistency verification
+  - Refresh PROGRESS.md Statistics section: The next task from the expired P1.1 correction is updated to P1.7
+- **Verification**:
   - `python3 -m py_compile tools/gen_next_task.py tools/verify_progress.py`
   - `python3 tools/gen_next_task.py`
-  - `python3 tools/verify_progress.py` → 21/124 任务完成，验证通过
-- **后续建议**:
-  - P1.7 开始前仍按 AGENTS.md 协议先标记 🔄
-  - 后续可继续把证据文件路径结构化，但本次未强制改旧证据格式
+  - `python3 tools/verify_progress.py` → 21/124 Task completed, verification passed
+- **Follow-up recommendations**:
+  - Before P1.7 starts, still mark according to the AGENTS.md agreement first 🔄
+  - The evidence file path structure can be further structured in the future, but the old evidence format was not forcibly changed this time
 
 ---
 
-## 2026-06-12 凌晨 | P1.7 真实片段着色器 Path A 测试 | ✅ 完成
+## 2026-06-12 early morning | P1.7 Path A test with real fragment shaders | ✅ Completed
 
 - **Agent**: Codex
-- **结果**: ✅ P1.7 完成，`tools/test_real_fs_path_a.sh` 通过
-- **变更**:
-  - 新增 `tools/test_real_fs_path_a.sh`：覆盖 deko3d GLSL 片段样本、Slang 原生真实片段样本、内嵌片段特性、Ryujinx Fragment MSL 抽样
-  - 新增 `docs/evidence/P1.7-real-fs-path-a.log`：保存完整验证输出
-  - 更新 `docs/toolchain.md`：记录片段阶段 Path A 命令使用 `ps_6_0`
-  - 更新 `docs/shader-debug.md`：补充 FS profile 兼容性矩阵、失败模式和大小健康检查
-- **验证**:
-  - `bash tools/test_real_fs_path_a.sh` → 11 Path A 通过 / 0 失败 / 6 MSL 跳过 / 总计 17
-  - `python3 tools/verify_progress.py` → 22/124 任务完成，验证通过
-- **关键发现**:
-  - 部分简单片段样本使用 `sm_6_0` 时 slangc 返回 0 但不生成 DXIL
-  - 片段阶段固定 `-stage fragment -profile ps_6_0` 后，GLSL 与 Slang 原生片段样本均可生成 DXIL 并通过 MSC
-  - Ryujinx Fragment MSL 抽样含 `metal_stdlib` 与 `fragment` 关键字；CLT-only 环境下仍仅做格式抽检
-- **Commit**: `feat(tools): P1.7 真实片段着色器 Path A 测试 [done]`
+- **Result**: ✅ P1.7 completed,`tools/test_real_fs_path_a.sh` Through
+- **Change**:
+  - Add `tools/test_real_fs_path_a.sh` — Covers deko3d GLSL segment sample, Slang native real segment sample, embedded segment characteristics, Ryujinx Fragment MSL sampling
+  - Add `docs/evidence/P1.7-real-fs-path-a.log` — Save the complete verification output
+  - Update `docs/toolchain.md` — Record fragment stage Path A command usage `ps_6_0`
+  - Update `docs/shader-debug.md` — Supplement FS profile compatibility matrix, failure modes and size health checks
+- **Verification**:
+  - `bash tools/test_real_fs_path_a.sh` → 11 Path A failed through / 0 / 6 MSL skipped / Total 17
+  - `python3 tools/verify_progress.py` → 22/124 Task completed, verification passed
+- **Key discoveries**:
+  - Partial use of simple fragment sample `sm_6_0` When slangc returns 0 but does not generate DXIL
+  - Fixed in the fragment stage `-stage fragment -profile ps_6_0` Subsequently, GLSL can generate DXIL from both native Slang fragment samples and through MSC
+  - Ryujinx Fragment MSL sampling includes `metal_stdlib` and `fragment` Keywords; In the CLT-only environment, only format inspection is performed
+- **Commit**: `feat(tools): P1.7 Real fragment shader Path A test [done]`
 
 ---
 
-## 2026-06-12 凌晨 | P1.8 真实/近真实计算着色器 Path A 测试 | ✅ 完成
+## 2026-06-12 early morning | P1.8 Path A tests with real and realistic compute shaders | ✅ Completed
 
 - **Agent**: Codex
-- **结果**: ✅ P1.8 完成，`tools/test_real_cs_path_a.sh` 通过
-- **变更**:
-  - 新增 `tools/test_real_cs_path_a.sh`：先侦察 Ryujinx 本地 compute 缓存，再验证 deko3d sinewave compute 和内嵌 Slang compute 特性
-  - 新增 `docs/evidence/P1.8-real-cs-path-a.log`：保存完整验证输出
-  - 更新 `docs/toolchain.md`：记录 compute 阶段 Path A 命令使用 `cs_6_0`
-  - 更新 `docs/shader-debug.md`：补充 compute 特性矩阵、失败模式和大小健康检查
-- **验证**:
-  - `bash tools/test_real_cs_path_a.sh` → 7 Path A 通过 / 0 失败 / 3 侦察或预期问题 / 总计 10
-  - `python3 tools/verify_progress.py` → 23/124 任务完成，验证通过
-- **关键发现**:
-  - 当前 Ryujinx 本地缓存未发现真实 compute MSL / compute shader dump，不能声称已有真实游戏 compute 覆盖
-  - deko3d raw sinewave compute 可通过 Path A：4156B DXIL → 5360B metallib，但 slangc 提示无 system-value semantic 的参数被当作 uniform
-  - 规整 Slang compute 覆盖 RWStructuredBuffer、groupshared、barrier、atomic、RWByteAddressBuffer、RWTexture2D，均可通过 DXIL→MSC
-  - GLSL compute std430 触发 E36107，应作为 Path C 对照语料，不作为 Path A 主输入
-- **Commit**: `feat(tools): P1.8 真实计算着色器 Path A 测试 [done]`
+- **Result**: ✅ P1.8 completed,`tools/test_real_cs_path_a.sh` Through
+- **Change**:
+  - Add `tools/test_real_cs_path_a.sh` — First investigate Ryujinx's local compute cache, then verify the deko3d sinewave compute and embedded Slang compute features
+  - Add `docs/evidence/P1.8-real-cs-path-a.log` — Save the complete verification output
+  - Update `docs/toolchain.md` — Record the use of Path A commands during the compute phase `cs_6_0`
+  - Update `docs/shader-debug.md` — Supplement compute feature matrix, failure mode, and size health check
+- **Verification**:
+  - `bash tools/test_real_cs_path_a.sh` → 7 Path A passes / 0 failures / 3 exploratory or expected issues / 10 total
+  - `python3 tools/verify_progress.py` → 23/124 Task completed, verification passed
+- **Key discoveries**:
+  - The current Ryujinx local cache has not found a real compute MSL / compute shader dump, so it cannot claim that there is real game compute coverage
+  - deko3d raw sinewave compute can be done through Path A: 4156B DXIL → 5360B metallib, but slangc warns that parameters without a system-value semantic are treated as uniform
+  - Regularization Slang compute covers RWStructuredBuffer, groupshared, barrier, atomic, RWByteAddressBuffer, RWTexture2D, all of which can be done through DXIL→MSC
+  - GLSL compute std430 triggers E36107, which should be used as a Path C reference corpus, not as the main input for Path A
+- **Commit**: `feat(tools): P1.8 Real computing shader Path A test [done]`
 
 ---
 
-## 2026-06-12 凌晨 | P1.8b 扩展真实/近真实着色器语料回归测试 | ✅ 完成
+## 2026-06-12 early morning | P1.8b Extension of the real and realistic shader corpus regression test | ✅ Completed
 
 - **Agent**: Codex
-- **结果**: ✅ P1.8b 完成，`tools/test_shader_corpus_path_a.sh` 通过
-- **变更**:
-  - 新增 `tools/test_shader_corpus_path_a.sh`：先跑确定性 VS/FS/CS 控制样本，再扫描本地 `deko3d_slang_poc/test_output` 语料
-  - 新增 `docs/shader-corpus.md`：记录正式语料、灰区来源和后续 P6 回归测试建议
-  - 新增 `docs/evidence/P1.8b-shader-corpus-path-a.log`：保存完整语料验证输出
-  - 更新 `docs/toolchain.md`：记录 `test_output` 语料规模和 P1.8b 发现
-- **验证**:
-  - `bash tools/test_shader_corpus_path_a.sh | tee docs/evidence/P1.8b-shader-corpus-path-a.log` → 29 Path A 通过 / 0 控制样本失败 / 13 语料发现问题 / 1 跳过或预期问题 / 总计 43
-- **关键发现**:
-  - P1.8 的 7 个 compute 样本不足以代表真实语料，P1.8b 将 VS/FS/CS 总覆盖扩大到 43 个执行条目
-  - `real_*`、`kirby_*`、`large_*`、`final_*` 等近真实样本能暴露未初始化变量诊断
-  - deko3d v1/v2 产物暴露 TEXCOORD overlap、tessellation/domain 语义被误判为 vertex 等后续修复方向
-  - RyuSAK 不进入正式证据；bnsh-decoder 只在有合法 `.bnsh` 输入时采用
+- **Result**: ✅ P1.8b completed,`tools/test_shader_corpus_path_a.sh` Through
+- **Change**:
+  - Add `tools/test_shader_corpus_path_a.sh` — First run the certainty VS/FS/CS control samples, then scan locally `deko3d_slang_poc/test_output` Corpus of language materials
+  - Add `docs/shader-corpus.md` — Record formal corpus, gray area sources and subsequent P6 return test suggestions
+  - Add `docs/evidence/P1.8b-shader-corpus-path-a.log` — Save the complete corpus verification output
+  - Update `docs/toolchain.md` — Record `test_output` Corpus size and P1.8b findings
+- **Verification**:
+  - `bash tools/test_shader_corpus_path_a.sh | tee docs/evidence/P1.8b-shader-corpus-path-a.log` → 29 Path A through / 0 controls sample failures / 13 corpus finding problems / 1 skipping or expected problems / Total 43
+- **Key discoveries**:
+  - The 7 compute samples in P1.8 are insufficient to represent the real corpus, and P1.8b expands the total coverage of VS/FS/CS to 43 execution items
+  - `real_*`, `kirby_*`, `large_*`, `final_*` Wait for near-real sample to expose the diagnosis of uninitialized variables
+  - deko3d v1/v2: Exposure of outputs with TEXCOORD overlap, tessellation/domain semantics being incorrectly interpreted as vertices; subsequent areas for improvement include vertex detection and other related fixes
+  - RyuSAK does not enter into formal evidence; bnsh-decoder only in the presence of legal `.bnsh` Used when entering

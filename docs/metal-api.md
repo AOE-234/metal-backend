@@ -1,24 +1,24 @@
-# Metal API 核心模式速查（Phase 4+）
+# Metal API quick reference (Phase 4 onward)
 
-> metal-cpp 关键 API 模式。实现 libmetal_bridge 时直接引用。
+> Common metal-cpp API patterns. Use these when implementing libmetal_bridge.
 
-## 设备与队列
+## Devices and queues
 
 ```cpp
 NS::SharedPtr<MTL::Device> device = NS::TransferPtr(MTL::CreateSystemDefaultDevice());
 NS::SharedPtr<MTL::CommandQueue> queue = NS::TransferPtr(device->newCommandQueue());
 ```
 
-## 缓冲区（M1 UMA 架构）
+## Buffers on the M1 unified memory architecture
 
 ```cpp
-// M1 是 UMA：Shared 和 Managed 行为相同；GPU-only 用 Private 性能最优
+// On M1, Shared and Managed behave alike. Use Private for best performance with GPU-only data
 NS::SharedPtr<MTL::Buffer> buf = NS::TransferPtr(
     device->newBuffer(data, size, MTL::ResourceStorageModeShared)
 );
 ```
 
-## 纹理
+## Textures
 
 ```cpp
 MTL::TextureDescriptor* desc = MTL::TextureDescriptor::alloc()->init();
@@ -29,7 +29,7 @@ desc->setUsage(MTL::TextureUsageShaderRead | MTL::TextureUsageRenderTarget);
 NS::SharedPtr<MTL::Texture> tex = NS::TransferPtr(device->newTexture(desc));
 ```
 
-## 从 metallib 加载着色器（Path A 输出）
+## Loading shaders from a metallib produced by Path A
 
 ```cpp
 NS::SharedPtr<MTL::Library> lib = NS::TransferPtr(
@@ -40,7 +40,7 @@ NS::SharedPtr<MTL::Function> func = NS::TransferPtr(
 );
 ```
 
-## 渲染管线与绘制
+## Render pipelines and drawing
 
 ```cpp
 MTL::RenderPipelineDescriptor* desc = MTL::RenderPipelineDescriptor::alloc()->init();
@@ -58,9 +58,9 @@ encoder->endEncoding();
 cmd->commit();
 ```
 
-## 关键注意事项
+## Key points
 
-- M1 UMA 架构：Shared 和 Managed 实际行为相同
-- metal-cpp 用 `NS::SharedPtr` 管理生命周期
-- `alloc()->init()` 对象需手动 release 或包装 SharedPtr
-- 着色器加载失败时检查 `&error` 参数
+- Shared and Managed behave alike on the M1 unified memory architecture
+- In metal-cpp, use `NS::SharedPtr` to manage object lifetimes
+- `alloc()->init()` objects require manual release or a SharedPtr wrapper
+- If a shader fails to load, check the `&error` argument

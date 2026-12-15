@@ -1,31 +1,31 @@
 # D6 — Advanced Lighting
 
-> `P2.8 / P2.8a` 目标：在 D5 的基础上补齐 `Shadow Map + HDR 渲染 + Tone Mapping + Bloom 后处理`，并把核心场景 pass 逐步切到 Path A。
+> `P2.8 / P2.8a` adds shadows, HDR rendering, tone mapping and bloom to D5 and moves the main scene passes to Path A.
 
-## 当前实现
+## How it works
 
-- **Shadow Map**：先执行单独的 depth pass，生成 1024x1024 阴影贴图
-- **HDR 主场景**：场景先写入 `RGBA16Float` 纹理，再进入后处理
-- **Tone Mapping**：最终合成时对 HDR 颜色做曝光与 gamma 映射
-- **Bloom**：从 HDR 场景提取高亮区域，执行横向与纵向两次 blur，再与主图合成
-- **多物体场景**：地面 + 多个立方体 + 发光立方体，方便同时观察阴影与高亮溢出
-- **混合着色器路径**：Shadow pass 与 HDR scene pass 默认走 `Slang -> DXIL -> MSC -> metallib`，Bloom 与 Tone Mapping 继续保留手写 MSL
-- **对照模式**：可用 `--legacy-msl` 切回原始手写 MSL 场景 pass，为后续双路径比对保留基线
+- A separate depth pass creates a 1024x1024 shadow map.
+- The HDR scene goes into an `RGBA16Float` texture before post-processing.
+- Tone mapping applies exposure and gamma adjustments during final composition.
+- Bloom extracts bright areas, blurs them horizontally and vertically and blends them with the scene.
+- A ground plane, several cubes and a glowing cube show shadows and light spilling into nearby areas.
+- The shadow and HDR scene passes use `Slang -> DXIL -> MSC -> metallib` by default. Bloom and tone mapping use handwritten MSL.
+- Use `--legacy-msl` to compare with the original handwritten MSL scene passes.
 
-## 构建
+## Build
 
 ```bash
 make -C src/demos/d6 build
 ```
 
-## 运行
+## Run
 
 ```bash
 make -C src/demos/d6 run
 make -C src/demos/d6 run ARGS=--legacy-msl
 ```
 
-## 生成验证证据
+## Save the test results
 
 ```bash
 make -C src/demos/d6 evidence
@@ -33,22 +33,22 @@ make -C src/demos/d6 evidence-compare
 make -C src/demos/d6 evidence-semantics
 ```
 
-## 当前取舍
+## Current selection
 
-- 这一版优先把多 pass 渲染链路打通，因此选择了 `方向光阴影 + 单层 bloom blur` 的稳妥组合。
-- `PBR`、更复杂的 bloom 金字塔、软阴影抖动和实时窗口版留给后续 D8 或性能阶段处理。
+- This version prioritizes connecting the multiple pass rendering links, so it chose `Directional light and shadow + single layer bloom blur` a stable combination.
+- `PBR`, more complex bloom pyramid, soft shadow jittering and real-time window version will be left for subsequent D8 or performance stages to handle.
 
-## 证据产物
+## Test results
 
-| 文件 | 说明 |
+| File | Explanation |
 |------|------|
-| `docs/evidence/P2.8-run.txt` | 手写 MSL 基线版本的运行日志 |
-| `docs/evidence/P2.8-d6-advanced-lighting.png` | 手写 MSL 基线截图 |
-| `docs/evidence/P2.8-meta.json` | 手写 MSL 基线元数据 |
-| `docs/evidence/P2.8a-run.txt` | Path A 场景 pass 运行日志 |
-| `docs/evidence/P2.8a-d6-patha-advanced-lighting.png` | Path A 场景 pass 截图 |
-| `docs/evidence/P2.8a-meta.json` | Path A 元数据与反射文件索引 |
-| `docs/evidence/P2.8b-d6-diff-heatmap.png` | Path A 与 legacy MSL 的像素差热力图 |
-| `docs/evidence/P2.8b-compare.txt` | 双路径对照统计摘要 |
-| `docs/evidence/P2.8c-semantics.txt` | 高风险语义回归检查清单 |
-| `docs/evidence/P2.8c-meta.json` | 语义回归检查的机读摘要 |
+| `docs/evidence/P2.8-run.txt` | Handwritten MSL baseline version running log |
+| `docs/evidence/P2.8-d6-advanced-lighting.png` | Handwritten MSL baseline screenshot |
+| `docs/evidence/P2.8-meta.json` | Handwritten MSL baseline metadata |
+| `docs/evidence/P2.8a-run.txt` | Path A scenario pass execution log |
+| `docs/evidence/P2.8a-d6-patha-advanced-lighting.png` | Path A scenario pass screenshot |
+| `docs/evidence/P2.8a-meta.json` | Path A Metadata and Reflection File Index |
+| `docs/evidence/P2.8b-d6-diff-heatmap.png` | Path A pixel difference heat map with legacy MSL |
+| `docs/evidence/P2.8b-compare.txt` | Two-path control statistical summary |
+| `docs/evidence/P2.8c-semantics.txt` | High-risk semantic regression checklist |
+| `docs/evidence/P2.8c-meta.json` | Automatic summary of semantic regression check |

@@ -1,26 +1,26 @@
-# CI/CD 流水线配置
+# CI/CD workflow configuration
 
-## 流水线文件
+## Flow line documents
 
-| 文件 | 用途 |
+| File | Uses |
 |------|------|
-| `ci.yml` | 主 CI：构建 + 验证 + 测试 |
-| （更多待 Phase 6 添加） | |
+| `ci.yml` | Main CI: Build + Verify + Test |
+| (More to be added in Phase 6) | |
 
-## 触发条件
+## Trigger conditions
 
-- `push` 到 `main` 或 `develop`
-- `pull_request` 到 `main`
+- `push` To `main` or `develop`
+- `pull_request` To `main`
 
-## 作业
+## Homework
 
-1. **环境验证** — 运行 `tools-verify.sh`
-2. **构建 libmetal_bridge** — CMake 编译 C++ 桥接层
-3. **构建 Demo** — 编译 D1–D8 渲染 Demo
-4. **代码检查** — Python 编译检查 + PROGRESS.md 验证 + ShellCheck
+1. **Environmental verification** — Running `tools-verify.sh`
+2. **Build libmetal_bridge** — CMake compiles the C++ bridge layer
+3. **Build Demo** — Compile D1–D8 rendering Demo
+4. **Code check** — Python compilation check + PROGRESS.md verification + ShellCheck
 
-## 运行器要求
+## Runtime requirements
 
-- macOS（Apple Silicon 或 Intel + Metal 支持）
-- Xcode Command Line Tools（含 Metal 框架）
-- Homebrew（安装 SPIRV-Tools 等依赖）
+- macOS (Apple Silicon or Intel + Metal support)
+- Xcode Command Line Tools (including the Metal framework)
+- Homebrew (install dependencies such as SPIRV-Tools)

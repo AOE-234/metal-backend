@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""从 PROGRESS.md 生成 NEXT_TASK.md。
+"""Generate NEXT_TASK.md from the task list in PROGRESS.md.
 
-解析 PROGRESS.md 找到第一个 ⬜ 状态的任务，提取其任务 ID 和描述，
-生成 NEXT_TASK.md 文件供 Agent 读取。
+Use the active task or the first pending task. Include its ID and description
+so the next contributor can pick up the work.
 
-用法：python3 tools/gen_next_task.py
+Usage: python3 tools/gen_next_task.py
 """
 
 import argparse
 import re
+import sys
 from datetime import datetime
 from pathlib import Path
-
 
 TASK_RE = re.compile(
     r"^\|\s*(P\d+\.\d+(?:\.\d+)?[a-z]?)\s*\|\s*(.*?)\s*\|\s*([⬜🔄✅🚫⏸️])\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|"
@@ -20,18 +20,18 @@ PHASE_RE = re.compile(r"^##\s*Phase\s+(\d+)\s*[:：—\-]\s*(.+?)\s*$")
 
 
 def read_progress(progress_path: Path) -> str | None:
-    """读取 PROGRESS.md。"""
+    """Read the progress file."""
     if not progress_path.exists():
-        print(f"错误：找不到 {progress_path}")
+        print(f"Cannot find {progress_path}")
         return None
 
     return progress_path.read_text(encoding="utf-8")
 
 
 def parse_tasks(content: str) -> list[dict]:
-    """解析任务表，保留任务所在阶段。"""
+    """Read the task table, keeping the phase associated with each row."""
     tasks = []
-    current_phase = "未知"
+    current_phase = "Unknown"
 
     for line in content.splitlines():
         phase_match = PHASE_RE.match(line)
@@ -56,7 +56,7 @@ def parse_tasks(content: str) -> list[dict]:
 
 
 def find_next_task(tasks: list[dict]) -> dict | None:
-    """找到当前进行中任务，或第一个待开始任务。"""
+    """Return the active task or the first pending task."""
     for task in tasks:
         if task["status"] == "🔄":
             return task
@@ -69,7 +69,7 @@ def find_next_task(tasks: list[dict]) -> dict | None:
 
 
 def find_current_phase(tasks: list[dict], task: dict | None) -> str:
-    """找到当前活动阶段。"""
+    """Find the current phase."""
     if task is not None:
         return task["phase"]
 
@@ -80,11 +80,11 @@ def find_current_phase(tasks: list[dict], task: dict | None) -> str:
     if tasks:
         return tasks[-1]["phase"]
 
-    return "未知"
+    return "Unknown"
 
 
 def task_counts(tasks: list[dict]) -> dict:
-    """统计任务状态。"""
+    """Count the tasks in each state."""
     total = len(tasks)
     completed = sum(1 for task in tasks if task["status"] == "✅")
     in_progress = sum(1 for task in tasks if task["status"] == "🔄")
@@ -104,50 +104,50 @@ def task_counts(tasks: list[dict]) -> dict:
 
 
 def refresh_progress_stats(content: str, tasks: list[dict], next_task: dict | None, current_phase: str) -> str:
-    """刷新 PROGRESS.md 顶部和底部统计，避免手写字段漂移。"""
+    """Recalculate the heading and summary from the task rows."""
     counts = task_counts(tasks)
     now = datetime.now().astimezone().isoformat(timespec="seconds")
     next_task_text = (
         f"{next_task['task_id']} — {next_task['task_desc']}"
         if next_task is not None
-        else "无"
+        else "None"
     )
 
     content = re.sub(
-        r"^# 最后更新: .*$",
-        f"# 最后更新: {now}",
+        r"^# Last updated: .*$",
+        f"# Last updated: {now}",
         content,
         flags=re.MULTILINE,
     )
     content = re.sub(
-        r"^# 当前阶段: .*$",
-        f"# 当前阶段: {current_phase}",
+        r"^# Current phase: .*$",
+        f"# Current phase: {current_phase}",
         content,
         flags=re.MULTILINE,
     )
     content = re.sub(
-        r"^# 完成度: .*$",
-        f"# 完成度: {counts['completed']}/{counts['total']} 任务 ({counts['percent']}%)",
+        r"^# Progress: .*$",
+        f"# Progress: {counts['completed']}/{counts['total']} tasks ({counts['percent']}%)",
         content,
         flags=re.MULTILINE,
     )
 
     stats_block = (
         "# ===================================================================\n"
-        "## ── 统计 ──\n"
+        "## ── Summary ──\n"
         "# ===================================================================\n"
-        f"- 总任务数: {counts['total']}\n"
-        f"- 已完成: {counts['completed']} ({counts['percent']}%)\n"
-        f"- 进行中: {counts['in_progress']}\n"
-        f"- 阻塞: {counts['blocked']}\n"
-        f"- 跳过: {counts['skipped']}\n"
-        f"- 待开始: {counts['pending']}\n"
-        f"- 当前阶段: {current_phase}\n"
-        f"- 下一任务: {next_task_text}"
+        f"- Total tasks: {counts['total']}\n"
+        f"- Completed: {counts['completed']} ({counts['percent']}%)\n"
+        f"- In progress: {counts['in_progress']}\n"
+        f"- Blocked: {counts['blocked']}\n"
+        f"- Skipped: {counts['skipped']}\n"
+        f"- Pending: {counts['pending']}\n"
+        f"- Current phase: {current_phase}\n"
+        f"- Next task: {next_task_text}"
     )
 
     return re.sub(
-        r"# ===================================================================\n## ── 统计 ──\n# ===================================================================\n(?:- .*(?:\n|$))+",
+        r"# ===================================================================\n## ── Summary ──\n# ===================================================================\n(?:- .*(?:\n|$))+",
         stats_block + "\n",
         content,
         count=1,
@@ -155,7 +155,7 @@ def refresh_progress_stats(content: str, tasks: list[dict], next_task: dict | No
 
 
 def generate_next_task(progress_path: Path, output_path: Path) -> bool:
-    """刷新 PROGRESS.md 统计并生成 NEXT_TASK.md。"""
+    """Refresh the progress summary and write the next task."""
     content = read_progress(progress_path)
     if content is None:
         return False
@@ -169,64 +169,64 @@ def generate_next_task(progress_path: Path, output_path: Path) -> bool:
         progress_path.write_text(refreshed_content, encoding="utf-8")
 
     if task is None:
-        print("所有任务已完成！")
+        print("All tasks complete!")
         output_path.write_text(
-            "# 所有任务已完成 🎉\n\n"
-            "PROGRESS.md 中没有待开始的任务。\n\n"
-            f"生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n",
+            "# All tasks complete 🎉\n\n"
+            "There are no pending tasks in PROGRESS.md.\n\n"
+            f"Generated at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n",
             encoding="utf-8",
         )
         return True
 
-    title = "当前任务" if task["status"] == "🔄" else "下一任务"
+    title = "Current task" if task["status"] == "🔄" else "Next task"
 
     content = f"""# {title} — {task['task_id']} {task['task_desc']}
 
-> 生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
-> 所属阶段：{phase}
+> Generated at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+> Phase: {phase}
 
-## 任务详情
+## Task details
 
-| 项目 | 内容 |
+| Field | Details |
 |------|------|
-| 任务 ID | {task['task_id']} |
-| 任务名称 | {task['task_desc']} |
-| 当前状态 | {task['status']} |
-| 优先级 | 🔴 高 |
-| 前置依赖 | 参见 PROGRESS.md |
+| Task ID | {task['task_id']} |
+| Task | {task['task_desc']} |
+| Status | {task['status']} |
+| Priority | 🔴 High |
+| Prerequisites | See PROGRESS.md |
 
-## 执行步骤
+## Steps
 
-1. 阅读相关技术规格（`blueprint/architecture.md`）
-2. 在 PROGRESS.md 中将任务标记为 🔄
-3. 执行任务
-4. 验证出口标准
-5. 在 PROGRESS.md 中将任务标记为 ✅
-6. 提交代码（约定式提交格式）
-7. 运行本脚本重新生成此文件
+1. Read the relevant section of `blueprint/architecture.md`.
+2. Mark the task 🔄 in PROGRESS.md.
+3. Complete the work.
+4. Check the acceptance criteria.
+5. Mark the task ✅ in PROGRESS.md.
+6. Commit the changes using the Conventional Commits format.
+7. Run this script again to refresh this page.
 
-## 完成后
+## After finishing
 
-- 更新 PROGRESS.md：{task['task_id']} → ✅
-- 重新运行 `python3 tools/gen_next_task.py` 生成下一个任务
-- 记录 SESSION_LOG.md
+- Update PROGRESS.md by marking {task['task_id']} ✅.
+- Run `python3 tools/gen_next_task.py` to generate the next task.
+- Record the work in SESSION_LOG.md.
 
-## 参考
+## References
 
-- [AGENTS.md](AGENTS.md) — Agent 行为规范
-- [PROGRESS.md](PROGRESS.md) — 总体进度
-- [blueprint/architecture.md](blueprint/architecture.md) — 技术规格
+- [Instructions for agents](AGENTS.md)
+- [Overall progress](PROGRESS.md)
+- [Technical specifications](blueprint/architecture.md)
 """
     output_path.write_text(content, encoding="utf-8")
-    print(f"已生成 {output_path}")
-    print(f"下一任务：{task['task_id']} — {task['task_desc']}")
+    print(f"Generated {output_path}")
+    print(f"Next task: {task['task_id']} — {task['task_desc']}")
     return True
 
 
 def main():
-    parser = argparse.ArgumentParser(description="从 PROGRESS.md 生成 NEXT_TASK.md")
-    parser.add_argument("--path", default="PROGRESS.md", help="PROGRESS.md 路径")
-    parser.add_argument("--output", default="NEXT_TASK.md", help="NEXT_TASK.md 输出路径")
+    parser = argparse.ArgumentParser(description="Generate NEXT_TASK.md from PROGRESS.md")
+    parser.add_argument("--path", default="PROGRESS.md", help="Progress file path")
+    parser.add_argument("--output", default="NEXT_TASK.md", help="Output file path")
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parent.parent
@@ -238,7 +238,7 @@ def main():
         output_path = repo_root / output_path
 
     success = generate_next_task(progress_path, output_path)
-    exit(0 if success else 1)
+    sys.exit(0 if success else 1)
 
 
 if __name__ == "__main__":

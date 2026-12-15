@@ -1,155 +1,99 @@
-# P1.9 编译基准脚本规格
+# P1.9 specification for measuring shader compilation
 
-> 读者：准备实现 `bench_compile.sh` 的维护者或 Agent。
->
-> 读完后的目标动作：能按统一输入分桶、统一统计口径和统一输出格式实现 P1.9，而不是写出一个只会“跑一堆文件然后打印总耗时”的脚本。
+This guide is for maintainers and agents implementing `bench_compile.sh`. Use the same input groups, calculations and output format on each run. A single elapsed time for a directory of files cannot answer the questions below.
 
-## 目标
+## Goals
 
-P1.9 的目的不是重新验证功能正确性。功能正确性已经由 P1.1~P1.8b 的脚本负责。
+The P1.1–P1.8b scripts already check correctness. P1.9 measures three things.
 
-P1.9 需要回答的是三个问题：
+- Which groups compile fastest and most consistently?
+- Which inputs fail or trigger a fallback?
+- Can we compare results across later cache and regression tests?
 
-- 哪一类样本编译最快、最稳定
-- 哪一类样本会触发回退或失败
-- 后续做缓存和回归时，基准数据是否可横向比较
+Group the inputs before calculating results.
 
-所以 `bench_compile.sh` 必须建立在“样本先分桶，再统计”的前提上。
+## Input groups
 
-## 输入分桶
+Keep at least three groups separate.
 
-P1.9 至少要读取三类输入，不能混成一个总表。
+| Group | Source | Purpose | What a failure means |
+|---|---|---|---|
+| `must-pass` | Built-in controls | Baseline speed and reliability | Any failure is a regression. |
+| `known-good` | Real or realistic samples that passed in P1.6–P1.8b | Typical compilation costs | Check for a regression or a change in measurement conditions. |
+| `known-failure` | Known failures from P1.8b | Track time to failure, stage and error type | Continue the run and flag any change in error type. |
 
-| 桶 | 来源 | 目的 | 失败语义 |
-|----|------|------|----------|
-| `must-pass` | 内嵌控制样本 | 作为主线速度和稳定性基线 | 任一失败都应视为回归 |
-| `known-good` | P1.6~P1.8b 当前可通过样本 | 作为真实/近真实样本的编译基准 | 失败视为回归或统计漂移 |
-| `known-failure` | P1.8b 当前已知失败样本 | 观察失败耗时、失败阶段和错误类型是否变化 | 失败本身不阻断，但错误类型变化要报告 |
+Choose a fixed, representative set for the first version. Running all of `test_output` could let the number of samples and temporary changes in machine load overwhelm the comparison.
 
-不建议在 P1.9 第一版就把全量 `test_output` 直接塞进去。第一版更适合用一组固定的代表样本，避免基准结果被样本总量和机器瞬时状态淹没。
+## Recommended first sample set
 
-## 第一版推荐样本量
+Aim for 20–30 inputs so the results are easy to read, repeat and compare.
 
-建议控制在 20~30 个输入以内，保证可重复、可读、可比。
+- `must-pass` — 6–8 samples
+- `known-good` — 10–12 samples
+- `known-failure` — 4–6 samples
 
-- `must-pass`: 6~8 个
-- `known-good`: 10~12 个
-- `known-failure`: 4~6 个
+Keep these inputs stable for later runs.
 
-第一版的重点不是“覆盖越多越好”，而是“同一批样本能在之后重复跑出可比较的数据”。
+## Timing
 
-## 计时口径
+Record at least three times per sample.
 
-每个样本至少记录三段时间：
+- `slang_ms` measures the time spent in `slangc`.
+- `msc_ms` measures the time spent in `metal-shaderconverter`.
+- `total_ms` measures the full elapsed time.
 
-- `slang_ms`: `slangc` 编译耗时
-- `msc_ms`: `metal-shaderconverter` 耗时
-- `total_ms`: 总耗时
+Reserve `fallback_ms` for the time from a Path A failure to a Path C success when fallback support is added.
 
-如果后续要接入回退路径，还应预留：
+Use the same timing method at every stage. Count each sample once per run, without automatic retries. If compilation fails, record the time spent in the stages that ran.
 
-- `fallback_ms`: 从 Path A 失败到 Path C 成功的耗时
+## Required fields for each sample
 
-计时规则：
-
-- 用同一种计时方式记录所有阶段
-- 同一条样本在一次运行中只统计一次，不做自动重试
-- 编译失败时仍要记录已发生阶段的耗时
-
-## 每条记录必须输出的字段
-
-建议每条样本至少输出以下列：
-
-| 字段 | 含义 |
-|------|------|
+| Field | Meaning |
+|---|---|
 | `bucket` | `must-pass` / `known-good` / `known-failure` |
-| `name` | 稳定样本名 |
+| `name` | Stable sample name |
 | `stage` | `vertex` / `fragment` / `compute` |
-| `path` | 实际使用路径，第一版以 `A` 为主 |
+| `path` | Path actually used, usually `A` in the first version |
 | `result` | `pass` / `fail` / `expected-fail` |
 | `fail_stage` | `slangc` / `msc` / `fallback` / `none` |
-| `error_kind` | 例如 `uninitialized`, `semantic-overlap`, `stage-mismatch`, `none` |
-| `src_bytes` | 源文件大小 |
-| `dxil_bytes` | DXIL 大小，失败时可为空 |
-| `metallib_bytes` | metallib 大小，失败时可为空 |
-| `slang_ms` | slangc 耗时 |
-| `msc_ms` | MSC 耗时 |
-| `total_ms` | 总耗时 |
+| `error_kind` | Examples include `uninitialized`, `semantic-overlap`, `stage-mismatch` and `none` |
+| `src_bytes` | Source file size in bytes |
+| `dxil_bytes` | DXIL size in bytes, possibly blank on failure |
+| `metallib_bytes` | Library size in bytes, possibly blank on failure |
+| `slang_ms` | slangc time |
+| `msc_ms` | MSC time |
+| `total_ms` | Total elapsed time |
 
-如果没有这些字段，后续很难判断“变慢了”到底是样本换了、路径变了，还是错误类型变了。
+These fields help explain whether a slowdown coincided with different inputs, a different path or a change in error type.
 
-## 汇总输出
+## Four summaries at the end of each run
 
-脚本最后至少需要四类汇总：
+1. **Overall** — Report the total sample count, passes, failures and expected failures separately.
+2. **By group** — Report the pass rate, mean total time and maximum time for each group.
+3. **By stage** — Report the sample count and mean total time for VS, FS and CS separately.
+4. **By error type** — Count `uninitialized`, `semantic-overlap`, `stage-mismatch` and `other` separately.
 
-### 1. 总体汇总
+Error types help decide whether to address `CommandMapper`, the layout of shader values or stage detection first.
 
-- 总样本数
-- 成功数
-- 失败数
-- 预期失败数
+## Keep the first version small
 
-### 2. 按桶汇总
+Start with fixed samples, a clear table and repeatable timing. Defer the full `test_output` set, complex parallel execution and exhaustive combinations of paths A, C and B. Choose one output format before adding more formats such as JSON, CSV and Markdown.
 
-- 每个桶的成功率
-- 每个桶的平均总耗时
-- 每个桶的最大耗时
+## How P4 and P6 use these results
 
-### 3. 按阶段汇总
+- **P4 cache design** needs to know which groups compile most slowly and which errors justify stopping early or switching paths.
+- **P6 regression testing** needs to separate required `must-pass` cases from `known-failure` cases under observation.
 
-- VS / FS / CS 的样本数
-- VS / FS / CS 的平均总耗时
+Pooling all inputs hides both the cache priorities and the distinctions needed for long-term testing.
 
-### 4. 按错误类型汇总
+## Acceptance criteria for the first version
 
-- `uninitialized`
-- `semantic-overlap`
-- `stage-mismatch`
-- `other`
+- The same fixed set can be run repeatedly.
+- Every sample produces a structured record.
+- The summaries include group, stage and error type.
+- `must-pass` and `known-good` remain separate.
+- `known-failure` cases are counted separately and do not stop the script.
 
-这个维度很重要，因为它能直接告诉我们后续该先修 `CommandMapper`、语义布局，还是阶段识别。
+## Priorities
 
-## 第一版不建议做的事
-
-为了让 P1.9 尽快落地，第一版不建议同时做这些事：
-
-- 不要跑全量 `test_output`
-- 不要在第一版就引入复杂并行
-- 不要把 Path A / C / B 的所有组合一次性做完
-- 不要把 JSON、CSV、Markdown 报告三种格式一起上
-
-第一版先把“固定样本 + 清晰表格 + 稳定计时”做好，已经足够支撑后面 P4/P6。
-
-## 与 P4/P6 的关系
-
-P1.9 不是孤立脚本，它会直接喂给后面两件事：
-
-- P4 缓存设计
-  需要知道哪类样本编译最慢、哪类错误最值得短路或回退。
-
-- P6 回归测试
-  需要知道哪些样本属于 `must-pass`，哪些属于 `known-failure` 观察项。
-
-如果 P1.9 把所有样本混在一起，P4 得不到缓存优先级，P6 也得不到可持续的回归分桶。
-
-## 推荐的第一版完成标准
-
-P1.9 第一版建议以下标准即可视为合格：
-
-- 固定样本集可重复运行
-- 每条样本有结构化输出
-- 汇总包含桶、阶段、错误类型三个维度
-- `must-pass` 与 `known-good` 不混淆
-- `known-failure` 不阻断脚本，但会单独统计
-
-## 结论
-
-`bench_compile.sh` 的价值不在于“多跑几个文件”，而在于把 P1 的编译验证结果转成后续可比较、可缓存、可回归的数据面。
-
-所以 P1.9 的第一优先级是：
-
-- 样本分桶正确
-- 统计口径固定
-- 输出格式稳定
-
-只要这三件事站稳，后面扩样本、加回退、接缓存都会顺很多。
+Use `bench_compile.sh` to turn P1 results into comparable data for caching and regression tests. Get the groups, calculations and output format right first. This makes it easier to add samples, fallback handling and caching later.
