@@ -1,11 +1,16 @@
-# Choose the version that matches your Mac
+# Download Smash Couch
 
-[Check your setup first](../HOW-TO-USE.md). Both downloads contain only the launcher, instructions and license. Neither includes the game, emulator app, firmware, keys, saves or caches.
+**[Get the Mac app · 59.0.0 preview · 39 MB](https://raw.githubusercontent.com/AOE-234/metal-backend/main/smash-couch/downloads/Smash-Couch-59.0.0-Mac.zip)**
 
-| If you already have… | Download |
-|---|---|
-| r24-named | [58.9.2 for Apple Silicon](https://raw.githubusercontent.com/AOE-234/metal-backend/main/smash-couch/downloads/Smash-Couch-58.9.2-macOS-arm64.zip) |
-| r21 | [58.4.0 for Apple Silicon](https://raw.githubusercontent.com/AOE-234/metal-backend/main/smash-couch/downloads/Smash-Couch-58.4.0-macOS-arm64.zip) — use the instructions inside this older ZIP |
-| Neither | There is no standalone installer here. |
+You only need the one download above. It includes the player and controller lobby. Bring your own game, keys and firmware. [See the four setup steps](../HOW-TO-USE.md).
 
-[Controller guide](../CONTROLLERS.md) · [Checksums](SHA256SUMS) · [Source versions](../)
+### Only for older installations
+
+Keep an older launcher if you already have its matching setup. Each older ZIP contains its own instructions.
+
+- [58.9.2 launcher for r24-named](https://raw.githubusercontent.com/AOE-234/metal-backend/main/smash-couch/downloads/Smash-Couch-58.9.2-macOS-arm64.zip)
+- [58.4.0 launcher for r21](https://raw.githubusercontent.com/AOE-234/metal-backend/main/smash-couch/downloads/Smash-Couch-58.4.0-macOS-arm64.zip)
+
+### For developers
+
+[Checksums](SHA256SUMS) · [Launcher and runtime build notes](../releases/59.0.0/) · [FFmpeg 5.0.3 source](https://raw.githubusercontent.com/AOE-234/metal-backend/main/smash-couch/downloads/ffmpeg-5.0.3-source.tar.gz)

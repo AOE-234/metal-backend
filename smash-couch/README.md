@@ -1,14 +1,15 @@
 # Smash Couch
 
-[Check compatibility and get the launcher](HOW-TO-USE.md) · [Connect a controller](CONTROLLERS.md) · [What's new](STATUS.md)
+[Download for Mac](https://raw.githubusercontent.com/AOE-234/metal-backend/main/smash-couch/downloads/Smash-Couch-59.0.0-Mac.zip) · [First-time setup](HOW-TO-USE.md) · [Controller guide](CONTROLLERS.md)
 
-Each launcher needs its matching game software. A higher version number alone does not make an older setup compatible.
+**New here? Choose 59.0.0.** The preview includes the controller lobby and the player in one app. You supply the game, keys and firmware.
 
-| Launcher | Required setup | What this folder provides |
-|---|---|---|
-| [58.9.2](releases/58.9.2/) | r24-named | [Download](downloads/), source and controller checks |
-| [58.4.0](releases/58.4.0/) | r21 | Earlier [download](downloads/) and source |
-| [58.3.0](releases/58.3.0/) | r16 | Historical source |
-| [58.2.0](releases/58.2.0/) | r15 | Historical source |
+| Version | What it includes |
+|---|---|
+| [59.0.0 preview](releases/59.0.0/) | Mac app with guided setup and its own player and saves |
+| [58.9.2](releases/58.9.2/) | Older launcher only, requires r24-named |
+| [58.4.0](releases/58.4.0/) | Older launcher only, requires r21 |
+| [58.3.0](releases/58.3.0/) | Historical source for r16 |
+| [58.2.0](releases/58.2.0/) | Historical source for r15 |
 
-Developers can start with the [original .53 build notes](BUILD.md). The top-level launcher and emulator folders belong to that older work. The experiments are separate research patches.
+[Downloads and checksums](downloads/) · [Original .53 build notes](BUILD.md) · [Test coverage](STATUS.md)

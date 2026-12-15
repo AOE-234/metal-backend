@@ -1,23 +1,25 @@
 # Smash Couch for Mac
 
-Connect your controllers, see who has joined, and start a local game of Super Smash Bros. Ultimate from one window. Different players can use different kinds of controllers.
+Play Super Smash Bros. Ultimate with friends on one Apple Silicon Mac. Connect your controllers, see who has joined and start the game from the couch.
 
-**New here?** The download only adds the controller lobby. It works on Apple Silicon Macs that already have the matching Smash Couch **r24-named** setup. If you only have a game file, a standard emulator, or the older r21 setup, this download cannot start a game. There is no complete installer here.
+## [Download Smash Couch for Mac](https://raw.githubusercontent.com/AOE-234/metal-backend/main/smash-couch/downloads/Smash-Couch-59.0.0-Mac.zip)
 
-[Check your setup and download 58.9.2](smash-couch/HOW-TO-USE.md) · [Find your controller](smash-couch/CONTROLLERS.md) · [What changed](smash-couch/STATUS.md)
+**59.0.0 preview · 39 MB · M-series Mac · macOS 14 or newer**
 
-## Your first game
+The player and controller lobby come together in one app. You don’t need an earlier version, a separate emulator or any coding tools.
 
-1. Open **Smash Couch**. Choose **Pair a controller** if you need help connecting.
-2. Press a face button on each controller. Look for a player card for each person.
-3. When everyone is ready, press the **Start** button shown on your card. To return to the lobby, hold your **Start** and **Leave** buttons together for two seconds.
+**Before you start**, you’ll need your own full game file (.xci or .nsp), Switch keys (prod.keys) and Switch firmware ZIP. Those three files are not included.
 
-Using two Joy-Con 2 controllers as a pair? Press **L** on the left one and **R** on the right one before joining. For separate players, join one at a time instead.
+1. Open the download and drag **Smash Couch** into **Applications**.
+2. Double-click **Smash Couch**. Choose your three files and click **Continue to controllers**.
+3. Press a face button on each controller to join. Press the Start button shown on your player card.
 
-## For developers
+[First-time setup and Mac warnings](smash-couch/HOW-TO-USE.md) · [Find your controller](smash-couch/CONTROLLERS.md) · [What’s been tested](smash-couch/STATUS.md)
 
-This fork of [skybuleli/metal-backend](https://github.com/skybuleli/metal-backend) includes work on Ryubing, a Switch emulator that can draw graphics using Apple's Metal technology. The launcher and emulator are separate programs.
+![The first screen lets you choose the game, Switch keys and firmware](smash-couch/releases/59.0.0/Setup.png)
 
-[Launcher source and tests](smash-couch/releases/58.9.2/) · [Earlier versions](smash-couch/) · [Contributing](CONTRIBUTING.md) · [Original project overview](https://github.com/skybuleli/metal-backend#readme)
+This preview has passed setup checks with sample files. A full game has yet to be tested in this build. The app is signed locally and hasn’t been notarized by Apple. If you already play on an older version, keep your working copy. The preview starts with separate saves.
 
-The game, emulator app, keys, firmware, saves and graphics caches are excluded from the download. This is an independent project.
+### About this project
+
+Smash Couch is an independent project built on Ryubing and [skybuleli’s Metal backend](https://github.com/skybuleli/metal-backend). [Source and build notes](smash-couch/releases/59.0.0/) · [Earlier versions](smash-couch/) · [Contributing](CONTRIBUTING.md)

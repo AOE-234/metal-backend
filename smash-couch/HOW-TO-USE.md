@@ -1,36 +1,48 @@
-# Set up Smash Couch 58.9.2
+# Your first game on a Mac
 
-## Will this work on my Mac?
+[Download Smash Couch 59.0.0 for Mac](https://raw.githubusercontent.com/AOE-234/metal-backend/main/smash-couch/downloads/Smash-Couch-59.0.0-Mac.zip) · [Controller guide](CONTROLLERS.md)
 
-You need **both** of the following.
+## 1. Check your Mac and files
 
-- An Apple Silicon Mac (M-series chip). The launcher requires macOS 14 or later. The full setup has only been checked on the development Mac.
-- An existing Smash Couch setup with the **r24-named** game software and its matching approved settings. In Finder, press **Command–Shift–G**, paste the folder below and press Return.
+Click the Apple menu  and choose **About This Mac**. Look for an Apple M-series chip and macOS 14 or later. This download does not run on Intel Macs or Windows.
 
-```text
-~/Library/Application Support/Smash Couch/Runtime/native-metal-58-couch-r24-named/
-```
+The app includes the software that runs the game. You supply three files from your own Switch.
 
-Look for **Super Smash Bros. Ultimate.app** inside. Its presence is a first check. The launcher also checks the files and settings before starting a game.
+| When the app asks for… | Choose… |
+|---|---|
+| **Your game** | Your full copy of Super Smash Bros. Ultimate ending in **.xci** or **.nsp**. An update or extra content alone won’t work. |
+| **Switch keys** | **prod.keys**, the file the player uses to read your game. Keep it private. |
+| **Switch firmware** | The **.zip** containing the Switch system software. Leave this one zipped. |
 
-**Folder missing? Stop here.** This is a controller lobby for an existing setup. It cannot set up a new Mac from scratch. A regular emulator or a game file alone won't work. If you use 58.4.0 with r21, keep that pair together.
+If you don’t have all three, you can quit and come back later. The app can’t download them for you. You don’t need to send anyone your files.
 
-## Download and open
+## 2. Open the app
 
-1. Close the game and lobby normally. Keep your working app in its own folder so you can switch back.
-2. [Download Smash Couch 58.9.2 for Apple Silicon](https://raw.githubusercontent.com/AOE-234/metal-backend/main/smash-couch/downloads/Smash-Couch-58.9.2-macOS-arm64.zip). Double-click the ZIP in Finder if it hasn't opened automatically.
-3. Open **Smash Couch.app** from the extracted folder. Run one copy at a time. The app is locally signed and has not been notarized by Apple. If macOS blocks it, review [Apple's guidance](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac) before deciding whether to continue.
-4. [Connect your controller](CONTROLLERS.md). Press a face button on each controller, check everyone's player cards, then press the Start button shown on yours.
-5. Hold the Start and Leave buttons together for two seconds to return to the lobby. To quit normally from the game window, press **Command–Q**.
+1. Open **Finder → Downloads**. If you see **Smash-Couch-59.0.0-Mac.zip**, double-click it. Safari may have already opened it.
+2. Open the extracted folder and drag **Smash Couch** into **Applications**. If you already have an app with that name, keep both or put the preview in a separate folder.
+3. Open **Applications** and double-click **Smash Couch**.
 
-## If the game won't start
+**Mac warning?** This preview is locally signed and hasn’t been notarized by Apple. If macOS says it can’t verify the developer, check that you downloaded it from this project. If you trust this copy, follow [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445) under **System Settings → Privacy & Security**. If the Mac reports malware or damage, stop. Keep your Mac’s security settings on.
 
-Check the folder above and the message in the lobby. If the app reports a mismatch, close it and reopen your previous working launcher with its matching setup. Keep your saves and settings in place. Changing the file checks or renaming an older app will not install the missing software.
+## 3. Choose the three files
 
-## Optional download check
+![Smash Couch setup window](releases/59.0.0/Setup.png)
 
-In Terminal, run the command below and compare the long string it prints with the 58.9.2 line in [SHA256SUMS](downloads/SHA256SUMS). If they differ, discard that copy.
+Click **Choose** on each row. A check mark shows what you selected. Click **Change** to pick a different file. When all three are selected, click **Continue to controllers**. Wait for the controller screen.
 
-```sh
-shasum -a 256 "$HOME/Downloads/Smash-Couch-58.9.2-macOS-arm64.zip"
-```
+The app remembers where your game is. Leave the game file there and keep its drive connected. The keys and firmware are copied into a separate folder on your Mac. Your earlier saves and settings stay where they are.
+
+## 4. Join and play
+
+- Turn on your controllers. If one doesn’t appear, [find the pairing steps for your model](CONTROLLERS.md).
+- Press a face button on each controller. Each player should get a card.
+- Press the button marked **Start** on your card. To return to the lobby, hold your card’s **Start** and **Leave** buttons together for two seconds.
+- To quit normally, press **Command–Q** in the game window.
+
+## Next time
+
+Open **Smash Couch**. If your files are still available, the app goes straight to the controller screen.
+
+**Moved the game or chose the wrong file?** Quit the app. Hold **Option** while opening it again and keep holding until you see Setup. Click **Change** beside the file you need to replace. You can reuse the other two.
+
+**Game won’t start?** Check that you picked the full game, that its drive is connected and that the keys and firmware match your game. Setup checks the file formats. It can’t confirm that all three work together. This preview hasn’t been tested through a full game.

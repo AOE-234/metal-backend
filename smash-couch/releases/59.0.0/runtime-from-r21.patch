@@ -1,0 +1,1313 @@
+diff --git a/src/Ryujinx.Graphics.Metal/CommandBufferEncoder.cs b/src/Ryujinx.Graphics.Metal/CommandBufferEncoder.cs
+index d6809a7..0795150 100644
+--- a/src/Ryujinx.Graphics.Metal/CommandBufferEncoder.cs
++++ b/src/Ryujinx.Graphics.Metal/CommandBufferEncoder.cs
+@@ -5,6 +5,7 @@ using SharpMetal.ObjectiveCCore;
+ using System;
+ using System.Runtime.CompilerServices;
+ using System.Runtime.Versioning;
++using System.Threading;
+
+ interface IEncoderFactory
+ {
+@@ -28,6 +29,12 @@ class CommandBufferEncoder
+
+     internal MTLCommandEncoder? CurrentEncoder { get; private set; }
+
++    private static long _nextSerial;
++
++    // Identifies the open encoder: a new value for every encoder begun (any type, any command buffer), 0 while none is
++    // open. Depth snapshot reuse (EncoderStateManager) compares it to know that no other pass ran in between.
++    public long Serial { get; private set; }
++
+     private MTLCommandBuffer _commandBuffer;
+     private IEncoderFactory _encoderFactory;
+
+@@ -129,6 +136,7 @@ class CommandBufferEncoder
+             {
+                 CurrentEncoder = null;
+                 CurrentEncoderType = EncoderType.None;
++                Serial = 0;
+                 // Balances the explicit retain at creation, never a borrowed copy.
+                 ownedEncoder.Dispose();
+             }
+@@ -151,6 +159,7 @@ class CommandBufferEncoder
+         RetainEncoder(renderCommandEncoder.NativePtr);
+         CurrentEncoder = renderCommandEncoder;
+         CurrentEncoderType = EncoderType.Render;
++        Serial = Interlocked.Increment(ref _nextSerial);
+
+         return renderCommandEncoder;
+     }
+@@ -166,6 +175,7 @@ class CommandBufferEncoder
+         RetainEncoder(blitCommandEncoder.NativePtr);
+         CurrentEncoder = blitCommandEncoder;
+         CurrentEncoderType = EncoderType.Blit;
++        Serial = Interlocked.Increment(ref _nextSerial);
+         return blitCommandEncoder;
+     }
+
+@@ -179,6 +189,7 @@ class CommandBufferEncoder
+         RetainEncoder(computeCommandEncoder.NativePtr);
+         CurrentEncoder = computeCommandEncoder;
+         CurrentEncoderType = EncoderType.Compute;
++        Serial = Interlocked.Increment(ref _nextSerial);
+         return computeCommandEncoder;
+     }
+ }
+diff --git a/src/Ryujinx.Graphics.Metal/ConcurrentCompilation.cs b/src/Ryujinx.Graphics.Metal/ConcurrentCompilation.cs
+new file mode 100644
+index 0000000..c9f3d53
+--- /dev/null
++++ b/src/Ryujinx.Graphics.Metal/ConcurrentCompilation.cs
+@@ -0,0 +1,57 @@
++using Ryujinx.Common.Logging;
++using SharpMetal.Metal;
++using System;
++using System.IO;
++using System.Runtime.Versioning;
++
++namespace Ryujinx.Graphics.Metal
++{
++    // Fable audit 3.5 experiment, off by default: MTLDevice.shouldMaximizeConcurrentCompilation lets Metal's compiler
++    // service run as many compilation tasks at once as it can, instead of its default pool. Set once on the new device,
++    // before any program or pipeline compiles. SMASH_COUCH_MAX_CONCURRENT_COMPILE=1 (rig A/B; when set it wins, anything
++    // else is off) or a file named max-concurrent-compile in the private data directory the launcher passes
++    // (SMASH_COUCH_PRIVATE_DATA) turns it on at the next game launch. One log line either way with the task count.
++    [SupportedOSPlatform("macos")]
++    static class ConcurrentCompilation
++    {
++        public const string FlagFileName = "max-concurrent-compile";
++
++        public static void Apply(MTLDevice device)
++        {
++            bool on = Read(Environment.GetEnvironmentVariable("SMASH_COUCH_MAX_CONCURRENT_COMPILE"),
++                Environment.GetEnvironmentVariable("SMASH_COUCH_PRIVATE_DATA"));
++            try
++            {
++                var before = device.MaximumConcurrentCompilationTaskCount;
++                if (on)
++                {
++                    device.ShouldMaximizeConcurrentCompilation = true;
++                }
++                Logger.Info?.Print(LogClass.Gpu, $"[MetalCompile] maximizeConcurrent={device.ShouldMaximizeConcurrentCompilation};" +
++                    $"requested={on};taskCount={before}->{device.MaximumConcurrentCompilationTaskCount}");
++            }
++            catch (Exception exception)
++            {
++                // Diagnostics and an optional hint only: never stop the renderer over them.
++                Logger.Warning?.Print(LogClass.Gpu, $"[MetalCompile] could not read or set concurrent compilation: {exception.Message}");
++            }
++        }
++
++        private static bool Read(string variable, string privateData)
++        {
++            if (!string.IsNullOrEmpty(variable))
++            {
++                return variable == "1";
++            }
++            try
++            {
++                return !string.IsNullOrEmpty(privateData) && Path.IsPathFullyQualified(privateData) &&
++                    File.Exists(Path.Combine(privateData, FlagFileName));
++            }
++            catch (Exception)
++            {
++                return false;
++            }
++        }
++    }
++}
+diff --git a/src/Ryujinx.Graphics.Metal/DepthFeedbackSnapshot.cs b/src/Ryujinx.Graphics.Metal/DepthFeedbackSnapshot.cs
+index 966af4d..5261595 100644
+--- a/src/Ryujinx.Graphics.Metal/DepthFeedbackSnapshot.cs
++++ b/src/Ryujinx.Graphics.Metal/DepthFeedbackSnapshot.cs
+@@ -2,6 +2,7 @@ using SharpMetal.Metal;
+ using SharpMetal.ObjectiveCCore;
+ using System;
+ using System.Collections.Generic;
++using System.Diagnostics;
+ using System.Runtime.Versioning;
+ using System.Threading;
+
+@@ -23,9 +24,15 @@ namespace Ryujinx.Graphics.Metal
+         private Texture _snapshot;
+         private readonly List<MTLTexture> _retainedSourceHandles = new(3);
+         private int _disposed;
++        // Allocated bytes and the timestamp they were counted at (DepthSnapshotResidency); the bytes also weigh the
++        // command buffer that holds the snapshot (EncoderStateManager.FinishFeedbackDraw).
++        private long _trackedBytes, _trackedSince;
+
+         internal Texture Texture => _snapshot;
+
++        // The snapshot root's allocated size as counted by TrackResidency; 0 if never tracked or the size was unknown.
++        internal ulong Bytes => (ulong)Math.Max(0, Volatile.Read(ref _trackedBytes));
++
+         internal DepthFeedbackSnapshot(Texture snapshot, MTLTexture borrowedSourceSampling,
+             MTLTexture borrowedSourceIdentity, IntPtr borrowedRoot)
+         {
+@@ -83,9 +90,22 @@ namespace Ryujinx.Graphics.Metal
+             return failure;
+         }
+
++        // Diagnostics only: counts this snapshot's allocated bytes as resident until Dispose. Call once, before the
++        // snapshot is shared with a lease; snapshots that are never tracked (fixtures) are not counted.
++        internal void TrackResidency(ulong allocatedBytes)
++        {
++            if (Volatile.Read(ref _disposed) != 0 || Volatile.Read(ref _trackedSince) != 0) return;
++            _trackedBytes = (long)Math.Min(allocatedBytes, (ulong)(long.MaxValue / 4));
++            if (Interlocked.CompareExchange(ref _trackedSince, Stopwatch.GetTimestamp(), 0) != 0) return;
++            DepthSnapshotResidency.Add(_trackedBytes);
++        }
++
+         public void Dispose()
+         {
+             if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
++            long trackedSince = Interlocked.Exchange(ref _trackedSince, 0);
++            if (trackedSince != 0)
++                DepthSnapshotResidency.Retire(_trackedBytes, Math.Max(0, Stopwatch.GetTimestamp() - trackedSince));
+             Exception failure = null;
+             try
+             {
+diff --git a/src/Ryujinx.Graphics.Metal/DepthSnapshotResidency.cs b/src/Ryujinx.Graphics.Metal/DepthSnapshotResidency.cs
+new file mode 100644
+index 0000000..8ce3b41
+--- /dev/null
++++ b/src/Ryujinx.Graphics.Metal/DepthSnapshotResidency.cs
+@@ -0,0 +1,62 @@
++using System;
++using System.Threading;
++
++namespace Ryujinx.Graphics.Metal
++{
++    // Diagnostics only (memory spike, FIX-PLAN step 0). Depth feedback snapshots still owned (created and not yet
++    // disposed, that is until their last command buffer completed) and their allocated bytes; the peak bytes and the
++    // longest residency since the timing summary last read them; retired count and summed residency, cumulative.
++    // Counts only; nothing here changes what is allocated, encoded or drawn.
++    internal static class DepthSnapshotResidency
++    {
++        private static long _residentCount, _residentBytes, _peakResidentBytes;
++        private static long _retiredCount, _retiredResidencyTicks, _maxResidencyTicks;
++        // Admitted draws that borrowed the previous snapshot instead of copying the attachment again (r23 reuse).
++        private static long _reused;
++
++        internal static void CountReuse() => Interlocked.Increment(ref _reused);
++
++        internal static long Reused => Interlocked.Read(ref _reused);
++
++        // Snapshots created (each one copied the attachment), cumulative.
++        private static long _created;
++
++        internal static long Created => Interlocked.Read(ref _created);
++
++        internal static void Add(long bytes)
++        {
++            Interlocked.Increment(ref _created);
++            Interlocked.Increment(ref _residentCount);
++            RaiseTo(ref _peakResidentBytes, Interlocked.Add(ref _residentBytes, bytes));
++        }
++
++        internal static void Retire(long bytes, long residencyTicks)
++        {
++            Interlocked.Decrement(ref _residentCount);
++            Interlocked.Add(ref _residentBytes, -bytes);
++            Interlocked.Increment(ref _retiredCount);
++            Interlocked.Add(ref _retiredResidencyTicks, residencyTicks);
++            RaiseTo(ref _maxResidencyTicks, residencyTicks);
++        }
++
++        // Resets the peak to the current resident bytes and the longest residency to zero, so both cover the time
++        // since the previous call (the timing writer calls it once per summary).
++        internal static (long ResidentCount, long ResidentBytes, long PeakResidentBytes, long RetiredCount,
++            long RetiredResidencyTicks, long MaxResidencyTicks) Read()
++        {
++            long resident = Interlocked.Read(ref _residentBytes);
++            long peak = Math.Max(resident, Interlocked.Exchange(ref _peakResidentBytes, resident));
++            return (Interlocked.Read(ref _residentCount), resident, peak, Interlocked.Read(ref _retiredCount),
++                Interlocked.Read(ref _retiredResidencyTicks), Interlocked.Exchange(ref _maxResidencyTicks, 0));
++        }
++
++        private static void RaiseTo(ref long target, long value)
++        {
++            long current;
++            while (value > (current = Interlocked.Read(ref target)) &&
++                   Interlocked.CompareExchange(ref target, value, current) != current)
++            {
++            }
++        }
++    }
++}
+diff --git a/src/Ryujinx.Graphics.Metal/EncoderStateManager.cs b/src/Ryujinx.Graphics.Metal/EncoderStateManager.cs
+index 8f38975..217e62e 100644
+--- a/src/Ryujinx.Graphics.Metal/EncoderStateManager.cs
++++ b/src/Ryujinx.Graphics.Metal/EncoderStateManager.cs
+@@ -42,6 +42,34 @@ namespace Ryujinx.Graphics.Metal
+         private string _snapshotContext;
+         private string _snapshotAdmissionRejection;
+         private bool _snapshotReadonlyStencil148;
++
++        // Depth snapshot reuse (r23; memory spike FIX-PLAN step 2). The last snapshot stays in a one-entry cache that holds
++        // its own reference (released when evicted). A later admitted draw borrows it instead of ending the pass and
++        // copying the attachment again only while nothing can have changed the attachment since: the same render
++        // encoder (no other pass, blit, compute or command buffer in between; CommandBufferEncoder.Serial), the same
++        // source root, views and sampled info, and no draw in between that could write depth or stencil, no helper
++        // state swap and no pending clear. Evictions: every draw with depth writes or the stencil test on, a helper
++        // state or a pending clear (top of PrepareFeedbackDraw, before any admission check); an admitted draw that
++        // cannot borrow (it makes a new snapshot); a prepared draw that was not encoded; SwapState, encoding outside
++        // the draw path, a depth/stencil clear and every submission (Pipeline). A draw refused by a later admission
++        // check keeps the cache: depth writes and the stencil test are off for it, so it cannot change the attachment.
++        // Admitted draws never write depth or stencil. Every draw scope holds its own reference to its snapshot
++        // (the construction one, or one taken when borrowing), so an eviction during the draw cannot free it.
++        // The read-only stencil-148 path never reuses. SMASH_COUCH_SNAPSHOT_REUSE=0 restores one fresh snapshot per
++        // admitted draw.
++        private static readonly bool _snapshotReuseEnabled =
++            Environment.GetEnvironmentVariable("SMASH_COUCH_SNAPSHOT_REUSE") != "0";
++        private Auto<DepthFeedbackSnapshot> _cachedSnapshot;
++        private long _cachedEncoderSerial;
++        private IntPtr _cachedCommandBuffer;
++        private IntPtr _cachedSourceRoot;
++        private IntPtr _cachedSourceSampling;
++        private IntPtr _cachedSourceIdentity;
++        private TextureCreateInfo _cachedInfo;
++        private bool _snapshotDrawEncoded;
++        // This draw scope created its snapshot (holds the construction reference; its bytes weigh the command buffer
++        // once). Otherwise it borrowed the cached one and holds a reference it took then.
++        private bool _snapshotNew;
+         private string _cubeDiagnosticDrawContext;
+
+         // General feedback copies (FeedbackCopy.cs) for the current draw.
+@@ -82,8 +110,9 @@ namespace Ryujinx.Graphics.Metal
+             }
+         }
+
+-        public readonly void Dispose()
++        public void Dispose()
+         {
++            InvalidateSnapshotCache();
+             _depthStencilCache.Dispose();
+         }
+
+@@ -111,6 +140,10 @@ namespace Ryujinx.Graphics.Metal
+             }
+
+             EncoderState state = _currentState;
++            // Snapshot reuse: a draw that may write depth or stencil, a helper state or a pending clear ends it.
++            if (_cachedSnapshot != null && (!ReferenceEquals(state, _mainState) || state.ClearLoadAction ||
++                    state.DepthStencilUid.DepthWriteEnabled || state.DepthStencilUid.StencilTestEnabled))
++                InvalidateSnapshotCache();
+             Program program = state.RenderProgram;
+             if (program == null) return RejectSnapshotPreparation("active-program-missing");
+             if (!program.DepthSnapshotShaderAllowed) return RejectSnapshotPreparation("shader-resource-contract-not-admitted");
+@@ -208,6 +241,11 @@ namespace Ryujinx.Graphics.Metal
+                  !ReadonlyStencil148SnapshotPolicy.HasKnownStorage(attachmentHandle)))
+                 return RejectSnapshotPreparation("stencil148-source-or-attachment-storage-unknown");
+
++            if (_snapshotReuseEnabled && !readonlyStencil148 &&
++                TryBorrowSnapshot(state, alias.Binding, sourceId.Root, sourceSamplingHandle, sourceIdentityHandle, info, context))
++                return true;
++            InvalidateSnapshotCache();
++
+             Texture snapshot = null;
+             DepthFeedbackSnapshot owner = null;
+             Auto<DepthFeedbackSnapshot> lease = null;
+@@ -242,6 +280,7 @@ namespace Ryujinx.Graphics.Metal
+
+                 owner = new DepthFeedbackSnapshot(snapshot, sourceSamplingHandle, sourceIdentityHandle, sourceId.Root);
+                 snapshot = null;
++                TrackSnapshotResidency(owner, destId.Root);
+                 lease = new Auto<DepthFeedbackSnapshot>(owner);
+                 owner = null;
+                 // The dependency exists before the first encoded GPU use. It
+@@ -268,6 +307,21 @@ namespace Ryujinx.Graphics.Metal
+                 _snapshotSourceRoot = sourceId.Root;
+                 _snapshotContext = context;
+                 _snapshotReadonlyStencil148 = readonlyStencil148;
++                _snapshotDrawEncoded = false;
++                _snapshotNew = true;
++                if (_snapshotReuseEnabled && !readonlyStencil148)
++                {
++                    // The cache takes its own reference; this draw keeps the construction one. The encoder serial is
++                    // set once the draw is encoded (FinishFeedbackDraw).
++                    lease.IncrementReferenceCount();
++                    _cachedSnapshot = lease;
++                    _cachedEncoderSerial = 0;
++                    _cachedCommandBuffer = _snapshotCommandBuffer;
++                    _cachedSourceRoot = sourceId.Root;
++                    _cachedSourceSampling = sourceSamplingHandle.NativePtr;
++                    _cachedSourceIdentity = sourceIdentityHandle.NativePtr;
++                    _cachedInfo = info;
++                }
+                 lease = null;
+                 _snapshotAdmissionRejection = "snapshot-prepared";
+                 return true;
+@@ -293,6 +347,73 @@ namespace Ryujinx.Graphics.Metal
+             return false;
+         }
+
++        // Snapshot reuse: borrows the cached snapshot for this admitted draw when nothing can have changed the
++        // attachment since it was copied (see the fields). Otherwise evicts it and returns false.
++        private bool TryBorrowSnapshot(EncoderState state, RenderFeedbackGuard.BindingEvidence binding, IntPtr sourceRoot,
++            MTLTexture sourceSampling, MTLTexture sourceIdentity, TextureCreateInfo info, string context)
++        {
++            Auto<DepthFeedbackSnapshot> cached = _cachedSnapshot;
++            if (cached == null) return false;
++            if (_cachedEncoderSerial == 0 || _pipeline.CurrentEncoderType != EncoderType.Render ||
++                _pipeline.Encoders.Serial != _cachedEncoderSerial ||
++                _pipeline.Cbs.CommandBuffer.NativePtr != _cachedCommandBuffer ||
++                sourceRoot != _cachedSourceRoot || sourceSampling.NativePtr != _cachedSourceSampling ||
++                sourceIdentity.NativePtr != _cachedSourceIdentity || !info.Equals(_cachedInfo))
++            {
++                InvalidateSnapshotCache();
++                return false;
++            }
++
++            // The snapshot is already a dependency of this command buffer (same encoder); Get keeps that exactly once.
++            cached.Get(_pipeline.Cbs);
++            _snapshotBinding = binding;
++            _snapshotOriginal = state.TextureRefs[_snapshotBinding.ActualBinding];
++            _snapshotState = state;
++            // This draw's own reference, released in FinishFeedbackDraw (published with it, before the binding swap, so
++            // Finish always restores the binding and releases it): an eviction before then, for example a submission
++            // while the feedback copies finish, cannot free the snapshot under the draw.
++            cached.IncrementReferenceCount();
++            _snapshotLease = cached;
++            state.TextureRefs[_snapshotBinding.ActualBinding] = _snapshotOriginal with { Storage = cached.GetUnsafe().Texture };
++            state.Dirty |= DirtyFlags.Textures;
++            _snapshotDrawEncoded = false;
++            _snapshotNew = false;
++            _snapshotCommandBuffer = _cachedCommandBuffer;
++            _snapshotSourceRoot = sourceRoot;
++            _snapshotContext = context;
++            _snapshotReadonlyStencil148 = false;
++            _snapshotAdmissionRejection = "snapshot-reused";
++            DepthSnapshotResidency.CountReuse();
++            return true;
++        }
++
++        // Ends snapshot reuse: releases the cache's reference (the command buffers that used the snapshot keep theirs
++        // until they complete, and an open draw scope its own). That draw's scope then just does not cache it again.
++        internal void InvalidateSnapshotCache()
++        {
++            Auto<DepthFeedbackSnapshot> cached = _cachedSnapshot;
++            if (cached == null) return;
++            _cachedSnapshot = null;
++            _cachedEncoderSerial = 0;
++            _cachedCommandBuffer = IntPtr.Zero;
++            _cachedSourceRoot = IntPtr.Zero;
++            _cachedSourceSampling = IntPtr.Zero;
++            _cachedSourceIdentity = IntPtr.Zero;
++            _cachedInfo = default;
++            cached.DecrementReferenceCount();
++        }
++
++        // Diagnostics only (memory spike, FIX-PLAN step 0): the snapshot root's allocated size, counted as resident
++        // until the owner is disposed. A managed exception from the size query counts 0 bytes instead of stopping
++        // the draw. Called once, before the owner is shared with a lease (TrackResidency is not a concurrent API).
++        private static void TrackSnapshotResidency(DepthFeedbackSnapshot owner, IntPtr snapshotRoot)
++        {
++            ulong bytes;
++            try { bytes = new MTLTexture(snapshotRoot).AllocatedSize; }
++            catch { bytes = 0; }
++            owner.TrackResidency(bytes);
++        }
++
+         internal void CaptureSnapshotAdmissionRejection(string context,
+             RenderFeedbackGuard.FeedbackGuardException failure)
+         {
+@@ -491,9 +612,25 @@ namespace Ryujinx.Graphics.Metal
+
+         public void FinishFeedbackDraw()
+         {
+-            FinishFeedbackCopies();
++            // The snapshot scope ends even if finishing the copies throws (for example a failed submission).
++            try
++            {
++                FinishFeedbackCopies();
++            }
++            finally
++            {
++                FinishSnapshotScope();
++            }
++        }
++
++        private void FinishSnapshotScope()
++        {
+             Auto<DepthFeedbackSnapshot> lease = _snapshotLease;
+             if (lease == null) return;
++            bool encoded = _snapshotDrawEncoded;
++            bool created = _snapshotNew;
++            IntPtr commandBuffer = _snapshotCommandBuffer;
++            ulong bytes = created ? lease.GetUnsafe().Bytes : 0;
+
+             try
+             {
+@@ -509,13 +646,43 @@ namespace Ryujinx.Graphics.Metal
+                 _snapshotSourceRoot = IntPtr.Zero;
+                 _snapshotContext = null;
+                 _snapshotReadonlyStencil148 = false;
+-                lease.Dispose(); // Command-buffer dependency persists until fence.
++                _snapshotDrawEncoded = false;
++                _snapshotNew = false;
++                try
++                {
++                    if (ReferenceEquals(_cachedSnapshot, lease))
++                    {
++                        // Reusable from the encoder the draw went into, until something evicts it. A draw that was
++                        // not encoded (refused or failed) ends reuse.
++                        if (encoded && _pipeline.CurrentEncoderType == EncoderType.Render &&
++                            _pipeline.Cbs.CommandBuffer.NativePtr == commandBuffer)
++                            _cachedEncoderSerial = _pipeline.Encoders.Serial;
++                        else
++                            InvalidateSnapshotCache();
++                    }
++                    // A new snapshot is freed only when this command buffer completes; count its bytes once, like the
++                    // feedback copies above, so a frame with many new snapshots is submitted before memory piles up
++                    // (memory spike, FIX-PLAN step 1; a submission also ends reuse). 0 bytes (size unknown) adds
++                    // no weight, as in r21.
++                    if (created && bytes != 0)
++                        _pipeline.FlushCommandsIfWeightExceeding(lease, bytes);
++                }
++                finally
++                {
++                    // This draw's own reference. Command-buffer dependency persists until fence.
++                    if (created)
++                        lease.Dispose();
++                    else
++                        lease.DecrementReferenceCount();
++                }
+             }
+         }
+
+-        public readonly void ReportFeedbackDrawEncoded()
++        public void ReportFeedbackDrawEncoded()
+         {
+-            if (_snapshotLease == null || !DepthSnapshotSuccessEvidence.Pending) return;
++            if (_snapshotLease == null) return;
++            _snapshotDrawEncoded = true;
++            if (!DepthSnapshotSuccessEvidence.Pending) return;
+             try
+             {
+                 EncoderState state = _snapshotState;
+@@ -574,6 +741,10 @@ namespace Ryujinx.Graphics.Metal
+
+         public EncoderState SwapState(EncoderState state, DirtyFlags flags = DirtyFlags.All)
+         {
++            // Helper shaders that swap state (clears, blits, buffer conversions) may write the depth attachment in the
++            // open pass. DrawTexture draws in the main state with depth and stencil writes off: the top of
++            // PrepareFeedbackDraw handles it like any other draw.
++            InvalidateSnapshotCache();
+             _currentState = state ?? _mainState;
+
+             SignalDirty(flags);
+diff --git a/src/Ryujinx.Graphics.Metal/MetalRenderer.cs b/src/Ryujinx.Graphics.Metal/MetalRenderer.cs
+index 0ef18c7..d480313 100644
+--- a/src/Ryujinx.Graphics.Metal/MetalRenderer.cs
++++ b/src/Ryujinx.Graphics.Metal/MetalRenderer.cs
+@@ -1,12 +1,14 @@
+ using Ryujinx.Common.Configuration;
+ using Ryujinx.Graphics.GAL;
+ using Ryujinx.Graphics.Shader.Translation;
++using SharpMetal.Foundation;
+ using SharpMetal.Metal;
++using SharpMetal.ObjectiveCCore;
+ using SharpMetal.QuartzCore;
+ using System;
+ using System.Collections.Generic;
+-using System.Globalization;
+ using System.IO;
++using System.Runtime.InteropServices;
+ using System.Security.Cryptography;
+ using System.Text;
+ using System.Threading;
+@@ -53,6 +55,11 @@ namespace Ryujinx.Graphics.Metal
+
+         private static readonly TimeSpan RecipeCheckpointPeriod = TimeSpan.FromSeconds(60);
+         private readonly Timer _recipeCheckpoint;
++        // The store's warm-up marker is removed once restores have been quiet this long (checked every 5 s), so a
++        // crash during the rest of the session is not counted as an interrupted warm-up.
++        private static readonly TimeSpan RecipeWarmupQuiet = TimeSpan.FromSeconds(10);
++        private static readonly TimeSpan RecipeWarmupPoll = TimeSpan.FromSeconds(5);
++        private readonly Timer _recipeWarmup;
+
+         internal void RecipeRestored() => Interlocked.Increment(ref RecipeWarmSucceeded);
+         internal void RecipeSkipped() => Interlocked.Increment(ref RecipeWarmSkipped);
+@@ -63,11 +70,20 @@ namespace Ryujinx.Graphics.Metal
+             else Interlocked.Increment(ref RecipeKnownCreated);
+         }
+
++        // The Metal device's name as UTF-8 ("Apple M5 Pro"); empty if Metal returns none.
++        private static string DeviceName(MTLDevice device)
++        {
++            NSString name = device.Name;
++            return name.NativePtr == IntPtr.Zero ? string.Empty :
++                Marshal.PtrToStringUTF8(ObjectiveC.IntPtr_objc_msgSend(name.NativePtr, "UTF8String")) ?? string.Empty;
++        }
++
+         public MetalRenderer(Func<CAMetalLayer> metalLayer, string pipelineRecipeDirectory = null)
+         {
+             NativeTimingDiagnostics.Initialize();
+             ProgramStageCompilers.Install();
+             _device = MTLDevice.CreateSystemDefaultDevice();
++            ConcurrentCompilation.Apply(_device);
+             Programs = new();
+             Samplers = [];
+
+@@ -80,13 +96,36 @@ namespace Ryujinx.Graphics.Metal
+             BackgroundQueue = _device.NewCommandQueue(CommandBufferPool.MaxCommandBuffers);
+
+             _getMetalLayer = metalLayer;
+-            string compatibility = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+-                PipelineRecipeCodec.CompatibilityVersion + ";" +
+-                _device.RegistryID.ToString("x16", CultureInfo.InvariantCulture) + ";" +
+-                Environment.OSVersion.VersionString)));
++            // The recipe folder is keyed by the recipe format and the GPU's name. Until r23 the key used the GPU's
++            // registry ID, which is not stable across restarts: after the restart of 2026-10-13 the game looked in a
++            // new, empty folder and none of the recorded recipes were used. The name ("Apple M...") comes from the
++            // Metal device this renderer uses, so it names that device even with more than one GPU and has no failure
++            // path of its own (r23.5 read the model of IOKit's first IOGPU service, as HardwareInfo does, and an IOKit
++            // failure there would have meant an empty name and another folder). r23 also keyed the folder by the OS
++            // version, so every macOS update started an empty one; r24 does not. A recipe holds only Metal descriptor
++            // state (PipelineRecipeCodec); a descriptor that a later macOS refuses with an error is skipped, and one
++            // that ends the process is handled by the store's crash-loop breaker.
++            string compatibilityInput = PipelineRecipeCodec.CompatibilityVersion + ";" + DeviceName(_device);
++            string compatibility = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(compatibilityInput)));
++            Logger.Info?.Print(LogClass.Gpu, $"MetalPipelineRecipes: folder={compatibility};key={compatibilityInput}");
+             string directory = pipelineRecipeDirectory == null ? null : Path.Combine(pipelineRecipeDirectory, compatibility);
+             Recipes = PipelineRecipeStore.Open(directory, compatibility,
+                 message => Logger.Warning?.Print(LogClass.Gpu, "MetalPipelineRecipes: " + message));
++            Logger.Info?.Print(LogClass.Gpu, $"MetalPipelineRecipes: opened records={Recipes.Count} enabled={Recipes.Enabled} priorInterruptedWarmups={Recipes.PriorInterruptedWarmups} quarantined={(Recipes.QuarantinedPath == null ? "none" : Path.GetFileName(Recipes.QuarantinedPath))}");
++            _recipeWarmup = new Timer(_ =>
++            {
++                try
++                {
++                    if (Recipes.TryFinishWarmup(RecipeWarmupQuiet))
++                    {
++                        Logger.Info?.Print(LogClass.Gpu, $"MetalPipelineRecipes: warm-up finished (warmed={Interlocked.Read(ref RecipeWarmSucceeded)} skipped={Interlocked.Read(ref RecipeWarmSkipped)}); marker removed");
++                    }
++                }
++                catch (Exception exception)
++                {
++                    Logger.Error?.Print(LogClass.Gpu, $"Metal recipe warm-up check failed: {exception}");
++                }
++            }, null, RecipeWarmupPoll, RecipeWarmupPoll);
+             // Recipes recorded mid-session survive a kill or crash; the
+             // checkpoint runs on a pool thread and is a no-op when clean.
+             _recipeCheckpoint = new Timer(_ =>
+@@ -348,6 +387,7 @@ namespace Ryujinx.Graphics.Metal
+             // Close admission and drain program creation before tearing down
+             // resources that a compilation or completed program can depend on.
+             _recipeCheckpoint.Dispose();
++            _recipeWarmup.Dispose();
+             Program[] programs = Programs.CloseAndSnapshot();
+             Logger.Info?.Print(LogClass.Gpu, ProgramCompileWorkers.Summary());
+             SpeculativePipelines.LogSummaryIfChanged("renderer-dispose");
+@@ -358,7 +398,7 @@ namespace Ryujinx.Graphics.Metal
+             int recipeCount = Recipes.Count;
+             int recipeAdded = Recipes.AddedCount;
+             Recipes.Dispose();
+-            Logger.Info?.Print(LogClass.Gpu, $"MetalPipelineRecipes: records={recipeCount} added={recipeAdded} warmed={RecipeWarmSucceeded} skipped={RecipeWarmSkipped} recordRejected={RecipeRecordRejected} knownSpeculative={RecipeKnownSpeculative} knownCreated={RecipeKnownCreated} declinedByLimit={Recipes.DeclinedByLimit} checkpoints={Recipes.Checkpoints} checkpointFailures={Recipes.CheckpointFailures} failure={Recipes.Failure ?? "none"}");
++            Logger.Info?.Print(LogClass.Gpu, $"MetalPipelineRecipes: records={recipeCount} added={recipeAdded} warmed={RecipeWarmSucceeded} skipped={RecipeWarmSkipped} recordRejected={RecipeRecordRejected} knownSpeculative={RecipeKnownSpeculative} knownCreated={RecipeKnownCreated} declinedByLimit={Recipes.DeclinedByLimit} checkpoints={Recipes.Checkpoints} checkpointFailures={Recipes.CheckpointFailures} declinedTotal={Recipes.DeclinedTotal} declinedProgramKind={Recipes.DeclinedProgramKind} declinedFileSize={Recipes.DeclinedFileSize} failure={Recipes.Failure ?? "none"}");
+             BackgroundResources.Dispose();
+
+             foreach (Program program in programs)
+diff --git a/src/Ryujinx.Graphics.Metal/NativeTimingDiagnostics.cs b/src/Ryujinx.Graphics.Metal/NativeTimingDiagnostics.cs
+index 51dbe34..0e93b2c 100644
+--- a/src/Ryujinx.Graphics.Metal/NativeTimingDiagnostics.cs
++++ b/src/Ryujinx.Graphics.Metal/NativeTimingDiagnostics.cs
+@@ -312,7 +312,8 @@ namespace Ryujinx.Graphics.Metal
+                         ",\"start_ticks\":" + _startedTicks.ToString(CultureInfo.InvariantCulture) +
+                         ",\"queue_limit\":8192,\"event_limit\":100000,\"present_event_limit\":50000," +
+                         "\"meaning\":\"CPU elapsed scopes and Present entry cadence, not GPU completion/display presentation; deadline termination may omit the final second\"," +
+-                        "\"coherency\":\"periodic aggregates are nontransactional across producer threads; final follows queue drain\"}");
++                        "\"coherency\":\"periodic aggregates are nontransactional across producer threads; final follows queue drain\"," +
++                        "\"depth_snapshot_residency\":\"depth feedback snapshots created and not yet disposed (last command buffer not yet complete) with allocated bytes; peak and max residency since the previous summary; retired and residency ticks cumulative; reused: admitted draws that borrowed the previous snapshot, cumulative\"}");
+                     output.Flush();
+                     long lastSummary = Stopwatch.GetTimestamp();
+                     while (true)
+@@ -370,7 +371,19 @@ namespace Ryujinx.Graphics.Metal
+                     // Process-wide GC pause total and collection counts, so a slow second can be checked for GC.
+                     .Append(",\"gc_pause_ms\":").Append(GC.GetTotalPauseDuration().TotalMilliseconds.ToString("F3", CultureInfo.InvariantCulture))
+                     .Append(",\"gcs\":[").Append(GC.CollectionCount(0)).Append(',').Append(GC.CollectionCount(1))
+-                    .Append(',').Append(GC.CollectionCount(2)).Append(']')
++                    .Append(',').Append(GC.CollectionCount(2)).Append(']');
++                // Depth feedback snapshots still owned (resident) and their allocated bytes; the peak and the longest
++                // residency (of snapshots retired) since the previous summary; retired count and summed residency
++                // ticks, cumulative. Nontransactional reads: interval values are approximate.
++                var r = DepthSnapshotResidency.Read();
++                CultureInfo invariant = CultureInfo.InvariantCulture;
++                line.Append(",\"depth_snapshot_residency\":{\"resident\":").Append(r.ResidentCount.ToString(invariant))
++                    .Append(",\"resident_bytes\":").Append(r.ResidentBytes.ToString(invariant))
++                    .Append(",\"peak_resident_bytes\":").Append(r.PeakResidentBytes.ToString(invariant))
++                    .Append(",\"retired\":").Append(r.RetiredCount.ToString(invariant))
++                    .Append(",\"retired_residency_ticks\":").Append(r.RetiredResidencyTicks.ToString(invariant))
++                    .Append(",\"max_residency_ticks\":").Append(r.MaxResidencyTicks.ToString(invariant))
++                    .Append(",\"reused\":").Append(DepthSnapshotResidency.Reused.ToString(invariant)).Append('}')
+                     .Append(",\"aggregates\":{");
+                 for (int i = 0; i < s.Counts.Length; i++)
+                 {
+diff --git a/src/Ryujinx.Graphics.Metal/Pipeline.cs b/src/Ryujinx.Graphics.Metal/Pipeline.cs
+index 594317e..39fc209 100644
+--- a/src/Ryujinx.Graphics.Metal/Pipeline.cs
++++ b/src/Ryujinx.Graphics.Metal/Pipeline.cs
+@@ -92,6 +92,8 @@ namespace Ryujinx.Graphics.Metal
+         {
+             if (!forDraw)
+             {
++                // Encoding outside the feedback-prepared draw path: depth snapshot reuse cannot see it.
++                _encoderStateManager.InvalidateSnapshotCache();
+                 if (CurrentEncoderType != EncoderType.Render) _encoderStateManager.SignalRenderDirty();
+                 return Cbs.Encoders.EnsureRenderEncoder();
+             }
+@@ -280,6 +282,7 @@ namespace Ryujinx.Graphics.Metal
+
+         public void FlushCommandsImpl()
+         {
++            _encoderStateManager.InvalidateSnapshotCache();
+             EndCurrentPass();
+
+             _byteWeight = 0;
+@@ -383,6 +386,7 @@ namespace Ryujinx.Graphics.Metal
+                 return;
+             }
+
++            _encoderStateManager.InvalidateSnapshotCache();
+             _renderer.HelperShader.ClearDepthStencil(depthValue, depthMask, stencilValue, stencilMask, depthStencil.Width, depthStencil.Height);
+         }
+
+diff --git a/src/Ryujinx.Graphics.Metal/PipelineRecipeStore.cs b/src/Ryujinx.Graphics.Metal/PipelineRecipeStore.cs
+index 4b824e4..043dee3 100644
+--- a/src/Ryujinx.Graphics.Metal/PipelineRecipeStore.cs
++++ b/src/Ryujinx.Graphics.Metal/PipelineRecipeStore.cs
+@@ -1,6 +1,7 @@
+ using System;
+ using System.Buffers.Binary;
+ using System.Collections.Generic;
++using System.Globalization;
+ using System.IO;
+ using System.Linq;
+ using System.Security.Cryptography;
+@@ -13,12 +14,17 @@ internal sealed class PipelineRecipeStore : IDisposable
+ {
+     // Every recorded pipeline is rebuilt at boot (and so lands in Apple's cache);
+     // unrecorded variants compile on first draw (~25 ms each when new). Three
+-    // overnight tours reached 8,065 records, so the cap is 16,384 / 32 MiB.
+-    // A .57 runtime rejects files above 8,192 records: roll the cache back with it.
+-    private const int MaxRecords = 16384;
++    // overnight tours reached 8,065 records, so r23 capped the store at 16,384 /
++    // 32 MiB; the user's profile reached 15,451 by 2026-10-15, and a 4-hour tour
++    // still added 512, so r24 doubles both. At most 32,768 x (67 + 1,024) + 80
++    // bytes are valid, inside 64 MiB. The per program/kind limit stays (the
++    // profile's highest is 17). Readers before r24 reject files above 16,384
++    // records (.57 above 8,192); r24's folder key differs from theirs, so they
++    // never open an r24 file.
++    private const int MaxRecords = 32768;
+     private const int MaxRecordsPerProgramKind = 64;
+     private const int MaxPayloadBytes = 1024;
+-    private const int MaxFileBytes = 32 * 1024 * 1024;
++    private const int MaxFileBytes = 64 * 1024 * 1024;
+     private const int HeaderBytes = 8 + 4 + 32 + 4;
+     private const int FooterBytes = 32;
+     private const int RecordFixedBytes = 32 + 32 + 1 + 2;
+@@ -30,14 +36,20 @@ internal sealed class PipelineRecipeStore : IDisposable
+     private readonly object _saveGate = new();
+     private int _checkpoints;
+     private int _checkpointFailures;
+-    private int _declinedByLimit;
++    private int _declinedTotal;
++    private int _declinedProgramKind;
++    private int _declinedFileSize;
+     private bool _totalLimitLogged;
+     private bool _programKindLimitLogged;
+     private bool _fileLimitLogged;
+
+     public int Checkpoints => Volatile.Read(ref _checkpoints);
+     public int CheckpointFailures => Volatile.Read(ref _checkpointFailures);
+-    public int DeclinedByLimit => Volatile.Read(ref _declinedByLimit);
++    /// <summary>Records refused by any limit (the sum of the three counts below).</summary>
++    public int DeclinedByLimit => DeclinedTotal + DeclinedProgramKind + DeclinedFileSize;
++    public int DeclinedTotal => Volatile.Read(ref _declinedTotal);
++    public int DeclinedProgramKind => Volatile.Read(ref _declinedProgramKind);
++    public int DeclinedFileSize => Volatile.Read(ref _declinedFileSize);
+     private readonly string? _directory;
+     private readonly string? _recipesPath;
+     private readonly string? _lockPath;
+@@ -58,11 +70,61 @@ internal sealed class PipelineRecipeStore : IDisposable
+     private int _serializedLength = HeaderBytes + FooterBytes;
+     private string _failure = string.Empty;
+
++    // Crash-loop breaker for the boot warm-up (r24). For some descriptors it refuses, Metal ends the process
++    // instead of returning an error (blending on a format that cannot blend fails an assertion of its
++    // always-on descriptor validation: probe of 2026-10-15), and no exception handler can catch that. Since
++    // r24's folder key no longer changes with the macOS version, a later macOS could refuse a recorded
++    // descriptor that way at every boot. So a marker file exists whenever a restore may be running, written
++    // before the first restore and removed once restores have been quiet for a while or at a normal exit. A
++    // run that ends with the marker in place was interrupted during its warm-up (a crash, or a forced quit).
++    // After two such runs in a row the recipe file is set aside (renamed, never deleted) and the store starts
++    // empty, as it did after every macOS update before r24. The count a run inherits holds for the whole run:
++    // a later restore after a quiet gap writes the same count again, so a crash that always comes after the
++    // gap still adds up (external review of 2026-10-16). The streak counts runs that restored: a run that never
++    // restores leaves an inherited marker as it found it (it neither ends nor extends the streak), so a clean run
++    // in between that never restored does not reset it. A normal exit of a run that restored ends it, even with a
++    // restore still running, so quitting during loading does not count. Lock order: _saveGate, _gate, _warmupGate.
++    private const int InterruptedWarmupsBeforeQuarantine = 2;
++    private readonly string? _warmupMarkerPath;
++    private readonly object _warmupGate = new();
++    private int _priorInterruptedWarmups;
++    private int _restoresInFlight;
++    private bool _warmupMarkerWritten;
++    private bool _warmupClosed;
++    private bool _warmupMarkerFailureLogged;
++    private long _lastRestoreEndTicks = Environment.TickCount64;
++    private string? _quarantinedPath;
++
++    /// <summary>Interrupted warm-ups in a row before this run (after any quarantine, 0).</summary>
++    public int PriorInterruptedWarmups
++    {
++        get
++        {
++            lock (_warmupGate)
++            {
++                return _priorInterruptedWarmups;
++            }
++        }
++    }
++
++    /// <summary>Where this run set the recipe file aside, or null.</summary>
++    public string? QuarantinedPath
++    {
++        get
++        {
++            lock (_warmupGate)
++            {
++                return _quarantinedPath;
++            }
++        }
++    }
++
+     private PipelineRecipeStore(string? directory, byte[] compatibilityHash, Action<string>? log)
+     {
+         _directory = directory;
+         _recipesPath = directory is null ? null : Path.Combine(directory, "pipeline-recipes.bin");
+         _lockPath = directory is null ? null : Path.Combine(directory, "pipeline-recipes.lock");
++        _warmupMarkerPath = directory is null ? null : Path.Combine(directory, "pipeline-recipes.warmup");
+         _compatibilityHash = compatibilityHash;
+         _log = log;
+     }
+@@ -219,8 +281,9 @@ internal sealed class PipelineRecipeStore : IDisposable
+             _byProgramAndKind.TryGetValue(programKind, out List<Recipe>? sameProgramKind);
+             if (_records.Count >= MaxRecords || (sameProgramKind?.Count ?? 0) >= MaxRecordsPerProgramKind)
+             {
+-                Interlocked.Increment(ref _declinedByLimit);
+                 bool total = _records.Count >= MaxRecords;
++                if (total) Interlocked.Increment(ref _declinedTotal);
++                else Interlocked.Increment(ref _declinedProgramKind);
+                 bool logged = total ? _totalLimitLogged : _programKindLimitLogged;
+                 if (!logged)
+                 {
+@@ -235,7 +298,7 @@ internal sealed class PipelineRecipeStore : IDisposable
+             long proposedSize = (long)_serializedLength + RecordFixedBytes + payloadCopy.Length;
+             if (proposedSize > MaxFileBytes)
+             {
+-                Interlocked.Increment(ref _declinedByLimit);
++                Interlocked.Increment(ref _declinedFileSize);
+                 if (!_fileLimitLogged)
+                 {
+                     _fileLimitLogged = true;
+@@ -299,6 +362,91 @@ internal sealed class PipelineRecipeStore : IDisposable
+         }
+     }
+
++    /// <summary>
++    /// Call before restoring recorded pipelines; when it returns true, call <see cref="EndRestore"/> after. False:
++    /// do not restore (the store is off or closing, or the warm-up marker could not be written, so a crash during
++    /// the restore would go uncounted).
++    /// </summary>
++    public bool BeginRestore()
++    {
++        if (!Enabled)
++        {
++            return false;
++        }
++
++        lock (_warmupGate)
++        {
++            if (_warmupClosed)
++            {
++                return false;
++            }
++
++            if (!_warmupMarkerWritten)
++            {
++                try
++                {
++                    WriteWarmupMarker(_priorInterruptedWarmups + 1);
++                    _warmupMarkerWritten = true;
++                }
++                catch (Exception exception)
++                {
++                    if (!_warmupMarkerFailureLogged)
++                    {
++                        _warmupMarkerFailureLogged = true;
++                        SafeLog($"Could not write the recipe warm-up marker, so recorded pipelines are not rebuilt in this session: {exception.GetType().Name}: {exception.Message}");
++                    }
++                    return false;
++                }
++            }
++
++            _restoresInFlight++;
++            return true;
++        }
++    }
++
++    public void EndRestore()
++    {
++        lock (_warmupGate)
++        {
++            if (_restoresInFlight > 0)
++            {
++                _restoresInFlight--;
++            }
++            _lastRestoreEndTicks = Environment.TickCount64;
++        }
++    }
++
++    /// <summary>
++    /// Periodic: removes the warm-up marker once no restore is running and none has ended for
++    /// <paramref name="quiet"/>. A later restore writes it again, with the same count (the inherited one plus
++    /// this run). True when this call removed it.
++    /// </summary>
++    public bool TryFinishWarmup(TimeSpan quiet)
++    {
++        lock (_warmupGate)
++        {
++            if (_warmupClosed || !_warmupMarkerWritten || _restoresInFlight != 0 ||
++                Environment.TickCount64 - _lastRestoreEndTicks < (long)quiet.TotalMilliseconds)
++            {
++                return false;
++            }
++
++            try
++            {
++                DeleteWarmupMarker();
++            }
++            catch (Exception exception)
++            {
++                // Still written: the next call tries again.
++                SafeLog($"Could not remove the recipe warm-up marker: {exception.GetType().Name}: {exception.Message}");
++                return false;
++            }
++
++            _warmupMarkerWritten = false;
++            return true;
++        }
++    }
++
+     public void Dispose()
+     {
+         lock (_saveGate)
+@@ -311,6 +459,24 @@ internal sealed class PipelineRecipeStore : IDisposable
+
+             _disposed = true;
+
++            lock (_warmupGate)
++            {
++                _warmupClosed = true;
++                // A normal exit is not an interrupted warm-up, even with a restore still running.
++                if (_warmupMarkerWritten)
++                {
++                    try
++                    {
++                        DeleteWarmupMarker();
++                        _warmupMarkerWritten = false;
++                    }
++                    catch (Exception exception)
++                    {
++                        SafeLog($"Could not remove the recipe warm-up marker: {exception.GetType().Name}: {exception.Message}");
++                    }
++                }
++            }
++
+             try
+             {
+                 if (_enabled && _dirty)
+@@ -353,6 +519,18 @@ internal sealed class PipelineRecipeStore : IDisposable
+         _lockStream = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.None);
+         EnsureNoReparsePointInPath(lockPath);
+
++        // Holding the lock, no other run uses this folder: a marker left here belongs to a run that has ended.
++        int interrupted = ReadInterruptedWarmups(_warmupMarkerPath!);
++        if (interrupted >= InterruptedWarmupsBeforeQuarantine)
++        {
++            QuarantineRecipeFile(interrupted);
++            interrupted = 0;
++        }
++        lock (_warmupGate)
++        {
++            _priorInterruptedWarmups = interrupted;
++        }
++
+         CacheSnapshot? snapshot = ReadSnapshotIfPresent(recipesPath);
+         if (snapshot is null)
+         {
+@@ -726,6 +904,138 @@ internal sealed class PipelineRecipeStore : IDisposable
+         throw new IOException("Could not reserve a unique recipe backup path.");
+     }
+
++    private static string CreateUniqueQuarantinePath(string directory)
++    {
++        for (int attempt = 0; attempt < 16; attempt++)
++        {
++            string path = Path.Combine(directory, $"pipeline-recipes.bin.quarantined-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}");
++            if (!PathEntryExists(path)) return path;
++        }
++
++        throw new IOException("Could not reserve a unique recipe quarantine path.");
++    }
++
++    // The number of interrupted warm-ups in a row that a marker records; 0 without a marker. A marker this code
++    // did not write (unreadable, too large, no count) counts as one.
++    private static int ReadInterruptedWarmups(string path)
++    {
++        EnsureNoReparsePointInPath(path);
++        if (!TryGetAttributes(path, out FileAttributes attributes))
++        {
++            return 0;
++        }
++
++        if ((attributes & FileAttributes.Directory) != 0)
++        {
++            throw new InvalidDataException("Recipe warm-up marker path names a directory.");
++        }
++
++        string text;
++        using (FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.None))
++        {
++            if (stream.Length > 4096)
++            {
++                return 1;
++            }
++
++            byte[] bytes = new byte[stream.Length];
++            stream.ReadExactly(bytes);
++            text = Encoding.UTF8.GetString(bytes);
++        }
++
++        const string Prefix = "interrupted-warmups=";
++        foreach (string line in text.Split('\n'))
++        {
++            if (line.StartsWith(Prefix, StringComparison.Ordinal) &&
++                int.TryParse(line.AsSpan(Prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int count) &&
++                count >= 1)
++            {
++                return Math.Min(count, 1000);
++            }
++        }
++
++        return 1;
++    }
++
++    // Holding the folder lock, before the recipe file is read.
++    private void QuarantineRecipeFile(int interrupted)
++    {
++        string recipesPath = _recipesPath!;
++        EnsureNoReparsePointInPath(recipesPath);
++        if (PathEntryExists(recipesPath))
++        {
++            string target = CreateUniqueQuarantinePath(_directory!);
++            File.Move(recipesPath, target);
++            lock (_warmupGate)
++            {
++                _quarantinedPath = target;
++            }
++            SafeLog($"The pipeline recipe warm-up was interrupted {interrupted} times in a row (a crash or a forced quit while recorded pipelines were rebuilt); the recipe file is set aside as {Path.GetFileName(target)} and this session starts with no recipes.");
++        }
++        else
++        {
++            SafeLog($"The pipeline recipe warm-up was interrupted {interrupted} times in a row; there is no recipe file to set aside.");
++        }
++
++        DeleteWarmupMarker();
++    }
++
++    private void WriteWarmupMarker(int interrupted)
++    {
++        string path = _warmupMarkerPath!;
++        string directory = _directory!;
++        string temporaryPath = Path.Combine(directory, $".pipeline-recipes.warmup.tmp-{Guid.NewGuid():N}");
++        string text = $"interrupted-warmups={interrupted.ToString(CultureInfo.InvariantCulture)}\n" +
++            $"pid={Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}\n" +
++            $"utc={DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)}\n";
++        bool tempCreated = false;
++        try
++        {
++            using (FileStream stream = new(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
++            {
++                tempCreated = true;
++                stream.Write(Encoding.UTF8.GetBytes(text));
++                stream.Flush(flushToDisk: true);
++            }
++
++            EnsureNoReparsePointInPath(path);
++            if (TryGetAttributes(path, out FileAttributes attributes) && (attributes & FileAttributes.Directory) != 0)
++            {
++                throw new InvalidDataException("Recipe warm-up marker path names a directory.");
++            }
++            File.Move(temporaryPath, path, overwrite: true);
++            tempCreated = false;
++        }
++        finally
++        {
++            if (tempCreated)
++            {
++                try
++                {
++                    File.Delete(temporaryPath);
++                }
++                catch (Exception exception)
++                {
++                    SafeLog($"Could not remove a temporary warm-up marker: {exception.GetType().Name}: {exception.Message}");
++                }
++            }
++        }
++    }
++
++    private void DeleteWarmupMarker()
++    {
++        string path = _warmupMarkerPath!;
++        EnsureNoReparsePointInPath(path);
++        if (TryGetAttributes(path, out FileAttributes attributes))
++        {
++            if ((attributes & FileAttributes.Directory) != 0)
++            {
++                throw new InvalidDataException("Recipe warm-up marker path names a directory.");
++            }
++            File.Delete(path);
++        }
++    }
++
+     private static void EnsureDirectory(string directory)
+     {
+         EnsureNoReparsePointInPath(directory);
+diff --git a/src/Ryujinx.Graphics.Metal/Program.cs b/src/Ryujinx.Graphics.Metal/Program.cs
+index 5231af2..f3254c1 100644
+--- a/src/Ryujinx.Graphics.Metal/Program.cs
++++ b/src/Ryujinx.Graphics.Metal/Program.cs
+@@ -599,6 +599,14 @@ namespace Ryujinx.Graphics.Metal
+
+         private void RestoreRecipes(MTLDevice device)
+         {
++            // The store's warm-up marker covers every restore, so a restore that ends the process is counted
++            // (PipelineRecipeStore, crash-loop breaker). Without the marker nothing is restored; draws then
++            // create their pipelines as they would for a program with no recipes.
++            if (!_renderer.Recipes.BeginRestore())
++            {
++                return;
++            }
++
+             _restoringRecipes = true;
+             try
+             {
+@@ -607,6 +615,7 @@ namespace Ryujinx.Graphics.Metal
+             finally
+             {
+                 _restoringRecipes = false;
++                _renderer.Recipes.EndRestore();
+             }
+         }
+
+diff --git a/src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/BufferQueueCore.cs b/src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/BufferQueueCore.cs
+index 4aa52d7..7b681d7 100644
+--- a/src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/BufferQueueCore.cs
++++ b/src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/BufferQueueCore.cs
+@@ -36,6 +36,9 @@ namespace Ryujinx.HLE.HOS.Services.SurfaceFlinger
+
+         public readonly object Lock = new();
+
++        // Guest queue limit counters for this queue (GuestQueueLimit), only touched under Lock.
++        internal readonly GuestQueueLimit.Stats QueueLimitStats = new();
++
+         private readonly KEvent _waitBufferFreeEvent;
+         private readonly KEvent _frameAvailableEvent;
+
+@@ -281,7 +284,8 @@ namespace Ryujinx.HLE.HOS.Services.SurfaceFlinger
+                 }
+             }
+
+-            if (needBufferReleaseSignal)
++            // While the guest queue limit holds (GuestQueueLimit, on by default since r23), a free slot does not signal the guest.
++            if (needBufferReleaseSignal && !GuestQueueLimit.Holds(this))
+             {
+                 SignalWaitBufferFreeEvent();
+             }
+diff --git a/src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/BufferQueueProducer.cs b/src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/BufferQueueProducer.cs
+index 3eed34a..7afc5da 100644
+--- a/src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/BufferQueueProducer.cs
++++ b/src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/BufferQueueProducer.cs
+@@ -837,12 +837,21 @@ namespace Ryujinx.HLE.HOS.Services.SurfaceFlinger
+                 }
+
+                 bool tooManyBuffers = Core.Queue.Count > maxBufferCount;
++                // Guest queue limit (on by default since r23): see GuestQueueLimit.
++                bool queueLimited = GuestQueueLimit.Holds(Core);
+
+-                tryAgain = freeSlot == BufferSlotArray.InvalidBufferSlot || tooManyBuffers;
++                tryAgain = freeSlot == BufferSlotArray.InvalidBufferSlot || tooManyBuffers || queueLimited;
+
+                 if (tryAgain)
+                 {
+-                    if (async || (Core.DequeueBufferCannotBlock && acquiredCount < Core.MaxAcquiredBufferCount))
++                    bool wouldBlock = async || (Core.DequeueBufferCannotBlock && acquiredCount < Core.MaxAcquiredBufferCount);
++
++                    if (queueLimited && freeSlot != BufferSlotArray.InvalidBufferSlot && !tooManyBuffers)
++                    {
++                        GuestQueueLimit.OnHeld(Core, wouldBlock);
++                    }
++
++                    if (wouldBlock)
+                     {
+                         Core.CheckSystemEventsLocked(maxBufferCount);
+
+@@ -854,6 +863,11 @@ namespace Ryujinx.HLE.HOS.Services.SurfaceFlinger
+                 }
+             }
+
++            if (GuestQueueLimit.Value > 0)
++            {
++                GuestQueueLimit.OnDequeued(Core, async);
++            }
++
+             return Status.Success;
+         }
+
+diff --git a/src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/GuestQueueLimit.cs b/src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/GuestQueueLimit.cs
+new file mode 100644
+index 0000000..f298586
+--- /dev/null
++++ b/src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/GuestQueueLimit.cs
+@@ -0,0 +1,126 @@
++using Ryujinx.Common.Logging;
++using System;
++using System.Diagnostics;
++using System.Globalization;
++using System.IO;
++using System.Threading;
++
++namespace Ryujinx.HLE.HOS.Services.SurfaceFlinger
++{
++    // On by default since r23 (N = 2). While N frames are already queued, the producer may not dequeue another buffer,
++    // so the guest runs at most about N frames ahead of the composer instead of filling every buffer (depth 3, about
++    // 48 ms from QueueBuffer to acquire at 60 fps, with the frame's GPU work already done at QueueBuffer). N = 2 takes
++    // about 16.7 ms off that wait (rig A/B pace7, 2026-10-13: queue residence p50 47.9 -> 31.2 ms). A blocking dequeue
++    // waits; an async one (libnx-style: wait on the buffer-free event, then dequeue) gets WouldBlock and the buffer-free
++    // event stays clear while the limit holds. The composer's acquire wakes both as it does for a free slot, so the guest
++    // stays paced by the composer (unlike dropping stale frames, which would let it run faster).
++    // N comes from SMASH_COUCH_GUEST_QUEUE_LIMIT (rig A/B; when set and not empty it wins: 1 or 2, anything else is off;
++    // an empty value counts as not set) or else from a file named guest-queue-limit in the private data directory the
++    // launcher passes (SMASH_COUCH_PRIVATE_DATA): 1 or 2, anything else (for example 0 or "off") turns the limit off at
++    // the next game launch without reinstalling. With neither, N = 2. Counters are kept per queue (one line every 10 s
++    // per queue that dequeued, with the queue's number); a single wait of 100 ms or more is also reported at once
++    // ([GuestQueueLimitWait], at most once a second per queue). A wait still open is counted when it ends.
++    static class GuestQueueLimit
++    {
++        public const string FlagFileName = "guest-queue-limit";
++        public const int DefaultLimit = 2;
++
++        public static readonly int Value;
++        public static readonly string Source;
++
++        private static int _nextQueueId;
++
++        static GuestQueueLimit()
++        {
++            (Value, Source) = Read(
++                Environment.GetEnvironmentVariable("SMASH_COUCH_GUEST_QUEUE_LIMIT"),
++                Environment.GetEnvironmentVariable("SMASH_COUCH_PRIVATE_DATA"));
++            Logger.Info?.PrintMsg(LogClass.SurfaceFlinger, string.Create(CultureInfo.InvariantCulture,
++                $"[GuestQueueLimit] limit={Value};source={Source}"));
++        }
++
++        internal static (int Value, string Source) Read(string variable, string privateData)
++        {
++            if (!string.IsNullOrEmpty(variable))
++            {
++                return (Parse(variable), "environment");
++            }
++            try
++            {
++                if (!string.IsNullOrEmpty(privateData) && Path.IsPathFullyQualified(privateData))
++                {
++                    string flag = Path.Combine(privateData, FlagFileName);
++                    if (File.Exists(flag))
++                    {
++                        return (Parse(File.ReadAllText(flag).Trim()), "file");
++                    }
++                }
++            }
++            catch (Exception)
++            {
++                // An unreadable private data path or flag file keeps the default.
++            }
++            return (DefaultLimit, "default");
++        }
++
++        internal static int Parse(string value) =>
++            int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int limit) && limit >= 1 && limit <= 2 ? limit : 0;
++
++        // Per-queue counters (one BufferQueueCore each). Only touched under that queue's Core.Lock.
++        internal sealed class Stats
++        {
++            public readonly int Id = Interlocked.Increment(ref _nextQueueId);
++            public long Dequeues, Async, Limited, WouldBlock, WaitTicks, MaxWaitTicks, WindowStart, HeldSince, LongWaitLogged;
++        }
++
++        // Under Core.Lock: whether the limit holds the producer back now.
++        public static bool Holds(BufferQueueCore core) => Value > 0 && core.BufferHasBeenQueued && core.Queue.Count >= Value;
++
++        // Under Core.Lock: a dequeue found a free slot but waits (blocking) or returns WouldBlock (async) only because of
++        // the limit.
++        public static void OnHeld(BufferQueueCore core, bool wouldBlock)
++        {
++            Stats stats = core.QueueLimitStats;
++            if (stats.HeldSince == 0) stats.HeldSince = Stopwatch.GetTimestamp();
++            if (wouldBlock) stats.WouldBlock++;
++        }
++
++        // Under Core.Lock, after a successful dequeue.
++        public static void OnDequeued(BufferQueueCore core, bool async)
++        {
++            Stats stats = core.QueueLimitStats;
++            long now = Stopwatch.GetTimestamp();
++            if (stats.WindowStart == 0) stats.WindowStart = now;
++            stats.Dequeues++;
++            if (async) stats.Async++;
++            if (stats.HeldSince != 0)
++            {
++                long waited = now - stats.HeldSince;
++                stats.Limited++;
++                stats.WaitTicks += waited;
++                stats.MaxWaitTicks = Math.Max(stats.MaxWaitTicks, waited);
++                stats.HeldSince = 0;
++                // Six frames at 60 fps or more: report it now, so a hitch can be matched to the queue that held the
++                // guest (the summary below comes only with a later dequeue, up to 10 s on).
++                if (waited >= Stopwatch.Frequency / 10 &&
++                    (stats.LongWaitLogged == 0 || now - stats.LongWaitLogged >= Stopwatch.Frequency))
++                {
++                    stats.LongWaitLogged = now;
++                    Logger.Info?.PrintMsg(LogClass.SurfaceFlinger, string.Create(CultureInfo.InvariantCulture,
++                        $"[GuestQueueLimitWait] limit={Value};queue={stats.Id};owner={core.Owner};async={async};" +
++                        $"waitMs={waited * 1000.0 / Stopwatch.Frequency:F1};queued={core.Queue.Count}"));
++                }
++            }
++            if (now - stats.WindowStart >= Stopwatch.Frequency * 10)
++            {
++                double ms = 1000.0 / Stopwatch.Frequency;
++                Logger.Info?.PrintMsg(LogClass.SurfaceFlinger, string.Create(CultureInfo.InvariantCulture,
++                    $"[GuestQueueLimit] limit={Value};queue={stats.Id};owner={core.Owner};dequeues={stats.Dequeues};" +
++                    $"async={stats.Async};limited={stats.Limited};wouldBlock={stats.WouldBlock};" +
++                    $"waitMs={stats.WaitTicks * ms:F1};maxWaitMs={stats.MaxWaitTicks * ms:F2}"));
++                stats.WindowStart = now;
++                stats.Dequeues = stats.Async = stats.Limited = stats.WouldBlock = stats.WaitTicks = stats.MaxWaitTicks = 0;
++            }
++        }
++    }
++}

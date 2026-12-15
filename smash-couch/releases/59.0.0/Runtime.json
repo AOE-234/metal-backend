@@ -1,0 +1,18 @@
+{
+  "Contents/Frameworks/libAvaloniaNative.dylib": "74f64ee544dea65a5ed87c2b6907c105eea366e1d2708cdd0bc958b315a57899",
+  "Contents/Frameworks/libHarfBuzzSharp.dylib": "52850b606065a909584f5872a7cd6e6f53fbebc732967ce3983d81d798888a34",
+  "Contents/Frameworks/libMoltenVK.dylib": "e5ddd79ec1e7527dc29af3f39374527e6e61dfbd3899103f36272669bb485034",
+  "Contents/Frameworks/libSDL2.dylib": "a38a6f0910b7aca5a92b8e944fcbb86027d99a2e3f0316bceaa1ef4e2364b06c",
+  "Contents/Frameworks/libSkiaSharp.dylib": "e34dad35883ef724cd4911f76e77537a51ae59548d19bf31f02b56f3fd99b0b9",
+  "Contents/Frameworks/libarmeilleure-jitsupport.dylib": "a4ced3bb3c54ebae18faa1b4c493414a9e853691a0d99fe97f5c28c536fa2361",
+  "Contents/Frameworks/libavcodec.59.dylib": "7b846b9773a849595fe3e0dcce694e504a6f520f51888f436cdedf1c2ca8518b",
+  "Contents/Frameworks/libavutil.57.dylib": "d3f2cd3813cc11ae27ff0156c53e7517a87bc95b249cf32d99e744b76ae7406e",
+  "Contents/Frameworks/libglfw.3.dylib": "8bde25220a0508c99760ba344969303a841b4dfd9879bc0f90481b344d878313",
+  "Contents/Info.plist": "6e0386832fa75d1f8650696780dc97de111c4c0c36ff68b7249b9352972496c7",
+  "Contents/MacOS/Ryujinx": "e088d53fe6e00ecbce02737898772ed86c48060ff0bacfc98909a200cdd1d308",
+  "Contents/MacOS/libSmashFramePhase.dylib": "3c638f6d1e53506d839d87a68065b7805580db47931844e8dc72508b72fbf5d8",
+  "Contents/Resources/LICENSE.txt": "781bbdf040b7d0286c47cca6bffdb9148dfe751c0c9cabdf1a1752412a2e56b4",
+  "Contents/Resources/Ryujinx.icns": "32fdc8564736b34fb24e01c84aaafe794fc07d553ea7a9857046e4b49c0e7b1c",
+  "Contents/Resources/THIRDPARTY.md": "3d25343318ac33de9d0fb43cccadd610a228e167017a93a905632e0002fd1a99",
+  "Contents/_CodeSignature/CodeResources": "8371b509b01a4d7c81a5bc6af373464b6a8e544c985a801ca15f96afe1046def"
+}

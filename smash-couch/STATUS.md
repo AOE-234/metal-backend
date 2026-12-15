@@ -1,16 +1,18 @@
-# What's new in 58.9.2
+# What’s been tested
 
-[Before you download](HOW-TO-USE.md) · [Controller guide](CONTROLLERS.md)
+[Get started](HOW-TO-USE.md) · [Controller details by model](CONTROLLERS.md)
 
-Since the previous public download, 58.4.0, the lobby has gained the following features.
+## 59.0.0 preview
 
-- **58.8.0** added direct Bluetooth connections for Switch 2 controllers. Two Joy-Con 2 can play as a pair or separately.
-- **58.9.0** added sideways controls for the original right Joy-Con and separate Start and Leave hints on each player's card.
-- **58.9.1** switched to a matching game app named Super Smash Bros. Ultimate. The older r21 setup cannot run this version.
-- **58.9.2** improved pairing instructions and error messages, added Home as Leave for the Switch 2 GameCube controller, and keeps up to ten automatic save backups after normal exits.
+The Mac app now includes a separate copy of the player software. A new setup screen remembers your game and imports your keys and firmware. It starts with its own settings, controller preferences and saves. Older profiles stay separate.
 
-## What has been checked
+- The setup window opened under a clean home folder on an Apple Silicon Mac running macOS 27.2.1.
+- Sixteen offline checks with synthetic files covered imports, bad files, a moved game, reopening the profile, settings checks, backup exclusions and preparing one, four and eight player slots.
+- The app and its bundled player passed their local signature checks. The player rejected a direct start without the required launch settings.
+- **Still unverified** — Starting a real game, physical controllers in this build, play on a second Mac and opening through macOS download security on a new machine. The app has no Apple notarization.
 
-Xbox, PS4, Joy-Con 2 and an original right Joy-Con have been used in play on the development Mac. [Check your model](CONTROLLERS.md) for exceptions. The original left Joy-Con by itself still lacks a complete sideways layout.
+## Earlier controller work
 
-The offline checks covered lobby behavior and controller input. They cannot tell you how quickly a particular TV or controller responds. No new gameplay or graphics tests were run for this publication.
+Version 58.8.0 added Switch 2 Bluetooth support. Version 58.9.0 added sideways controls for the original right Joy-Con and per-player button hints. Version 58.9.2 improved pairing help, added GameCube Home as Leave and kept ten automatic save backups.
+
+The hands-on reports in the [controller guide](CONTROLLERS.md) come from earlier builds. A single original left Joy-Con still lacks a complete sideways layout.
