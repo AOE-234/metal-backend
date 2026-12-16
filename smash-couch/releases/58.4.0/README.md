@@ -1,6 +1,6 @@
 # Smash Couch 58.4.0 with r21
 
-Historical release. This version enabled revised frame timing. The shorter queue and memory experiments were kept separate. The original launcher ZIP is still available in [downloads](../../downloads/).
+Historical release. This version enabled revised frame timing. The shorter queue and memory experiments were kept separate. The [original launcher](../../downloads/#only-for-older-installations) only works with an existing r21 installation. The [archive record](archive/Smash-Couch-58.4.0-ARCHIVE.json) lists the exact contents and checksums.
 
 ## Recreate the source
 
