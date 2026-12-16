@@ -7,13 +7,13 @@ DEMOS = d1 d2 d3 d4 d5 d6 d7 d8 preview
 all: build-demos
 
 help:
-	@echo "Demo 入口:"
+	@echo "Demo entry point:"
 	@echo "  make -C src/demos build-demos"
 	@echo "  make -C src/demos d1"
 	@echo "  make -C src/demos run-d1"
 
 build-demos:
-	@echo "Phase 2 Demo 统一入口"
+	@echo "Unified Phase 2 Demo entry point"
 	@$(MAKE) -C d1 build
 	@$(MAKE) -C d2 build
 	@$(MAKE) -C d3 build
@@ -24,8 +24,8 @@ build-demos:
 	@$(MAKE) -C d7 build
 	@$(MAKE) -C d8 build
 	@$(MAKE) -C preview build
-	@echo "D1–D8（含实时窗口版）与预览窗口已全部构建完成。"
-	@echo "可用下一步: make -C src/demos run-d8"
+	@echo "D1–D8 (including real-time windowed versions) and the preview window built successfully."
+	@echo "Next step: make -C src/demos run-d8"
 
 d1:
 	@$(MAKE) -C d1 build
@@ -88,9 +88,9 @@ run-d8:
 	@$(MAKE) -C d8 run
 
 evidence:
-	@echo "===== Demo 证据收集 ====="
+	@echo "===== Demo evidence collection ====="
 	@$(MAKE) -C d8 evidence
-	@echo "D8 证据已生成；D1–D7 历史证据见 docs/evidence/"
+	@echo "D8 evidence generated. For earlier D1–D7 evidence, see docs/evidence/"
 
 evidence-d8:
 	@$(MAKE) -C d8 evidence
@@ -99,4 +99,4 @@ clean:
 	@for demo in $(DEMOS); do \
 		rm -rf "$$demo/build" "$$demo/out"; \
 	done
-	@echo "已清理 src/demos 下的构建目录占位。"
+	@echo "Cleared build directory placeholders under src/demos."

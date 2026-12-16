@@ -45,8 +45,8 @@ evidence: build $(D1_PPM) $(D2_PPM) $(D3_PPM) $(D4_PPM)
 	./$(TARGET) --auto-close-seconds 2 --export-ppm $(OUTPUT_PPM) $(D1_PPM) $(D2_PPM) $(D3_PPM) $(D4_PPM) > $(EVIDENCE_RUN)
 	cp $(OUTPUT_PPM) $(EVIDENCE_PPM)
 	sips -s format png $(EVIDENCE_PPM) --out $(EVIDENCE_PNG) >/dev/null
-	@printf '{\n  "task": "P2.6a",\n  "demo": "PreviewWindow",\n  "scene": "NSWindow + CAMetalLayer local preview for D1-D4",\n  "shader_path": "handwritten-msl-preview",\n  "artifacts": ["docs/evidence/P2.6a-window.txt", "docs/evidence/P2.6a-preview-grid.ppm", "docs/evidence/P2.6a-preview-grid.png"],\n  "notes": "窗口预览用于本地体验与调试，离屏证据链仍由各 Demo 自身维护。"\n}\n' > $(EVIDENCE_META)
-	@echo "已生成窗口预览证据:"
+	@printf '{\n  "task": "P2.6a",\n  "demo": "PreviewWindow",\n  "scene": "NSWindow + CAMetalLayer local preview for D1-D4",\n  "shader_path": "handwritten-msl-preview",\n  "artifacts": ["docs/evidence/P2.6a-window.txt", "docs/evidence/P2.6a-preview-grid.ppm", "docs/evidence/P2.6a-preview-grid.png"],\n  "notes": "The windowed preview supports local viewing and debugging. Each Demo still maintains its own offscreen evidence workflow."\n}\n' > $(EVIDENCE_META)
+	@echo "Windowed preview evidence generated:"
 	@echo "  $(EVIDENCE_RUN)"
 	@echo "  $(EVIDENCE_PPM)"
 	@echo "  $(EVIDENCE_PNG)"

@@ -74,8 +74,8 @@ struct alignas(16) ObjectUniforms
     float emissiveColor[4];
 };
 
-static_assert(sizeof(SceneUniforms) == 160, "SceneUniforms 大小必须为 160 字节");
-static_assert(sizeof(ObjectUniforms) == 224, "ObjectUniforms 大小必须为 224 字节");
+static_assert(sizeof(SceneUniforms) == 160, "SceneUniforms must be 160 bytes");
+static_assert(sizeof(ObjectUniforms) == 224, "ObjectUniforms must be 224 bytes");
 
 enum class GeometryType
 {
@@ -364,11 +364,11 @@ std::string ErrorToString(NS::Error* error)
 {
     if (error == nullptr)
     {
-        return "未知错误";
+        return "Unknown error";
     }
 
     NS::String* description = error->localizedDescription();
-    return description != nullptr ? description->utf8String() : "未知错误";
+    return description != nullptr ? description->utf8String() : "Unknown error";
 }
 
 bool WritePpm(const std::filesystem::path& output_path, const std::vector<Pixel>& pixels)
@@ -633,7 +633,7 @@ MTL::Library* LoadMetallib(MTL::Device* device, const char* path)
     MTL::Library* library = device->newLibrary(library_path, &error);
     if (library == nullptr)
     {
-        std::cerr << "无法加载 metallib " << path << ": " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to load metallib " << path << ": " << ErrorToString(error) << "\n";
     }
     return library;
 }
@@ -697,7 +697,7 @@ MTL::RenderPipelineState* BuildLegacyShadowPipeline(MTL::Device* device, MTL::Li
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(descriptor, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建 Shadow 管线: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create Shadow pipeline: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -719,7 +719,7 @@ MTL::RenderPipelineState* BuildLegacyScenePipeline(MTL::Device* device, MTL::Lib
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(descriptor, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建 HDR 场景管线: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create HDR scene pipeline: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -730,7 +730,7 @@ MTL::RenderPipelineState* BuildPathAShadowPipeline(MTL::Device* device, MTL::Lib
     MTL::Function* vertex_fn = vertex_library->newFunction(MTLSTR("shadowVertex"));
     if (vertex_fn == nullptr)
     {
-        std::cerr << "无法从 Path A shadow metallib 中取出 shadowVertex。\n";
+        std::cerr << "Failed to retrieve shadowVertex from the Path A shadow metallib.\n";
         return nullptr;
     }
 
@@ -742,7 +742,7 @@ MTL::RenderPipelineState* BuildPathAShadowPipeline(MTL::Device* device, MTL::Lib
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(descriptor, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建 Path A Shadow 管线: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create Path A Shadow pipeline: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -756,7 +756,7 @@ MTL::RenderPipelineState* BuildPathAScenePipeline(MTL::Device* device,
     MTL::Function* fragment_fn = fragment_library->newFunction(MTLSTR("sceneFragment"));
     if (vertex_fn == nullptr || fragment_fn == nullptr)
     {
-        std::cerr << "无法从 Path A scene metallib 中取出入口函数。\n";
+        std::cerr << "Failed to retrieve entry point functions from the Path A scene metallib.\n";
         return nullptr;
     }
 
@@ -775,7 +775,7 @@ MTL::RenderPipelineState* BuildPathAScenePipeline(MTL::Device* device,
         &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建 Path A HDR 场景管线: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create Path A HDR scene pipeline: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -798,7 +798,7 @@ MTL::RenderPipelineState* BuildFullscreenPipeline(MTL::Device* device,
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(descriptor, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建后处理管线 " << fragment_name << ": " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create post-processing pipeline " << fragment_name << ": " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -893,16 +893,16 @@ int main(int argc, char** argv)
     MTL::Device* device = MTL::CreateSystemDefaultDevice();
     if (device == nullptr)
     {
-        std::cerr << "无法创建 MTLDevice。\n";
+        std::cerr << "Failed to create MTLDevice.\n";
         pool->drain();
         return 1;
     }
-    std::cout << "设备: " << device->name()->utf8String() << "\n";
+    std::cout << "Device: " << device->name()->utf8String() << "\n";
 
     MTL::CommandQueue* command_queue = device->newCommandQueue();
     if (command_queue == nullptr)
     {
-        std::cerr << "无法创建 MTLCommandQueue。\n";
+        std::cerr << "Failed to create MTLCommandQueue.\n";
         pool->drain();
         return 1;
     }
@@ -912,11 +912,11 @@ int main(int argc, char** argv)
     MTL::Library* msl_library = device->newLibrary(source, nullptr, &error);
     if (msl_library == nullptr)
     {
-        std::cerr << "MSL 编译失败: " << ErrorToString(error) << "\n";
+        std::cerr << "MSL compilation failed: " << ErrorToString(error) << "\n";
         pool->drain();
         return 1;
     }
-    std::cout << "MSL 后处理着色器编译通过\n";
+    std::cout << "MSL post-processing shaders compiled successfully\n";
 
     MTL::Library* patha_shadow_vertex_library = nullptr;
     MTL::Library* patha_scene_vertex_library = nullptr;
@@ -931,7 +931,7 @@ int main(int argc, char** argv)
             pool->drain();
             return 1;
         }
-        std::cout << "已加载 Path A metallib: shadow/scene pass\n";
+        std::cout << "Loaded Path A metallib: shadow/scene pass\n";
     }
 
     const SceneUniforms scene_uniforms = BuildSceneUniforms();
@@ -948,7 +948,7 @@ int main(int argc, char** argv)
 
     if (scene_buffer == nullptr || cube_buffer == nullptr || plane_buffer == nullptr)
     {
-        std::cerr << "无法创建 D6 基础缓冲。\n";
+        std::cerr << "Failed to create D6 base buffers.\n";
         pool->drain();
         return 1;
     }
@@ -993,7 +993,7 @@ int main(int argc, char** argv)
 
     if (linear_sampler == nullptr || shadow_sampler == nullptr)
     {
-        std::cerr << "无法创建 D6 采样器。\n";
+        std::cerr << "Failed to create D6 samplers.\n";
         pool->drain();
         return 1;
     }
@@ -1008,13 +1008,13 @@ int main(int argc, char** argv)
     if (shadow_texture == nullptr || hdr_texture == nullptr || hdr_depth == nullptr || bright_texture == nullptr ||
         blur_ping_texture == nullptr || blur_pong_texture == nullptr || final_texture == nullptr)
     {
-        std::cerr << "无法创建 D6 渲染目标纹理。\n";
+        std::cerr << "Failed to create D6 render target textures.\n";
         pool->drain();
         return 1;
     }
 
-    std::cout << "D6 场景路径: " << (scene_shader_path == SceneShaderPath::PathA ? "Path A" : "legacy MSL") << "\n";
-    std::cout << "D6 关键配置: shadow_depth=Depth32Float hdr_color=RGBA16Float final_color=BGRA8Unorm shadow_compare=LessEqual bloom_intermediate=RGBA16Float\n";
+    std::cout << "D6 scene path: " << (scene_shader_path == SceneShaderPath::PathA ? "Path A" : "legacy MSL") << "\n";
+    std::cout << "D6 key settings: shadow_depth=Depth32Float hdr_color=RGBA16Float final_color=BGRA8Unorm shadow_compare=LessEqual bloom_intermediate=RGBA16Float\n";
 
     std::array<MTL::Buffer*, kSceneItems.size()> patha_vertex_argument_buffers = {};
     std::array<MTL::Buffer*, kSceneItems.size()> patha_fragment_argument_buffers = {};
@@ -1059,7 +1059,7 @@ int main(int argc, char** argv)
         EncodeDrawItems(shadow_encoder, cube_buffer, plane_buffer, object_buffers, false, nullptr);
     }
     shadow_encoder->endEncoding();
-    std::cout << "Pass 1/4 完成: Shadow Map 1024x1024 depth"
+    std::cout << "Pass 1/4 complete: Shadow Map 1024x1024 depth"
               << (scene_shader_path == SceneShaderPath::PathA ? " (Path A)" : " (legacy MSL)")
               << "\n";
 
@@ -1088,7 +1088,7 @@ int main(int argc, char** argv)
         EncodeDrawItems(hdr_encoder, cube_buffer, plane_buffer, object_buffers, true, scene_buffer);
     }
     hdr_encoder->endEncoding();
-    std::cout << "Pass 2/4 完成: HDR 场景 + 阴影采样"
+    std::cout << "Pass 2/4 complete: HDR scene + shadow sampling"
               << (scene_shader_path == SceneShaderPath::PathA ? " (Path A)" : " (legacy MSL)")
               << "\n";
 
@@ -1126,10 +1126,10 @@ int main(int argc, char** argv)
     encode_fullscreen_pass(bright_texture, bright_pipeline, hdr_texture, nullptr, false);
     encode_fullscreen_pass(blur_ping_texture, blur_h_pipeline, bright_texture, nullptr, false);
     encode_fullscreen_pass(blur_pong_texture, blur_v_pipeline, blur_ping_texture, nullptr, false);
-    std::cout << "Pass 3/4 完成: 高亮提取 + Bloom 横纵向 blur\n";
+    std::cout << "Pass 3/4 complete: highlight extraction + horizontal and vertical Bloom blur\n";
 
     encode_fullscreen_pass(final_texture, composite_pipeline, hdr_texture, blur_pong_texture, true);
-    std::cout << "Pass 4/4 完成: Tone Mapping + Bloom 合成\n";
+    std::cout << "Pass 4/4 complete: Tone Mapping + Bloom compositing\n";
 
     command_buffer->commit();
     command_buffer->waitUntilCompleted();
@@ -1144,12 +1144,12 @@ int main(int argc, char** argv)
     const std::filesystem::path output_path = std::filesystem::path("out") / "advanced_lighting.ppm";
     if (!WritePpm(output_path, pixels))
     {
-        std::cerr << "无法写出 D6 渲染结果: " << output_path << "\n";
+        std::cerr << "Failed to write D6 rendering output: " << output_path << "\n";
         pool->drain();
         return 1;
     }
 
-    std::cout << "D6 离屏渲染完成: " << output_path << "\n";
+    std::cout << "D6 offscreen rendering complete: " << output_path << "\n";
     pool->drain();
     return 0;
 }

@@ -33,8 +33,8 @@ all: build
 build:
 	@mkdir -p build out
 	@if [ ! -f "$(METAL_CPP_DIR)/Metal/Metal.hpp" ]; then \
-		echo "未找到 metal-cpp: $(METAL_CPP_DIR)"; \
-		echo "请设置 METAL_CPP_DIR 指向 Metal.hpp 所在目录。"; \
+		echo "metal-cpp not found: $(METAL_CPP_DIR)"; \
+		echo "Set METAL_CPP_DIR to the directory containing Metal.hpp."; \
 		exit 1; \
 	fi
 	$(SLANGC) $(SHADER) -target dxil -entry vertexMain -stage vertex -profile sm_6_0 -o $(VERT_DXIL)
@@ -53,9 +53,9 @@ evidence: build
 	cp $(VERT_REFLECT) $(EVIDENCE_VERT_REFLECT)
 	cp $(FRAG_REFLECT) $(EVIDENCE_FRAG_REFLECT)
 	sips -s format png $(EVIDENCE_PPM) --out $(EVIDENCE_PNG) >/dev/null
-	@printf '{\n  "task": "P2.5",\n  "demo": "D3",\n  "scene": "Multi-texture mix with repeat/clamp samplers and mipmapped primary texture",\n  "shader_path": "path-a-metallib",\n  "artifacts": ["%s", "%s", "%s", "%s", "%s", "%s", "%s"],\n  "notes": "主纹理使用 repeat + linear + mipLinear，叠加纹理使用 clamp + nearest，多纹理混合通过 MSC 顶层参数缓冲绑定。"\n}\n' \
+	@printf '{\n  "task": "P2.5",\n  "demo": "D3",\n  "scene": "Multi-texture mix with repeat/clamp samplers and mipmapped primary texture",\n  "shader_path": "path-a-metallib",\n  "artifacts": ["%s", "%s", "%s", "%s", "%s", "%s", "%s"],\n  "notes": "The primary texture uses repeat + linear + mipLinear, the overlay texture uses clamp + nearest, and multi-texture blending uses the MSC top-level argument buffer for binding."\n}\n' \
 		"$(EVIDENCE_REPO_DIR)/P2.5-d3-multi-texture.ppm" "$(EVIDENCE_REPO_DIR)/P2.5-d3-multi-texture.png" "$(EVIDENCE_REPO_DIR)/P2.5-run.txt" "$(EVIDENCE_REPO_DIR)/P2.5-vertex-reflection.json" "$(EVIDENCE_REPO_DIR)/P2.5-fragment-reflection.json" "src/demos/d3/$(VERT_METALLIB)" "src/demos/d3/$(FRAG_METALLIB)" > $(EVIDENCE_META)
-	@echo "已生成验证证据:"
+	@echo "Validation evidence generated:"
 	@echo "  $(EVIDENCE_PPM)"
 	@echo "  $(EVIDENCE_PNG)"
 	@echo "  $(EVIDENCE_RUN)"

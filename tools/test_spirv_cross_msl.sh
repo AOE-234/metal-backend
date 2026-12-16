@@ -1,8 +1,8 @@
 #!/bin/bash
-# test_spirv_cross_msl.sh — Path C 端到端：GLSL → SPIR-V → MSL
-# 验证完整 Path C 管线直到 MSL 文本生成
-# 注意：MSL → metallib 需要 xcrun metal（仅完整 Xcode），此处仅验证到 MSL 文本
-# 用法: bash tools/test_spirv_cross_msl.sh
+# test_spirv_cross_msl.sh — Path C end-to-end: GLSL → SPIR-V → MSL
+# Verify the complete Path C pipeline through MSL text generation
+# Note: MSL → metallib requires xcrun metal (full Xcode only), so validation stops at MSL text here
+# Usage: bash tools/test_spirv_cross_msl.sh
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -13,7 +13,7 @@ NC='\033[0m'
 PASS=0
 FAIL=0
 
-# ── 临时目录 ──
+# ── Temporary directory ──
 TMPDIR=""
 cleanup() {
     if [ -n "$TMPDIR" ] && [ -d "$TMPDIR" ]; then
@@ -30,9 +30,9 @@ else
     mkdir -p "$TMPDIR"
 fi
 
-# ── 内嵌着色器源码 ──
+# ── Embedded shader source code ──
 
-# 顶点着色器
+# Vertex shader
 cat > "$TMPDIR/vertex.vert.glsl" << 'GLSL_VS'
 #version 460
 
@@ -47,7 +47,7 @@ void main() {
 }
 GLSL_VS
 
-# 片段着色器
+# Fragment shader
 cat > "$TMPDIR/fragment.frag.glsl" << 'GLSL_FS'
 #version 460
 
@@ -64,14 +64,14 @@ void main() {
 GLSL_FS
 
 echo "============================================"
-echo " Path C 端到端 — GLSL → SPIR-V → MSL"
-echo " 时间: $(date '+%Y-%m-%d %H:%M:%S')"
+echo " Path C end-to-end — GLSL → SPIR-V → MSL"
+echo " Time: $(date '+%Y-%m-%d %H:%M:%S')"
 echo "============================================"
 echo ""
 
-# ── 管线函数 ──
-# 完整 Path C 管线：GLSL → SPIR-V → val → opt → MSL
-# 参数: $1=名称 $2=源文件
+# ── Pipeline function ──
+# Complete Path C pipeline: GLSL → SPIR-V → val → opt → MSL
+# Arguments: $1=name $2=source file
 pipeline() {
     local name="$1"
     local src="$2"
@@ -81,7 +81,7 @@ pipeline() {
 
     echo "── ${name} ──"
 
-    # 步骤 1: GLSL → SPIR-V
+    # Step 1: GLSL → SPIR-V
     echo -n "  [glslang→SPIR-V]  ... "
     if glslangValidator -V "$src" -o "$spv" 2>"$TMPDIR/${name}_glslang.err"; then
         local spv_size
@@ -94,7 +94,7 @@ pipeline() {
         return 1
     fi
 
-    # 步骤 2: SPIR-V 验证
+    # Step 2: SPIR-V validation
     echo -n "  [spirv-val]        ... "
     if spirv-val "$spv" 2>/dev/null; then
         echo -e "${GREEN}OK${NC}"
@@ -105,7 +105,7 @@ pipeline() {
         return 1
     fi
 
-    # 步骤 3: SPIR-V 优化
+    # Step 3: SPIR-V optimization
     echo -n "  [spirv-opt -O]     ... "
     if spirv-opt -O "$spv" -o "$opt_spv" 2>/dev/null; then
         local opt_size
@@ -118,7 +118,7 @@ pipeline() {
         return 1
     fi
 
-    # 步骤 4: SPIR-V → MSL（spirv-cross）
+    # Step 4: SPIR-V → MSL (spirv-cross)
     echo -n "  [spirv-cross→MSL]  ... "
     if spirv-cross "$opt_spv" --msl --msl-version 30000 --output "$msl" 2>"$TMPDIR/${name}_cross.err"; then
         if [ -f "$msl" ]; then
@@ -127,35 +127,35 @@ pipeline() {
             local msl_lines
             msl_lines=$(wc -l < "$msl")
             if [ "$msl_size" -gt 0 ]; then
-                echo -e "${GREEN}OK${NC} ($msl_size bytes, $msl_lines 行)"
+                echo -e "${GREEN}OK${NC} ($msl_size bytes, $msl_lines lines)"
                 PASS=$((PASS + 1))
             else
-                echo -e "${RED}FAIL${NC} (MSL 文件为空)"
+                echo -e "${RED}FAIL${NC} (empty MSL file)"
                 FAIL=$((FAIL + 1))
                 return 1
             fi
         else
-            echo -e "${RED}FAIL${NC} (未生成 MSL 文件)"
+            echo -e "${RED}FAIL${NC} (no MSL file generated)"
             FAIL=$((FAIL + 1))
             return 1
         fi
     else
         local err_msg
-        err_msg=$(head -3 "$TMPDIR/${name}_cross.err" 2>/dev/null || echo "未知错误")
-        echo -e "${RED}FAIL${NC} (spirv-cross 失败)"
+        err_msg=$(head -3 "$TMPDIR/${name}_cross.err" 2>/dev/null || echo "Unknown error")
+        echo -e "${RED}FAIL${NC} (spirv-cross failed)"
         echo -e "    ${YELLOW}${err_msg}${NC}"
         FAIL=$((FAIL + 1))
         return 1
     fi
 
-    # 步骤 5: 验证 MSL 包含关键 Metal 语法元素
-    echo -n "  [MSL 语法检查]     ... "
+    # Step 5: Verify that MSL contains key Metal syntax elements
+    echo -n "  [MSL syntax check]     ... "
     local has_kernel=false
     local has_vertex=false
     local has_fragment=false
     local has_texture=false
 
-    # 检查是否包含 #include <metal_stdlib>
+    # Check for #include <metal_stdlib>
     if grep -q "metal_stdlib" "$msl" 2>/dev/null; then
         has_kernel=true
     fi
@@ -173,13 +173,13 @@ pipeline() {
     fi
 
     if [ "$name" = "vertex" ] && $has_kernel && $has_vertex; then
-        echo -e "${GREEN}OK${NC} (metal_stdlib + vertex 关键字)"
+        echo -e "${GREEN}OK${NC} (metal_stdlib + vertex keywords)"
         PASS=$((PASS + 1))
     elif [ "$name" = "fragment" ] && $has_kernel && $has_fragment; then
-        echo -e "${GREEN}OK${NC} (metal_stdlib + fragment + texture 关键字)"
+        echo -e "${GREEN}OK${NC} (metal_stdlib + fragment + texture keywords)"
         PASS=$((PASS + 1))
     else
-        echo -e "${YELLOW}WARN${NC} (部分关键字未找到，但 MSL 已生成)"
+        echo -e "${YELLOW}WARN${NC} (some keywords missing, but MSL generated)"
         PASS=$((PASS + 1))
     fi
 
@@ -187,19 +187,19 @@ pipeline() {
     return 0
 }
 
-# ── 执行管线 ──
+# ── Run pipeline ──
 pipeline "vertex" "$TMPDIR/vertex.vert.glsl"
 pipeline "fragment" "$TMPDIR/fragment.frag.glsl"
 
-# ── 汇总 ──
+# ── Summary ──
 echo "============================================"
 if [ "$FAIL" -eq 0 ]; then
-    echo -e " 结果: ${GREEN}全部通过 ($PASS/$PASS)${NC}"
-    echo -e " Path C 端到端（至 MSL 文本） ${GREEN}PASS${NC}"
-    echo -e " ${YELLOW}注意：MSL→metallib 需完整 Xcode (xcrun metal)，暂不可用${NC}"
+    echo -e " Result: ${GREEN}All passed ($PASS/$PASS)${NC}"
+    echo -e " Path C end-to-end (through MSL text) ${GREEN}PASS${NC}"
+    echo -e " ${YELLOW}Note: MSL→metallib requires full Xcode (xcrun metal), currently unavailable${NC}"
 else
-    echo -e " 结果: ${GREEN}$PASS 通过${NC} / ${RED}$FAIL 失败${NC}"
-    echo -e " Path C 端到端 ${RED}FAIL${NC}"
+    echo -e " Result: ${GREEN}$PASS passed${NC} / ${RED}$FAIL failed${NC}"
+    echo -e " Path C end-to-end ${RED}FAIL${NC}"
 fi
 echo "============================================"
 

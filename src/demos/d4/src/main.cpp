@@ -18,11 +18,11 @@ std::string ErrorToString(NS::Error* error)
 {
     if (error == nullptr)
     {
-        return "未知错误";
+        return "Unknown error";
     }
 
     NS::String* description = error->localizedDescription();
-    return description != nullptr ? description->utf8String() : "未知错误";
+    return description != nullptr ? description->utf8String() : "Unknown error";
 }
 
 bool WritePpm(const std::filesystem::path& output_path,
@@ -56,16 +56,16 @@ int main()
     MTL::Device* device = MTL::CreateSystemDefaultDevice();
     if (device == nullptr)
     {
-        std::cerr << "无法创建 MTLDevice。\n";
+        std::cerr << "Failed to create MTLDevice.\n";
         pool->drain();
         return 1;
     }
-    std::cout << "设备: " << device->name()->utf8String() << "\n";
+    std::cout << "Device: " << device->name()->utf8String() << "\n";
 
     MTL::CommandQueue* command_queue = device->newCommandQueue();
     if (command_queue == nullptr)
     {
-        std::cerr << "无法创建 MTLCommandQueue。\n";
+        std::cerr << "Failed to create MTLCommandQueue.\n";
         pool->drain();
         return 1;
     }
@@ -75,17 +75,17 @@ int main()
     MTL::Library* library = device->newLibrary(source, nullptr, &error);
     if (library == nullptr)
     {
-        std::cerr << "MSL 编译失败: " << ErrorToString(error) << "\n";
+        std::cerr << "MSL compilation failed: " << ErrorToString(error) << "\n";
         pool->drain();
         return 1;
     }
-    std::cout << "MSL 着色器编译通过\n";
+    std::cout << "MSL shaders compiled successfully\n";
 
     MTL::Function* vertex_function = library->newFunction(MTLSTR("vertexMain"));
     MTL::Function* fragment_function = library->newFunction(MTLSTR("fragmentMain"));
     if (vertex_function == nullptr || fragment_function == nullptr)
     {
-        std::cerr << "无法从 Library 获取着色器入口函数。\n";
+        std::cerr << "Failed to retrieve shader entry point functions from Library.\n";
         pool->drain();
         return 1;
     }
@@ -98,7 +98,7 @@ int main()
         device->newBuffer(positions.data(), vertex_bytes, MTL::ResourceStorageModeShared);
     if (vertex_position_buffer == nullptr)
     {
-        std::cerr << "无法创建顶点位置缓冲区。\n";
+        std::cerr << "Failed to create vertex position buffer.\n";
         pool->drain();
         return 1;
     }
@@ -107,7 +107,7 @@ int main()
         device->newBuffer(normals.data(), vertex_bytes, MTL::ResourceStorageModeShared);
     if (vertex_normal_buffer == nullptr)
     {
-        std::cerr << "无法创建顶点法线缓冲区。\n";
+        std::cerr << "Failed to create vertex normal buffer.\n";
         pool->drain();
         return 1;
     }
@@ -121,7 +121,7 @@ int main()
         0.3f,
         0.6f);
 
-    std::cout << "MVP 矩阵:\n";
+    std::cout << "MVP matrix:\n";
     for (int row = 0; row < 4; ++row)
     {
         std::cout << "  [";
@@ -141,12 +141,12 @@ int main()
             clip_position[row] += matrices.mvp.m[col * 4 + row] * test_vertex[col];
         }
     }
-    std::cout << "测试顶点 (0.5,0.5,0.5) → clip ("
+    std::cout << "Test vertex (0.5,0.5,0.5) → clip ("
               << clip_position[0] << ", " << clip_position[1] << ", "
               << clip_position[2] << ", " << clip_position[3] << ")\n";
     if (clip_position[3] != 0.0f)
     {
-        std::cout << "  归一化 NDC: ("
+        std::cout << "  Normalized NDC: ("
                   << clip_position[0] / clip_position[3] << ", "
                   << clip_position[1] / clip_position[3] << ", "
                   << clip_position[2] / clip_position[3] << ")\n";
@@ -156,14 +156,14 @@ int main()
         device->newBuffer(&uniform_data, sizeof(d4::UniformData), MTL::ResourceStorageModeShared);
     if (uniform_buffer == nullptr)
     {
-        std::cerr << "无法创建 Uniform Buffer。\n";
+        std::cerr << "Failed to create Uniform Buffer.\n";
         pool->drain();
         return 1;
     }
-    std::cout << "Uniform Buffer 已创建, 大小=" << sizeof(d4::UniformData) << " 字节\n";
-    std::cout << "光源位置: (" << d4::kLightPosition[0] << ", "
+    std::cout << "Uniform Buffer created, size=" << sizeof(d4::UniformData) << " bytes\n";
+    std::cout << "Light position: (" << d4::kLightPosition[0] << ", "
               << d4::kLightPosition[1] << ", " << d4::kLightPosition[2] << ")\n";
-    std::cout << "相机位置: (" << d4::kCameraPosition[0] << ", "
+    std::cout << "Camera position: (" << d4::kCameraPosition[0] << ", "
               << d4::kCameraPosition[1] << ", " << d4::kCameraPosition[2] << ")\n";
 
     MTL::TextureDescriptor* depth_texture_descriptor = MTL::TextureDescriptor::alloc()->init();
@@ -176,11 +176,11 @@ int main()
     MTL::Texture* depth_texture = device->newTexture(depth_texture_descriptor);
     if (depth_texture == nullptr)
     {
-        std::cerr << "无法创建深度纹理。\n";
+        std::cerr << "Failed to create depth texture.\n";
         pool->drain();
         return 1;
     }
-    std::cout << "深度纹理已创建: " << d4::kOffscreenWidth << "x" << d4::kOffscreenHeight
+    std::cout << "Depth texture created: " << d4::kOffscreenWidth << "x" << d4::kOffscreenHeight
               << ", format=Depth32Float\n";
 
     MTL::DepthStencilDescriptor* depth_stencil_descriptor =
@@ -191,11 +191,11 @@ int main()
         device->newDepthStencilState(depth_stencil_descriptor);
     if (depth_stencil_state == nullptr)
     {
-        std::cerr << "无法创建 DepthStencilState。\n";
+        std::cerr << "Failed to create DepthStencilState.\n";
         pool->drain();
         return 1;
     }
-    std::cout << "DepthStencilState 已创建: CompareLess, WriteEnabled\n";
+    std::cout << "DepthStencilState created: CompareLess, WriteEnabled\n";
 
     MTL::TextureDescriptor* color_texture_descriptor =
         MTL::TextureDescriptor::texture2DDescriptor(
@@ -205,7 +205,7 @@ int main()
     MTL::Texture* color_texture = device->newTexture(color_texture_descriptor);
     if (color_texture == nullptr)
     {
-        std::cerr << "无法创建颜色纹理。\n";
+        std::cerr << "Failed to create color texture.\n";
         pool->drain();
         return 1;
     }
@@ -221,11 +221,11 @@ int main()
         device->newRenderPipelineState(pipeline_descriptor, &error);
     if (pipeline_state == nullptr)
     {
-        std::cerr << "无法创建 RenderPipelineState: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create RenderPipelineState: " << ErrorToString(error) << "\n";
         pool->drain();
         return 1;
     }
-    std::cout << "RenderPipelineState 已创建 (depth format=Depth32Float)\n";
+    std::cout << "RenderPipelineState created (depth format=Depth32Float)\n";
 
     MTL::RenderPassDescriptor* pass_descriptor = MTL::RenderPassDescriptor::alloc()->init();
     MTL::RenderPassColorAttachmentDescriptor* color_attachment =
@@ -257,7 +257,7 @@ int main()
     command_buffer->commit();
     command_buffer->waitUntilCompleted();
 
-    std::cout << "绘制完成: " << d4::kNumCubeVertices << " 顶点\n";
+    std::cout << "Draw complete: " << d4::kNumCubeVertices << " vertices\n";
 
     std::vector<d4::Pixel> pixels(d4::kOffscreenWidth * d4::kOffscreenHeight);
     color_texture->getBytes(
@@ -270,12 +270,12 @@ int main()
     const std::filesystem::path output_path = std::filesystem::path("out") / "basic_lighting.ppm";
     if (!WritePpm(output_path, pixels, d4::kOffscreenWidth, d4::kOffscreenHeight))
     {
-        std::cerr << "无法写出渲染结果: " << output_path << "\n";
+        std::cerr << "Failed to write rendering output: " << output_path << "\n";
         pool->drain();
         return 1;
     }
 
-    std::cout << "D4 离屏渲染完成: " << output_path << "\n";
+    std::cout << "D4 offscreen rendering complete: " << output_path << "\n";
 
     pool->drain();
     return 0;

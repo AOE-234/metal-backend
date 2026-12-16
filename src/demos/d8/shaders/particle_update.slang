@@ -1,5 +1,5 @@
-// D8 Complex Showcase — Compute 粒子更新着色器 (Path A: Slang→DXIL→MSC→metallib)
-// 功能：每帧更新粒子位置、速度、生命周期；线程 0 写入间接绘制参数
+// D8 Complex Showcase — Compute shader for particle updates (Path A: Slang→DXIL→MSC→metallib)
+// Function: Update particle positions, velocities, and lifetimes each frame. Thread 0 writes indirect draw arguments.
 
 struct Particle
 {
@@ -52,7 +52,7 @@ void main(uint3 dispatch_id : SV_DispatchThreadID)
 
     Particle particle = particles[idx];
 
-    // 轨道运动 + 漂移
+    // Orbital motion + drift
     float orbit_seed = particle.phase + time * 0.35;
     float2 radial = normalize(float2(-particle.position.y, particle.position.x) + float2(0.0001, 0.0001));
     float2 drift = float2(sin(orbit_seed * 1.7), cos(orbit_seed * 1.3)) * 0.16;
@@ -62,7 +62,7 @@ void main(uint3 dispatch_id : SV_DispatchThreadID)
     particle.position += particle.velocity * deltaTime * speedScale;
     particle.age += deltaTime;
 
-    // 边界检查与重生
+    // Bounds checking and respawning
     float horizontal_limit = max(aspect, 1.0) * 1.30;
     if (abs(particle.position.x) > horizontal_limit ||
         abs(particle.position.y) > verticalLimit ||
@@ -82,7 +82,7 @@ void main(uint3 dispatch_id : SV_DispatchThreadID)
 
     particles[idx] = particle;
 
-    // 线程 0 写入间接绘制参数 (动态活跃粒子数量)
+    // Thread 0 writes indirect draw arguments (dynamic active particle count)
     if (idx == 0)
     {
         float density = 0.52 + 0.48 * (0.5 + 0.5 * sin(time * 0.85));

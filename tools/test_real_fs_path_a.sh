@@ -1,8 +1,8 @@
 #!/bin/bash
-# test_real_fs_path_a.sh — P1.7: 真实游戏片段着色器 Path A 测试
-# 数据源: deko3d 片段 GLSL + Slang 原生片段样本 + Ryujinx Fragment MSL
-# 目标: 验证片段阶段 Path A 管线不崩，非全特性覆盖
-# 用法: bash tools/test_real_fs_path_a.sh
+# test_real_fs_path_a.sh — P1.7: Path A tests with real-world game fragment shaders
+# Data sources: deko3d fragment GLSL + native Slang fragment samples + Ryujinx Fragment MSL
+# Goal: Verify the Path A fragment pipeline runs without crashing, without exhaustive feature coverage
+# Usage: bash tools/test_real_fs_path_a.sh
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -33,13 +33,13 @@ else
 fi
 
 echo "============================================"
-echo " P1.7 — 真实片段着色器 Path A 测试"
-echo " 时间: $(date '+%Y-%m-%d %H:%M:%S')"
+echo " P1.7 — Path A tests with real-world fragment shaders"
+echo " Time: $(date '+%Y-%m-%d %H:%M:%S')"
 echo "============================================"
 echo ""
 
-# ── Path A 管线函数 ──
-# 参数: $1=名称 $2=源文件路径 $3=来源类型(glsl|slang)
+# ── Path A pipeline function ──
+# Arguments: $1=name $2=source file path $3=source type(glsl|slang)
 run_path_a() {
     local name="$1"
     local src="$2"
@@ -49,11 +49,11 @@ run_path_a() {
     TOTAL=$((TOTAL + 1))
 
     echo -e "${CYAN}[$TOTAL] ${name}${NC}"
-    echo -e "   来源: $src"
-    echo -e "   类型: $kind"
+    echo -e "   Source: $src"
+    echo -e "   Type: $kind"
 
     if [ ! -f "$src" ]; then
-        echo -e "   ${RED}FAIL${NC} — 文件不存在"
+        echo -e "   ${RED}FAIL${NC} — file does not exist"
         FAIL=$((FAIL + 1))
         echo ""
         return 1
@@ -61,9 +61,9 @@ run_path_a() {
 
     local src_size
     src_size=$(wc -c < "$src")
-    echo -e "   源文件大小: $src_size bytes"
+    echo -e "   Source file size: $src_size bytes"
 
-    # 片段阶段必须使用 ps_6_0。部分简单片段用 sm_6_0 时 slangc 返回 0 但不产出 DXIL。
+    # The fragment stage requires ps_6_0. With sm_6_0, slangc returns 0 but produces no DXIL for some simple fragment shaders.
     echo -n "   [slangc→DXIL]     ... "
     if slangc "$src" -target dxil -entry main -stage fragment -profile ps_6_0 -o "$dxil" 2>"$TMPDIR/${name}_slang.err"; then
         if [ -s "$dxil" ]; then
@@ -73,17 +73,17 @@ run_path_a() {
             if [ -s "$TMPDIR/${name}_slang.err" ]; then
                 local warn_msg
                 warn_msg=$(head -1 "$TMPDIR/${name}_slang.err" | tr '\n' ' ')
-                echo -e "   ${YELLOW}slangc 提示: $warn_msg${NC}"
+                echo -e "   ${YELLOW}slangc warning: $warn_msg${NC}"
             fi
         else
-            echo -e "${RED}FAIL${NC} (未生成 DXIL 或 DXIL 为空)"
+            echo -e "${RED}FAIL${NC} (DXIL missing or empty)"
             FAIL=$((FAIL + 1))
             echo ""
             return 1
         fi
     else
         local err_msg
-        err_msg=$(head -3 "$TMPDIR/${name}_slang.err" 2>/dev/null | tr '\n' ' ' || echo "未知错误")
+        err_msg=$(head -3 "$TMPDIR/${name}_slang.err" 2>/dev/null | tr '\n' ' ' || echo "Unknown error")
         echo -e "${RED}FAIL${NC} (slangc)"
         echo -e "   ${YELLOW}${err_msg}${NC}"
         FAIL=$((FAIL + 1))
@@ -101,20 +101,20 @@ run_path_a() {
                 echo -e "${GREEN}OK${NC} ($dxil_size → $ml_size bytes)"
                 PASS=$((PASS + 1))
             else
-                echo -e "${RED}FAIL${NC} (metallib 未大于 DXIL: $ml_size ≤ $dxil_size)"
+                echo -e "${RED}FAIL${NC} (metallib no larger than DXIL: $ml_size ≤ $dxil_size)"
                 FAIL=$((FAIL + 1))
                 echo ""
                 return 1
             fi
         else
-            echo -e "${RED}FAIL${NC} (未生成 metallib 或 metallib 为空)"
+            echo -e "${RED}FAIL${NC} (metallib missing or empty)"
             FAIL=$((FAIL + 1))
             echo ""
             return 1
         fi
     else
         local err_msg
-        err_msg=$(head -3 "$TMPDIR/${name}_msc.err" 2>/dev/null | tr '\n' ' ' || echo "未知错误")
+        err_msg=$(head -3 "$TMPDIR/${name}_msc.err" 2>/dev/null | tr '\n' ' ' || echo "Unknown error")
         echo -e "${RED}FAIL${NC} (MSC)"
         echo -e "   ${YELLOW}${err_msg}${NC}"
         FAIL=$((FAIL + 1))
@@ -122,23 +122,23 @@ run_path_a() {
         return 1
     fi
 
-    echo -e "   ${GREEN}Path A 端到端 PASS${NC}"
+    echo -e "   ${GREEN}Path A end-to-end PASS${NC}"
     echo ""
     return 0
 }
 
-# ── MSL 文件检测函数（仅报告，不跑 Path A）──
-# 参数: $1=名称 $2=MSL 文件路径
+# ── MSL file detection function (report only, skip Path A)──
+# Arguments: $1=name $2=MSL file path
 check_fragment_msl() {
     local name="$1"
     local src="$2"
     TOTAL=$((TOTAL + 1))
 
     echo -e "${CYAN}[$TOTAL] ${name}${NC}"
-    echo -e "   来源: $src"
+    echo -e "   Source: $src"
 
     if [ ! -f "$src" ]; then
-        echo -e "   ${RED}FAIL${NC} — 文件不存在"
+        echo -e "   ${RED}FAIL${NC} — file does not exist"
         FAIL=$((FAIL + 1))
         echo ""
         return 1
@@ -158,19 +158,19 @@ check_fragment_msl() {
     fi
 
     if $has_metal_stdlib && $has_fragment; then
-        echo -e "   大小: $src_size bytes ($src_lines 行)"
-        echo -e "   ${GREEN}MSL 有效${NC} (含 metal_stdlib + fragment)"
-        echo -e "   ${YELLOW}跳过${NC} — MSL→metallib 需 xcrun metal (完整 Xcode)"
+        echo -e "   Size: $src_size bytes ($src_lines lines)"
+        echo -e "   ${GREEN}Valid MSL${NC} (contains metal_stdlib + fragment)"
+        echo -e "   ${YELLOW}SKIP${NC} — MSL→metallib requires xcrun metal (full Xcode)"
         SKIP=$((SKIP + 1))
     else
-        echo -e "   ${YELLOW}非标准 Fragment MSL${NC} (缺少 metal_stdlib 或 fragment 关键字)"
+        echo -e "   ${YELLOW}Nonstandard Fragment MSL${NC} (missing metal_stdlib or fragment keyword)"
         SKIP=$((SKIP + 1))
     fi
     echo ""
     return 0
 }
 
-echo "══ 第一部分: deko3d GLSL 片段样本 → Path A ══"
+echo "══ Part 1: deko3d GLSL fragment samples → Path A ══"
 echo ""
 
 run_path_a "deko3d_runtime_triangle_fs" \
@@ -182,7 +182,7 @@ run_path_a "deko3d_slang_triangle_fs" \
 run_path_a "deko3d_roundtrip_fs" \
     "$HOME/autommes/deko3d_slang_poc/output/roundtrip_frag.glsl" "glsl" || true
 
-echo "══ 第二部分: Slang 原生真实片段样本 → Path A ══"
+echo "══ Part 2: Real-world native Slang fragment samples → Path A ══"
 echo ""
 
 run_path_a "slang_real_clear_float_fs" \
@@ -197,7 +197,7 @@ run_path_a "slang_real_texture_fs" \
 run_path_a "slang_real_lighting_fs" \
     "$HOME/autommes/deko3d_slang_poc/test_output/real_deko3d_basic_lighting_fsh.glsl.slang" "slang" || true
 
-echo "══ 第三部分: 内嵌片段特性覆盖 → Path A ══"
+echo "══ Part 3: Embedded fragment feature coverage → Path A ══"
 echo ""
 
 cat > "$TMPDIR/fs_texture_branch.glsl" << 'GLSL'
@@ -265,7 +265,7 @@ void main() {
 GLSL
 run_path_a "feat_math_loop" "$TMPDIR/fs_math_loop.glsl" "glsl" || true
 
-echo "══ 第四部分: Ryujinx Fragment MSL 抽样（仅检测） ══"
+echo "══ Part 4: Ryujinx Fragment MSL samples (detection only) ══"
 echo ""
 
 MSL_DUMP="$HOME/Library/Application Support/Ryujinx/msl_dump"
@@ -282,13 +282,13 @@ if [ -f "$SHADER_DUMP" ]; then
 fi
 
 echo "============================================"
-echo -e " 结果: ${GREEN}$PASS Path A 通过${NC} / ${RED}$FAIL 失败${NC} / ${YELLOW}$SKIP MSL 跳过${NC} / 总计 $TOTAL"
+echo -e " Result: ${GREEN}$PASS Path A passed${NC} / ${RED}$FAIL failed${NC} / ${YELLOW}$SKIP MSL skipped${NC} / Total $TOTAL"
 echo ""
 if [ "$FAIL" -eq 0 ]; then
-    echo -e " ${GREEN}管线不崩！${NC}所有 GLSL/Slang 片段样本均通过 Path A 编译"
-    echo -e " ${YELLOW}注: Ryujinx MSL 文件为已生成 MSL，CLT-only 环境下仅做格式抽检${NC}"
+    echo -e " ${GREEN}Pipeline ran without crashing!${NC} All GLSL/Slang fragment samples compiled successfully via Path A"
+    echo -e " ${YELLOW}Note: Ryujinx MSL files contain generated MSL. CLT-only environments only support format spot checks${NC}"
 else
-    echo -e " ${RED}$FAIL 个片段着色器编译失败${NC}"
+    echo -e " ${RED}$FAIL fragment shaders failed to compile${NC}"
 fi
 echo "============================================"
 

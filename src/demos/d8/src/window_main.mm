@@ -1,6 +1,6 @@
-// D8 Complex Showcase — 窗口实时显示
-// 使用 NSWindow + CAMetalLayer 实时渲染 PBR 场景
-// 不定义 PRIVATE_IMPLEMENTATION（由 metal_cpp_impl.o 提供 metal-cpp 符号）
+// D8 Complex Showcase — Real-time windowed display
+// Render the PBR scene in real time using NSWindow + CAMetalLayer
+// Do not define PRIVATE_IMPLEMENTATION (metal_cpp_impl.o provides the metal-cpp symbols)
 
 #import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
@@ -23,25 +23,25 @@ bool RunWindow(double autoCloseSeconds)
 {
     @autoreleasepool
     {
-        // ── 初始化渲染上下文（使用 metal-cpp 侧） ──
+        // ── Initialize rendering context (using metal-cpp) ──
         RenderContext ctx = {};
         if (!SetupRenderContext(ctx))
         {
             return false;
         }
 
-        std::cout << "D8 窗口模式: " << kWidth << "x" << kHeight << "\n";
-        std::cout << "渲染通道: Shadow → Scene(PBR+Skybox) → Bloom(3pass) → Composite → Particles → HUD\n";
+        std::cout << "D8 windowed mode: " << kWidth << "x" << kHeight << "\n";
+        std::cout << "Render passes: Shadow → Scene(PBR+Skybox) → Bloom(3pass) → Composite → Particles → HUD\n";
 
-        // ── 创建 ObjC Metal 设备引用（复用 metal-cpp 已创建的 device） ──
+        // ── Create ObjC Metal device reference (reuse the device created by metal-cpp) ──
         id<MTLDevice> objcDevice = (__bridge id<MTLDevice>)ctx.device;
         id<MTLCommandQueue> objcQueue = (__bridge id<MTLCommandQueue>)ctx.commandQueue;
 
-        // ── NSApplication 初始化 ──
+        // ── NSApplication initialization ──
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
 
-        // ── 创建窗口 ──
+        // ── Create window ──
         const NSRect frame = NSMakeRect(0.0, 0.0,
             static_cast<CGFloat>(kWidth), static_cast<CGFloat>(kHeight));
         NSWindow* window = [[NSWindow alloc] initWithContentRect:frame
@@ -57,7 +57,7 @@ bool RunWindow(double autoCloseSeconds)
         [contentView setWantsLayer:YES];
         [window setContentView:contentView];
 
-        // ── CAMetalLayer 配置 ──
+        // ── CAMetalLayer configuration ──
         CAMetalLayer* metalLayer = [CAMetalLayer layer];
         metalLayer.device = objcDevice;
         metalLayer.pixelFormat = MTLPixelFormatBGRA8Unorm;
@@ -71,13 +71,13 @@ bool RunWindow(double autoCloseSeconds)
         [window makeKeyAndOrderFront:nil];
         [NSApp activateIgnoringOtherApps:YES];
 
-        std::cout << "窗口已创建，实时渲染中... (关闭窗口或 Ctrl+C 退出)\n";
+        std::cout << "Window created, rendering in real time... (close the window or press Ctrl+C to exit)\n";
         if (autoCloseSeconds > 0.0)
         {
-            std::cout << "自动关闭: " << autoCloseSeconds << " 秒后\n";
+            std::cout << "Auto-close: after " << autoCloseSeconds << " seconds\n";
         }
 
-        // ── 渲染循环 ──
+        // ── Render loop ──
         const auto startTime = std::chrono::steady_clock::now();
         std::uint32_t presentedFrames = 0;
 
@@ -85,7 +85,7 @@ bool RunWindow(double autoCloseSeconds)
         {
             @autoreleasepool
             {
-                // 处理事件
+                // Process events
                 for (;;)
                 {
                     NSEvent* event = [NSApp nextEventMatchingMask:NSEventMaskAny
@@ -97,38 +97,38 @@ bool RunWindow(double autoCloseSeconds)
                     [NSApp updateWindows];
                 }
 
-                // 检查窗口是否可见
+                // Check whether the window is visible
                 if (![window isVisible]) break;
 
-                // 获取 drawable
+                // Acquire drawable
                 id<CAMetalDrawable> drawable = [metalLayer nextDrawable];
                 if (drawable != nil)
                 {
-                    // 计算实时时间
+                    // Calculate actual elapsed time
                     const auto now = std::chrono::steady_clock::now();
                     const float time = std::chrono::duration<float>(now - startTime).count();
 
-                    // ObjC 侧创建 command buffer，注册 present
+                    // Create a command buffer on the ObjC side and schedule present
                     id<MTLCommandBuffer> objcCB = [objcQueue commandBuffer];
                     [objcCB presentDrawable:drawable];
 
-                    // Cast 为 metal-cpp 指针传给 RenderFrame
+                    // Cast to a metal-cpp pointer and pass it to RenderFrame
                     MTL::Texture* targetTexture = reinterpret_cast<MTL::Texture*>(
                         (__bridge void*)drawable.texture);
                     MTL::CommandBuffer* cb = reinterpret_cast<MTL::CommandBuffer*>(
                         (__bridge void*)objcCB);
 
-                    // 渲染一帧（所有 pass 编码到同一个 cb，不自动 commit）
+                    // Render one frame (encode all passes into the same cb without automatic commit)
                     RenderFrame(ctx, targetTexture, time, presentedFrames, cb);
 
-                    // 单次 commit（不 wait，nextDrawable 自然限流）
+                    // Single commit (no wait, nextDrawable handles throttling naturally)
                     [objcCB commit];
 
                     ++presentedFrames;
                 }
             }
 
-            // 自动关闭检查
+            // Check for automatic closure
             if (autoCloseSeconds > 0.0)
             {
                 const double elapsed =
@@ -143,11 +143,11 @@ bool RunWindow(double autoCloseSeconds)
         const double totalSeconds = std::chrono::duration<double>(endTime - startTime).count();
         const double avgFps = (totalSeconds > 0.0) ? (presentedFrames / totalSeconds) : 0.0;
 
-        std::cout << "已渲染: " << presentedFrames << " 帧"
-                  << ", 平均 FPS: " << std::fixed << std::setprecision(1) << avgFps << "\n";
-        std::cout << "窗口已关闭\n";
+        std::cout << "Rendered: " << presentedFrames << " frames"
+                  << ", average FPS: " << std::fixed << std::setprecision(1) << avgFps << "\n";
+        std::cout << "Window closed\n";
 
-        // ── 资源释放 ──
+        // ── Resource cleanup ──
         CleanupRenderContext(ctx);
         return presentedFrames > 0;
     }
@@ -169,9 +169,9 @@ int main(int argc, char** argv)
         }
         if (arg == "--help" || arg == "-h")
         {
-            std::cout << "用法: d8_window [--auto-close-seconds 秒]\n";
-            std::cout << "  D8 Complex Showcase 窗口实时渲染\n";
-            std::cout << "  --auto-close-seconds N  N 秒后自动关闭窗口\n";
+            std::cout << "Usage: d8_window [--auto-close-seconds seconds]\n";
+            std::cout << "  D8 Complex Showcase real-time windowed rendering\n";
+            std::cout << "  --auto-close-seconds N  Automatically close the window after N seconds\n";
             return 0;
         }
     }

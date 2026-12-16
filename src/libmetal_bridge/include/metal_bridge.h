@@ -1,10 +1,10 @@
-// metal_bridge.h — C ABI 头文件
-// Phase 4 实现。C# 通过 P/Invoke 调用此处声明的函数。
+// metal_bridge.h — C ABI header
+// Implement in Phase 4. C# calls the functions declared here via P/Invoke.
 #pragma once
 #ifdef __cplusplus
 extern "C" {
 #endif
-// TODO: Phase 4 实现
+// TODO: Implement in Phase 4
 #ifdef __cplusplus
 }
 #endif

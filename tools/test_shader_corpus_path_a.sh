@@ -1,8 +1,8 @@
 #!/bin/bash
-# test_shader_corpus_path_a.sh — P1.8b: 扩展真实/近真实着色器语料回归测试
-# 数据源: 本地 deko3d_slang_poc 语料 + 内嵌 Slang 控制样本 + GLSL 对照样本
-# 目标: 扩大 P1.6~P1.8 的样本面，记录 Path A 可通过样本和待修失败模式
-# 用法: bash tools/test_shader_corpus_path_a.sh
+# test_shader_corpus_path_a.sh — P1.8b: Expanded real-world/representative shader corpus regression tests
+# Data sources: Local deko3d_slang_poc corpus + embedded Slang control samples + GLSL comparison samples
+# Goal: Expand P1.6~P1.8 sample coverage and record passing Path A samples and failure modes to fix
+# Usage: bash tools/test_shader_corpus_path_a.sh
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -48,9 +48,9 @@ else
 fi
 
 echo "============================================"
-echo " P1.8b — 扩展真实/近真实着色器语料回归测试"
-echo " 时间: $(date '+%Y-%m-%d %H:%M:%S')"
-echo " 语料目录: $CORPUS_ROOT"
+echo " P1.8b — Expanded real-world/representative shader corpus regression tests"
+echo " Time: $(date '+%Y-%m-%d %H:%M:%S')"
+echo " Corpus directory: $CORPUS_ROOT"
 echo "============================================"
 echo ""
 
@@ -94,7 +94,7 @@ detect_stage() {
     fi
 }
 
-# 参数: 名称、源文件、阶段、来源(control|corpus)、失败是否致命(yes|no)
+# Arguments: name, source file, stage, source(control|corpus), fatal on failure(yes|no)
 run_path_a_case() {
     local name="$1"
     local src="$2"
@@ -106,17 +106,17 @@ run_path_a_case() {
 
     TOTAL=$((TOTAL + 1))
     echo -e "${CYAN}[$TOTAL] $name ($(stage_label "$stage"), $origin)${NC}"
-    echo -e "   来源: $src"
+    echo -e "   Source: $src"
 
     if [ ! -f "$src" ]; then
-        echo -e "   ${YELLOW}跳过${NC} — 文件不存在"
+        echo -e "   ${YELLOW}SKIP${NC} — file does not exist"
         SKIP=$((SKIP + 1))
         echo ""
         return 0
     fi
 
     if [ -z "$profile" ]; then
-        echo -e "   ${YELLOW}跳过${NC} — 无法识别阶段"
+        echo -e "   ${YELLOW}SKIP${NC} — unrecognized stage"
         SKIP=$((SKIP + 1))
         echo ""
         return 0
@@ -128,7 +128,7 @@ run_path_a_case() {
     local msc_err="$TMPDIR/${name}.msc.err"
     local src_size
     src_size=$(wc -c < "$src")
-    echo -e "   源文件大小: $src_size bytes"
+    echo -e "   Source file size: $src_size bytes"
 
     echo -n "   [slangc→DXIL]     ... "
     if slangc "$src" -target dxil -entry main -stage "$stage" -profile "$profile" -o "$dxil" 2>"$slang_err"; then
@@ -139,10 +139,10 @@ run_path_a_case() {
             if [ -s "$slang_err" ]; then
                 local warn_msg
                 warn_msg=$(head -3 "$slang_err" | tr '\n' ' ')
-                echo -e "   ${YELLOW}slangc 提示: $warn_msg${NC}"
+                echo -e "   ${YELLOW}slangc warning: $warn_msg${NC}"
             fi
         else
-            echo -e "${RED}问题${NC} (slangc 返回 0 但无 DXIL)"
+            echo -e "${RED}Issue${NC} (slangc returned 0 but produced no DXIL)"
             if [ "$fatal_on_fail" = "yes" ]; then
                 FAIL=$((FAIL + 1))
             else
@@ -154,8 +154,8 @@ run_path_a_case() {
         fi
     else
         local err_msg
-        err_msg=$(head -5 "$slang_err" 2>/dev/null | tr '\n' ' ' || echo "未知错误")
-        echo -e "${RED}问题${NC} (slangc)"
+        err_msg=$(head -5 "$slang_err" 2>/dev/null | tr '\n' ' ' || echo "Unknown error")
+        echo -e "${RED}Issue${NC} (slangc)"
         echo -e "   ${YELLOW}$err_msg${NC}"
         if [ "$fatal_on_fail" = "yes" ]; then
             FAIL=$((FAIL + 1))
@@ -177,7 +177,7 @@ run_path_a_case() {
             PASS=$((PASS + 1))
             record_pass_stage "$stage"
         else
-            echo -e "${RED}问题${NC} (未生成 metallib 或 metallib 为空)"
+            echo -e "${RED}Issue${NC} (metallib missing or empty)"
             if [ "$fatal_on_fail" = "yes" ]; then
                 FAIL=$((FAIL + 1))
             else
@@ -187,8 +187,8 @@ run_path_a_case() {
         fi
     else
         local err_msg
-        err_msg=$(head -5 "$msc_err" 2>/dev/null | tr '\n' ' ' || echo "未知错误")
-        echo -e "${RED}问题${NC} (MSC)"
+        err_msg=$(head -5 "$msc_err" 2>/dev/null | tr '\n' ' ' || echo "Unknown error")
+        echo -e "${RED}Issue${NC} (MSC)"
         echo -e "   ${YELLOW}$err_msg${NC}"
         if [ "$fatal_on_fail" = "yes" ]; then
             FAIL=$((FAIL + 1))
@@ -212,8 +212,8 @@ check_expected_issue() {
 
     TOTAL=$((TOTAL + 1))
     echo -e "${CYAN}[$TOTAL] $name ($(stage_label "$stage"), expected)${NC}"
-    echo -e "   来源: $src"
-    echo -e "   预期原因: $reason"
+    echo -e "   Source: $src"
+    echo -e "   Expected cause: $reason"
 
     local dxil="$TMPDIR/${name}.dxil"
     local slang_err="$TMPDIR/${name}.slang.err"
@@ -222,14 +222,14 @@ check_expected_issue() {
         if [ -s "$dxil" ]; then
             local dxil_size
             dxil_size=$(wc -c < "$dxil")
-            echo -e "${YELLOW}意外可用${NC} ($dxil_size bytes，后续可升级为正式样本)"
+            echo -e "${YELLOW}Unexpected success${NC} ($dxil_size bytes, eligible for promotion to a regular sample later)"
         else
-            echo -e "${YELLOW}预期问题${NC} (无 DXIL)"
+            echo -e "${YELLOW}Expected issue${NC} (no DXIL)"
         fi
     else
         local err_msg
-        err_msg=$(head -5 "$slang_err" 2>/dev/null | tr '\n' ' ' || echo "未知错误")
-        echo -e "${YELLOW}预期问题${NC}"
+        err_msg=$(head -5 "$slang_err" 2>/dev/null | tr '\n' ' ' || echo "Unknown error")
+        echo -e "${YELLOW}Expected issue${NC}"
         echo -e "   ${YELLOW}$err_msg${NC}"
     fi
     SKIP=$((SKIP + 1))
@@ -360,7 +360,7 @@ void main() {
 GLSL
 }
 
-echo "══ 第一部分: 确定性控制样本 ══"
+echo "══ Part 1: Deterministic control samples ══"
 echo ""
 write_control_samples
 run_path_a_case "control_vertex_fullscreen" "$TMPDIR/control_vertex.slang" "vertex" "control" "yes"
@@ -371,13 +371,13 @@ run_path_a_case "control_compute_atomic" "$TMPDIR/control_compute_atomic.slang" 
 run_path_a_case "control_compute_byteaddress" "$TMPDIR/control_compute_byteaddress.slang" "compute" "control" "yes"
 run_path_a_case "control_compute_rwtexture" "$TMPDIR/control_compute_rwtexture.slang" "compute" "control" "yes"
 check_expected_issue "expected_glsl_compute_std430" "$TMPDIR/expected_glsl_std430.comp.glsl" "compute" \
-    "GLSL std430/storage buffer 是 Path C 对照语料；Path A 主线应使用 Slang 原生资源声明"
+    "GLSL std430/storage buffers belong to the Path C comparison corpus. The main Path A pipeline should use native Slang resource declarations"
 
-echo "══ 第二部分: 本地真实/近真实 Slang 语料扫描 ══"
+echo "══ Part 2: Scan local real-world/representative Slang corpus ══"
 echo ""
 
 if [ ! -d "$CORPUS_ROOT" ]; then
-    echo -e "${YELLOW}跳过${NC} — 未找到语料目录: $CORPUS_ROOT"
+    echo -e "${YELLOW}SKIP${NC} — corpus directory not found: $CORPUS_ROOT"
     SKIP=$((SKIP + 1))
 else
     SEEN_FILES="$TMPDIR/seen_files.txt"
@@ -391,7 +391,7 @@ else
         echo "$1" >> "$SEEN_FILES"
     }
 
-    # 先抽真实/近真实样本族，避免简单 batch 样本过早吃满配额。
+    # Sample real-world/representative shader families first to prevent simple batch samples from exhausting the quota early.
     for pattern in "real_*.slang" "kirby_*.slang" "large_*.slang" "final_*.slang" "smp_*.slang" "v3_*.slang" "v4_*.slang"; do
         PROBE_COUNT=0
         find "$CORPUS_ROOT" -maxdepth 1 -type f -name "$pattern" | sort > "$TMPDIR/probe_files.txt"
@@ -454,7 +454,7 @@ else
             break
         fi
         if [ "$LOCAL_ISSUE" -ge "$MAX_LOCAL_ISSUE" ]; then
-            echo -e "${YELLOW}已达到本轮问题记录上限 $MAX_LOCAL_ISSUE，停止扫描以控制日志长度${NC}"
+            echo -e "${YELLOW}Reached the issue limit of $MAX_LOCAL_ISSUE for this run, stopping the scan to limit log length${NC}"
             break
         fi
 
@@ -472,25 +472,25 @@ else
 fi
 
 echo "============================================"
-echo -e " 结果: ${GREEN}$PASS Path A 通过${NC} / ${RED}$FAIL 控制样本失败${NC} / ${YELLOW}$ISSUE 语料发现问题${NC} / $SKIP 跳过或预期问题 / 总计 $TOTAL"
-echo " 阶段通过数: VS=$VERTEX_PASS / FS=$FRAGMENT_PASS / CS=$COMPUTE_PASS"
-echo " 本地语料尝试: ${LOCAL_ATTEMPT}，记录问题: ${LOCAL_ISSUE}"
+echo -e " Result: ${GREEN}$PASS Path A passed${NC} / ${RED}$FAIL control samples failed${NC} / ${YELLOW}$ISSUE corpus issues found${NC} / $SKIP skipped or expected issues / Total $TOTAL"
+echo " Pass counts by stage: VS=$VERTEX_PASS / FS=$FRAGMENT_PASS / CS=$COMPUTE_PASS"
+echo " Local corpus attempts: ${LOCAL_ATTEMPT}, issues logged: ${LOCAL_ISSUE}"
 echo ""
 
 if [ "$FAIL" -gt 0 ]; then
-    echo -e " ${RED}控制样本失败，Path A 基础能力不稳定${NC}"
+    echo -e " ${RED}Control samples failed, core Path A functionality is unstable${NC}"
     exit 1
 fi
 
 if [ "$PASS" -lt 20 ]; then
-    echo -e " ${RED}通过样本不足：$PASS < 20${NC}"
+    echo -e " ${RED}Too few passing samples: $PASS < 20${NC}"
     exit 1
 fi
 
 if [ "$VERTEX_PASS" -lt 8 ] || [ "$FRAGMENT_PASS" -lt 8 ] || [ "$COMPUTE_PASS" -lt 5 ]; then
-    echo -e " ${RED}阶段覆盖不足：至少需要 VS≥8 / FS≥8 / CS≥5${NC}"
+    echo -e " ${RED}Insufficient stage coverage: minimum required VS≥8 / FS≥8 / CS≥5${NC}"
     exit 1
 fi
 
-echo -e " ${GREEN}扩展语料回归完成${NC}：Path A 基础能力通过，真实/近真实失败模式已记录为后续修复输入"
+echo -e " ${GREEN}Expanded corpus regression tests complete${NC}: Core Path A functionality passed, real-world/representative failure modes logged for future fixes"
 echo "============================================"

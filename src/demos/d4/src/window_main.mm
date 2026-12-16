@@ -22,7 +22,7 @@ std::string NsStringToUtf8(NSString* text)
 {
     if (text == nil)
     {
-        return "未知错误";
+        return "Unknown error";
     }
 
     return std::string([text UTF8String]);
@@ -116,14 +116,14 @@ bool RunWindow(double auto_close_seconds, const std::filesystem::path& export_pp
         id<MTLDevice> device = MTLCreateSystemDefaultDevice();
         if (device == nil)
         {
-            std::cerr << "无法创建实时窗口 MTLDevice。\n";
+            std::cerr << "Failed to create MTLDevice for the real-time window.\n";
             return false;
         }
 
         id<MTLCommandQueue> command_queue = [device newCommandQueue];
         if (command_queue == nil)
         {
-            std::cerr << "无法创建实时窗口 MTLCommandQueue。\n";
+            std::cerr << "Failed to create MTLCommandQueue for the real-time window.\n";
             return false;
         }
 
@@ -132,7 +132,7 @@ bool RunWindow(double auto_close_seconds, const std::filesystem::path& export_pp
         id<MTLLibrary> library = [device newLibraryWithSource:shader_source options:nil error:&error];
         if (library == nil)
         {
-            std::cerr << "窗口版 MSL 编译失败: " << NsStringToUtf8(error.localizedDescription) << "\n";
+            std::cerr << "Windowed MSL compilation failed: " << NsStringToUtf8(error.localizedDescription) << "\n";
             return false;
         }
 
@@ -140,7 +140,7 @@ bool RunWindow(double auto_close_seconds, const std::filesystem::path& export_pp
         id<MTLFunction> fragment_function = [library newFunctionWithName:@"fragmentMain"];
         if (vertex_function == nil || fragment_function == nil)
         {
-            std::cerr << "无法创建窗口版着色器函数。\n";
+            std::cerr << "Failed to create windowed shader functions.\n";
             return false;
         }
 
@@ -154,7 +154,7 @@ bool RunWindow(double auto_close_seconds, const std::filesystem::path& export_pp
             [device newRenderPipelineStateWithDescriptor:pipeline_descriptor error:&error];
         if (pipeline_state == nil)
         {
-            std::cerr << "无法创建窗口版 RenderPipelineState: "
+            std::cerr << "Failed to create windowed RenderPipelineState: "
                       << NsStringToUtf8(error.localizedDescription) << "\n";
             return false;
         }
@@ -166,7 +166,7 @@ bool RunWindow(double auto_close_seconds, const std::filesystem::path& export_pp
             [device newDepthStencilStateWithDescriptor:depth_stencil_descriptor];
         if (depth_stencil_state == nil)
         {
-            std::cerr << "无法创建窗口版 DepthStencilState。\n";
+            std::cerr << "Failed to create windowed DepthStencilState.\n";
             return false;
         }
 
@@ -181,7 +181,7 @@ bool RunWindow(double auto_close_seconds, const std::filesystem::path& export_pp
             [device newBufferWithLength:sizeof(d4::UniformData) options:MTLResourceStorageModeShared];
         if (vertex_position_buffer == nil || vertex_normal_buffer == nil || uniform_buffer == nil)
         {
-            std::cerr << "无法创建窗口版缓冲区。\n";
+            std::cerr << "Failed to create windowed rendering buffers.\n";
             return false;
         }
 
@@ -223,12 +223,12 @@ bool RunWindow(double auto_close_seconds, const std::filesystem::path& export_pp
         id<MTLTexture> capture_texture = CreateCaptureTexture(device, drawable_width, drawable_height);
         if (depth_texture == nil || capture_texture == nil)
         {
-            std::cerr << "无法创建窗口版渲染纹理。\n";
+            std::cerr << "Failed to create windowed rendering textures.\n";
             return false;
         }
 
-        std::cout << "窗口已创建: " << drawable_width << "x" << drawable_height
-                  << ", 自动旋转立方体已启动\n";
+        std::cout << "Window created: " << drawable_width << "x" << drawable_height
+                  << ", automatic cube rotation started\n";
 
         const auto start_time = std::chrono::steady_clock::now();
         std::uint32_t presented_frames = 0;
@@ -268,7 +268,7 @@ bool RunWindow(double auto_close_seconds, const std::filesystem::path& export_pp
                     capture_texture = CreateCaptureTexture(device, drawable_width, drawable_height);
                     if (depth_texture == nil || capture_texture == nil)
                     {
-                        std::cerr << "窗口尺寸变化后无法重建纹理。\n";
+                        std::cerr << "Failed to recreate textures after window resize.\n";
                         return false;
                     }
                 }
@@ -353,18 +353,18 @@ bool RunWindow(double auto_close_seconds, const std::filesystem::path& export_pp
         {
             if (!ExportTextureToPpm(capture_texture, export_ppm_path))
             {
-                std::cerr << "无法导出窗口版最终帧: " << export_ppm_path << "\n";
+                std::cerr << "Failed to export final windowed frame: " << export_ppm_path << "\n";
                 return false;
             }
-            std::cout << "已导出窗口版最终帧: " << export_ppm_path << "\n";
+            std::cout << "Final windowed frame exported: " << export_ppm_path << "\n";
         }
 
         [window close];
         const double total_seconds =
             std::max(0.001, std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time).count());
-        std::cout << "Present 已调用: " << presented_frames << " 帧\n";
-        std::cout << "平均帧率: " << (static_cast<double>(presented_frames) / total_seconds) << " fps\n";
-        std::cout << "实时窗口已关闭\n";
+        std::cout << "Present called: " << presented_frames << " frames\n";
+        std::cout << "Average frame rate: " << (static_cast<double>(presented_frames) / total_seconds) << " fps\n";
+        std::cout << "Real-time window closed\n";
         return presented_frames > 0;
     }
 }
@@ -390,7 +390,7 @@ int main(int argc, char** argv)
             continue;
         }
 
-        std::cerr << "未知参数: " << argument << "\n";
+        std::cerr << "Unknown argument: " << argument << "\n";
         return 1;
     }
 

@@ -1,1 +1,1 @@
-// MetalDevice.cpp — TODO: Phase 4 实现
+// MetalDevice.cpp — TODO: Implement in Phase 4

@@ -1,6 +1,6 @@
-// metal-cpp / IR runtime 符号生成文件
-// 此文件生成 PRIVATE_IMPLEMENTATION 符号，供离屏和窗口两个可执行文件共享
-// IR_RUNTIME_METALCPP 已通过 CXXFLAGS 全局定义
+// metal-cpp / IR runtime symbol generation file
+// This file generates PRIVATE_IMPLEMENTATION symbols shared by the offscreen and windowed executables
+// IR_RUNTIME_METALCPP is already defined globally via CXXFLAGS
 #define NS_PRIVATE_IMPLEMENTATION
 #define MTL_PRIVATE_IMPLEMENTATION
 #define IR_PRIVATE_IMPLEMENTATION

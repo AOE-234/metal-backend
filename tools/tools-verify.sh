@@ -1,6 +1,6 @@
 #!/bin/bash
-# tools-verify.sh — Switch Metal 后端工具链一键验证
-# 用法: bash tools-verify.sh
+# tools-verify.sh — One-step Switch Metal backend toolchain verification
+# Usage: bash tools-verify.sh
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -44,36 +44,36 @@ check() {
 }
 
 echo "============================================"
-echo " Switch Metal 后端 — 工具链验证"
-echo " 时间: $(date '+%Y-%m-%d %H:%M:%S')"
+echo " Switch Metal backend — Toolchain verification"
+echo " Time: $(date '+%Y-%m-%d %H:%M:%S')"
 echo "============================================"
 echo ""
 
-# ── 着色器编译器 ──
-echo "── 着色器编译器 ──"
+# ── Shader compilers ──
+echo "── Shader compilers ──"
 check "slangc"            "slangc --version"                           "slang"   version
 check "glslangValidator"  "glslangValidator --version"                  "Glslang" version
 check "MSC"               "metal-shaderconverter --version 2>&1 || echo MSC" "MSC" version
 check "MSC lib"           "/usr/local/lib/libmetalirconverter.dylib"    ""        path
 
 echo ""
-# ── SPIR-V 工具链 ──
-echo "── SPIR-V 工具链 ──"
+# ── SPIR-V toolchain ──
+echo "── SPIR-V toolchain ──"
 for tool in spirv-as spirv-dis spirv-val spirv-opt spirv-cross spirv-link; do
     check "$tool" "$tool --version 2>&1 || echo SPIRV" "SPIRV" version
 done
 
 echo ""
-# ── 构建工具 ──
-echo "── 构建工具链 ──"
+# ── Build tools ──
+echo "── Build toolchain ──"
 check "dotnet"     "dotnet --version"    "10\."  version
 check "rustc"      "rustc --version"     "rustc" version
 check "cargo"      "cargo --version"     "cargo" version
 check "devkitPro"  "/opt/devkitpro"      ""       path
 
 echo ""
-# ── 端到端 Path A 验证 ──
-echo "── 端到端验证（Path A: Slang→DXIL→MSC→metallib）──"
+# ── End-to-end Path A validation ──
+echo "── End-to-end validation (Path A: Slang→DXIL→MSC→metallib)──"
 TMPDIR=$(mktemp -d)
 cat > "$TMPDIR/test.glsl" << 'GLSLEOF'
 #version 460
@@ -105,7 +105,7 @@ rm -rf "$TMPDIR"
 
 echo ""
 echo "============================================"
-echo " 结果: ${GREEN}$PASS 通过${NC} / ${RED}$FAIL 失败${NC} / ${YELLOW}$SKIP 跳过${NC}"
+echo " Result: ${GREEN}$PASS passed${NC} / ${RED}$FAIL failed${NC} / ${YELLOW}$SKIP skipped${NC}"
 echo "============================================"
 
 if [ "$FAIL" -gt 0 ]; then

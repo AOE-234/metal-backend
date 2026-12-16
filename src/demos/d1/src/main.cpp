@@ -48,11 +48,11 @@ std::string ErrorToString(NS::Error* error)
 {
     if (error == nullptr)
     {
-        return "未知错误";
+        return "Unknown error";
     }
 
     NS::String* description = error->localizedDescription();
-    return description != nullptr ? description->utf8String() : "未知错误";
+    return description != nullptr ? description->utf8String() : "Unknown error";
 }
 }
 
@@ -63,7 +63,7 @@ int main()
     MTL::Device* device = MTL::CreateSystemDefaultDevice();
     if (device == nullptr)
     {
-        std::cerr << "无法创建 MTLDevice。\n";
+        std::cerr << "Failed to create MTLDevice.\n";
         pool->drain();
         return 1;
     }
@@ -71,7 +71,7 @@ int main()
     MTL::CommandQueue* command_queue = device->newCommandQueue();
     if (command_queue == nullptr)
     {
-        std::cerr << "无法创建 MTLCommandQueue。\n";
+        std::cerr << "Failed to create MTLCommandQueue.\n";
         pool->drain();
         return 1;
     }
@@ -117,7 +117,7 @@ int main()
     MTL::Library* library = device->newLibrary(source, nullptr, &error);
     if (library == nullptr)
     {
-        std::cerr << "无法编译内嵌 MSL: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to compile embedded MSL: " << ErrorToString(error) << "\n";
         pool->drain();
         return 1;
     }
@@ -126,7 +126,7 @@ int main()
     MTL::Function* fragment_function = library->newFunction(MTLSTR("fragmentMain"));
     if (vertex_function == nullptr || fragment_function == nullptr)
     {
-        std::cerr << "无法从 Library 中取出着色器入口。\n";
+        std::cerr << "Failed to retrieve shader entry points from Library.\n";
         pool->drain();
         return 1;
     }
@@ -139,7 +139,7 @@ int main()
     MTL::RenderPipelineState* pipeline_state = device->newRenderPipelineState(pipeline_descriptor, &error);
     if (pipeline_state == nullptr)
     {
-        std::cerr << "无法创建 RenderPipelineState: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create RenderPipelineState: " << ErrorToString(error) << "\n";
         pool->drain();
         return 1;
     }
@@ -152,7 +152,7 @@ int main()
     MTL::Texture* color_texture = device->newTexture(texture_descriptor);
     if (color_texture == nullptr)
     {
-        std::cerr << "无法创建离屏纹理。\n";
+        std::cerr << "Failed to create offscreen texture.\n";
         pool->drain();
         return 1;
     }
@@ -183,13 +183,13 @@ int main()
     const std::filesystem::path output_path = std::filesystem::path("out") / "triangle.ppm";
     if (!WritePpm(output_path, pixels))
     {
-        std::cerr << "无法写出离屏渲染结果: " << output_path << "\n";
+        std::cerr << "Failed to write offscreen rendering output: " << output_path << "\n";
         pool->drain();
         return 1;
     }
 
-    std::cout << "D1 离屏渲染完成: " << output_path << "\n";
-    std::cout << "设备: " << device->name()->utf8String() << "\n";
+    std::cout << "D1 offscreen rendering complete: " << output_path << "\n";
+    std::cout << "Device: " << device->name()->utf8String() << "\n";
 
     pool->drain();
     return 0;

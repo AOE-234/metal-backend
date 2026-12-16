@@ -33,8 +33,8 @@ all: build
 build:
 	@mkdir -p build out
 	@if [ ! -f "$(METAL_CPP_DIR)/Metal/Metal.hpp" ]; then \
-		echo "未找到 metal-cpp: $(METAL_CPP_DIR)"; \
-		echo "请设置 METAL_CPP_DIR 指向 Metal.hpp 所在目录。"; \
+		echo "metal-cpp not found: $(METAL_CPP_DIR)"; \
+		echo "Set METAL_CPP_DIR to the directory containing Metal.hpp."; \
 		exit 1; \
 	fi
 	$(SLANGC) $(SHADER) -target dxil -entry vertexMain -stage vertex -profile sm_6_0 -o $(VERT_DXIL)
@@ -53,9 +53,9 @@ evidence: build
 	cp $(VERT_REFLECT) $(EVIDENCE_VERT_REFLECT)
 	cp $(FRAG_REFLECT) $(EVIDENCE_FRAG_REFLECT)
 	sips -s format png $(EVIDENCE_PPM) --out $(EVIDENCE_PNG) >/dev/null
-	@printf '{\n  "task": "P2.4",\n  "demo": "D2",\n  "scene": "Textured Quad offscreen validation",\n  "shader_path": "path-a-metallib",\n  "artifacts": ["%s", "%s", "%s", "%s", "%s", "%s", "%s"],\n  "notes": "Path A 已生成 vertex/fragment metallib，运行期通过 metal_irconverter_runtime 约定绑定顶层参数缓冲，离屏 PPM 已转换为 PNG。"\n}\n' \
+	@printf '{\n  "task": "P2.4",\n  "demo": "D2",\n  "scene": "Textured Quad offscreen validation",\n  "shader_path": "path-a-metallib",\n  "artifacts": ["%s", "%s", "%s", "%s", "%s", "%s", "%s"],\n  "notes": "Path A generated vertex/fragment metallibs. The top-level argument buffer is bound at runtime per metal_irconverter_runtime conventions. The offscreen PPM was converted to PNG."\n}\n' \
 		"$(EVIDENCE_REPO_DIR)/P2.4-d2-textured-quad.ppm" "$(EVIDENCE_REPO_DIR)/P2.4-d2-textured-quad.png" "$(EVIDENCE_REPO_DIR)/P2.4-run.txt" "$(EVIDENCE_REPO_DIR)/P2.4-vertex-reflection.json" "$(EVIDENCE_REPO_DIR)/P2.4-fragment-reflection.json" "src/demos/d2/$(VERT_METALLIB)" "src/demos/d2/$(FRAG_METALLIB)" > $(EVIDENCE_META)
-	@echo "已生成验证证据:"
+	@echo "Validation evidence generated:"
 	@echo "  $(EVIDENCE_PPM)"
 	@echo "  $(EVIDENCE_PNG)"
 	@echo "  $(EVIDENCE_RUN)"

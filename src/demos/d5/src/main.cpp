@@ -53,7 +53,7 @@ struct alignas(16) PlaneUniformData
     float _pad0;
 };
 
-static_assert(sizeof(PlaneUniformData) == 176, "PlaneUniformData 大小必须为 176 字节");
+static_assert(sizeof(PlaneUniformData) == 176, "PlaneUniformData must be 176 bytes");
 
 struct PlaneVertex
 {
@@ -222,11 +222,11 @@ std::string ErrorToString(NS::Error* error)
 {
     if (error == nullptr)
     {
-        return "未知错误";
+        return "Unknown error";
     }
 
     NS::String* description = error->localizedDescription();
-    return description != nullptr ? description->utf8String() : "未知错误";
+    return description != nullptr ? description->utf8String() : "Unknown error";
 }
 
 float Clamp01(float value)
@@ -695,7 +695,7 @@ MTL::RenderPipelineState* BuildSkyPipeline(MTL::Device* device,
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(descriptor, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建 Skybox 管线: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create Skybox pipeline: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -732,7 +732,7 @@ MTL::RenderPipelineState* BuildPlanePipeline(MTL::Device* device,
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(descriptor, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建 Plane 管线: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create Plane pipeline: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -752,7 +752,7 @@ std::vector<Pixel> RenderScene(MTL::Device* device,
     MTL::Function* plane_fragment = library->newFunction(MTLSTR("planeFragment"));
     if (sky_vertex == nullptr || sky_fragment == nullptr || plane_vertex == nullptr || plane_fragment == nullptr)
     {
-        std::cerr << "无法创建 D5 着色器入口函数。\n";
+        std::cerr << "Failed to create D5 shader entry point functions.\n";
         return {};
     }
 
@@ -781,7 +781,7 @@ std::vector<Pixel> RenderScene(MTL::Device* device,
     MTL::SamplerState* sky_sampler = device->newSamplerState(sky_sampler_descriptor);
     if (plane_sampler == nullptr || sky_sampler == nullptr)
     {
-        std::cerr << "无法创建采样器状态。\n";
+        std::cerr << "Failed to create sampler state.\n";
         return {};
     }
 
@@ -789,7 +789,7 @@ std::vector<Pixel> RenderScene(MTL::Device* device,
         device->newBuffer(kPlaneVertices, sizeof(kPlaneVertices), MTL::ResourceStorageModeShared);
     if (plane_vertex_buffer == nullptr)
     {
-        std::cerr << "无法创建 D5 顶点缓冲。\n";
+        std::cerr << "Failed to create D5 vertex buffer.\n";
         return {};
     }
 
@@ -804,7 +804,7 @@ std::vector<Pixel> RenderScene(MTL::Device* device,
         panel_uniform_buffers[index] = device->newBuffer(&uniform_data, sizeof(PlaneUniformData), MTL::ResourceStorageModeShared);
         if (panel_uniform_buffers[index] == nullptr)
         {
-            std::cerr << "无法创建 D5 Uniform Buffer。\n";
+            std::cerr << "Failed to create D5 Uniform Buffer.\n";
             return {};
         }
     }
@@ -839,7 +839,7 @@ std::vector<Pixel> RenderScene(MTL::Device* device,
     MTL::Texture* depth_texture = device->newTexture(depth_descriptor);
     if (resolve_texture == nullptr || color_texture == nullptr || depth_texture == nullptr)
     {
-        std::cerr << "无法创建 D5 渲染目标纹理。\n";
+        std::cerr << "Failed to create D5 render target textures.\n";
         return {};
     }
 
@@ -972,16 +972,16 @@ int main()
     MTL::Device* device = MTL::CreateSystemDefaultDevice();
     if (device == nullptr)
     {
-        std::cerr << "无法创建 MTLDevice。\n";
+        std::cerr << "Failed to create MTLDevice.\n";
         pool->drain();
         return 1;
     }
-    std::cout << "设备: " << device->name()->utf8String() << "\n";
+    std::cout << "Device: " << device->name()->utf8String() << "\n";
 
     MTL::CommandQueue* command_queue = device->newCommandQueue();
     if (command_queue == nullptr)
     {
-        std::cerr << "无法创建 MTLCommandQueue。\n";
+        std::cerr << "Failed to create MTLCommandQueue.\n";
         pool->drain();
         return 1;
     }
@@ -991,22 +991,22 @@ int main()
     MTL::Library* library = device->newLibrary(source, nullptr, &error);
     if (library == nullptr)
     {
-        std::cerr << "MSL 编译失败: " << ErrorToString(error) << "\n";
+        std::cerr << "MSL compilation failed: " << ErrorToString(error) << "\n";
         pool->drain();
         return 1;
     }
-    std::cout << "MSL 着色器编译通过\n";
+    std::cout << "MSL shaders compiled successfully\n";
 
     MTL::Texture* albedo_texture = CreateAlbedoTexture(device);
     MTL::Texture* normal_texture = CreateNormalTexture(device);
     MTL::Texture* skybox_texture = CreateSkyboxTexture(device);
     if (albedo_texture == nullptr || normal_texture == nullptr || skybox_texture == nullptr)
     {
-        std::cerr << "无法创建 D5 所需纹理。\n";
+        std::cerr << "Failed to create required D5 textures.\n";
         pool->drain();
         return 1;
     }
-    std::cout << "纹理已创建: albedo=160x160, normal=160x160, cubemap=96x96x6\n";
+    std::cout << "Textures created: albedo=160x160, normal=160x160, cubemap=96x96x6\n";
 
     MTL::DepthStencilDescriptor* depth_stencil_descriptor = MTL::DepthStencilDescriptor::alloc()->init();
     depth_stencil_descriptor->setDepthCompareFunction(MTL::CompareFunctionLess);
@@ -1014,7 +1014,7 @@ int main()
     MTL::DepthStencilState* depth_stencil_state = device->newDepthStencilState(depth_stencil_descriptor);
     if (depth_stencil_state == nullptr)
     {
-        std::cerr << "无法创建深度状态对象。\n";
+        std::cerr << "Failed to create depth state object.\n";
         pool->drain();
         return 1;
     }
@@ -1058,23 +1058,23 @@ int main()
 
     if (!WritePpm(showcase_path, kSceneWidth, kSceneHeight, showcase_pixels))
     {
-        std::cerr << "无法写出 D5 展示图: " << showcase_path << "\n";
+        std::cerr << "Failed to write D5 showcase image: " << showcase_path << "\n";
         pool->drain();
         return 1;
     }
     if (!WritePpm(compare_path, kSceneWidth * 2, kSceneHeight, compare_pixels))
     {
-        std::cerr << "无法写出 D5 MSAA 对比图: " << compare_path << "\n";
+        std::cerr << "Failed to write D5 MSAA comparison image: " << compare_path << "\n";
         pool->drain();
         return 1;
     }
 
-    std::cout << "D5 增强绘制完成: 左侧平面关闭法线扰动, 右侧平面开启法线贴图\n";
-    std::cout << "天空盒已切换为连续天空/地平线 Cubemap\n";
-    std::cout << "MSAA 对比已导出: 左=1x, 右=4x, 差异像素="
+    std::cout << "D5 enhanced rendering complete: normal perturbation disabled on the left plane, normal mapping enabled on the right plane\n";
+    std::cout << "Skybox switched to a seamless sky/horizon Cubemap\n";
+    std::cout << "MSAA comparison exported: left=1x, right=4x, differing pixels="
               << compare_stats.changedPixels
-              << ", 平均通道差=" << compare_stats.averageChannelDifference << "\n";
-    std::cout << "D5 离屏渲染完成: " << showcase_path << " + " << compare_path << "\n";
+              << ", mean channel difference=" << compare_stats.averageChannelDifference << "\n";
+    std::cout << "D5 offscreen rendering complete: " << showcase_path << " + " << compare_path << "\n";
 
     pool->drain();
     return 0;

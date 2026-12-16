@@ -1,8 +1,8 @@
 #!/bin/bash
-# test_real_cs_path_a.sh — P1.8: 真实/近真实计算着色器 Path A 测试
-# 数据源: Ryujinx 缓存扫描 + deko3d compute 样本 + 规整 Slang compute 语料
-# 目标: 验证计算阶段 Path A 管线不崩，并记录真实缓存是否存在 compute 样本
-# 用法: bash tools/test_real_cs_path_a.sh
+# test_real_cs_path_a.sh — P1.8: Path A tests with real-world/representative compute shaders
+# Data sources: Ryujinx cache scan + deko3d compute samples + normalized Slang compute corpus
+# Goal: Verify the Path A compute pipeline runs without crashing and record whether the actual cache contains compute samples
+# Usage: bash tools/test_real_cs_path_a.sh
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -33,13 +33,13 @@ else
 fi
 
 echo "============================================"
-echo " P1.8 — 真实/近真实计算着色器 Path A 测试"
-echo " 时间: $(date '+%Y-%m-%d %H:%M:%S')"
+echo " P1.8 — Path A tests with real-world/representative compute shaders"
+echo " Time: $(date '+%Y-%m-%d %H:%M:%S')"
 echo "============================================"
 echo ""
 
-# ── Path A 管线函数 ──
-# 参数: $1=名称 $2=源文件路径 $3=来源类型(slang|glsl)
+# ── Path A pipeline function ──
+# Arguments: $1=name $2=source file path $3=source type(slang|glsl)
 run_path_a_compute() {
     local name="$1"
     local src="$2"
@@ -49,11 +49,11 @@ run_path_a_compute() {
     TOTAL=$((TOTAL + 1))
 
     echo -e "${CYAN}[$TOTAL] ${name}${NC}"
-    echo -e "   来源: $src"
-    echo -e "   类型: $kind"
+    echo -e "   Source: $src"
+    echo -e "   Type: $kind"
 
     if [ ! -f "$src" ]; then
-        echo -e "   ${RED}FAIL${NC} — 文件不存在"
+        echo -e "   ${RED}FAIL${NC} — file does not exist"
         FAIL=$((FAIL + 1))
         echo ""
         return 1
@@ -61,7 +61,7 @@ run_path_a_compute() {
 
     local src_size
     src_size=$(wc -c < "$src")
-    echo -e "   源文件大小: $src_size bytes"
+    echo -e "   Source file size: $src_size bytes"
 
     echo -n "   [slangc→DXIL]     ... "
     if slangc "$src" -target dxil -entry main -stage compute -profile cs_6_0 -o "$dxil" 2>"$TMPDIR/${name}_slang.err"; then
@@ -72,17 +72,17 @@ run_path_a_compute() {
             if [ -s "$TMPDIR/${name}_slang.err" ]; then
                 local warn_msg
                 warn_msg=$(head -3 "$TMPDIR/${name}_slang.err" | tr '\n' ' ')
-                echo -e "   ${YELLOW}slangc 提示: $warn_msg${NC}"
+                echo -e "   ${YELLOW}slangc warning: $warn_msg${NC}"
             fi
         else
-            echo -e "${RED}FAIL${NC} (未生成 DXIL 或 DXIL 为空)"
+            echo -e "${RED}FAIL${NC} (DXIL missing or empty)"
             FAIL=$((FAIL + 1))
             echo ""
             return 1
         fi
     else
         local err_msg
-        err_msg=$(head -3 "$TMPDIR/${name}_slang.err" 2>/dev/null | tr '\n' ' ' || echo "未知错误")
+        err_msg=$(head -3 "$TMPDIR/${name}_slang.err" 2>/dev/null | tr '\n' ' ' || echo "Unknown error")
         echo -e "${RED}FAIL${NC} (slangc)"
         echo -e "   ${YELLOW}${err_msg}${NC}"
         FAIL=$((FAIL + 1))
@@ -100,20 +100,20 @@ run_path_a_compute() {
                 echo -e "${GREEN}OK${NC} ($dxil_size → $ml_size bytes)"
                 PASS=$((PASS + 1))
             else
-                echo -e "${RED}FAIL${NC} (metallib 未大于 DXIL: $ml_size ≤ $dxil_size)"
+                echo -e "${RED}FAIL${NC} (metallib no larger than DXIL: $ml_size ≤ $dxil_size)"
                 FAIL=$((FAIL + 1))
                 echo ""
                 return 1
             fi
         else
-            echo -e "${RED}FAIL${NC} (未生成 metallib 或 metallib 为空)"
+            echo -e "${RED}FAIL${NC} (metallib missing or empty)"
             FAIL=$((FAIL + 1))
             echo ""
             return 1
         fi
     else
         local err_msg
-        err_msg=$(head -3 "$TMPDIR/${name}_msc.err" 2>/dev/null | tr '\n' ' ' || echo "未知错误")
+        err_msg=$(head -3 "$TMPDIR/${name}_msc.err" 2>/dev/null | tr '\n' ' ' || echo "Unknown error")
         echo -e "${RED}FAIL${NC} (MSC)"
         echo -e "   ${YELLOW}${err_msg}${NC}"
         FAIL=$((FAIL + 1))
@@ -121,13 +121,13 @@ run_path_a_compute() {
         return 1
     fi
 
-    echo -e "   ${GREEN}Path A 端到端 PASS${NC}"
+    echo -e "   ${GREEN}Path A end-to-end PASS${NC}"
     echo ""
     return 0
 }
 
-# ── Path A 对照样本：预期不走主线的输入只记录为预期问题 ──
-# 参数: $1=名称 $2=源文件路径 $3=原因
+# ── Path A comparison samples: Only log inputs outside the expected main path as expected issues ──
+# Arguments: $1=name $2=source file path $3=reason
 check_expected_path_a_issue() {
     local name="$1"
     local src="$2"
@@ -136,10 +136,10 @@ check_expected_path_a_issue() {
     TOTAL=$((TOTAL + 1))
 
     echo -e "${CYAN}[$TOTAL] ${name}${NC}"
-    echo -e "   来源: $src"
+    echo -e "   Source: $src"
 
     if [ ! -f "$src" ]; then
-        echo -e "   ${YELLOW}跳过${NC} — 文件不存在"
+        echo -e "   ${YELLOW}SKIP${NC} — file does not exist"
         SKIP=$((SKIP + 1))
         echo ""
         return 0
@@ -150,22 +150,22 @@ check_expected_path_a_issue() {
         if [ -s "$dxil" ]; then
             local dxil_size
             dxil_size=$(wc -c < "$dxil")
-            echo -e "${YELLOW}意外可用${NC} ($dxil_size bytes)"
-            echo -e "   ${YELLOW}说明: $reason 已不再复现，可考虑后续改为正式通过样本${NC}"
+            echo -e "${YELLOW}Unexpected success${NC} ($dxil_size bytes)"
+            echo -e "   ${YELLOW}Note: $reason no longer reproduces, consider promoting this to a passing sample later${NC}"
             SKIP=$((SKIP + 1))
         else
             local warn_msg
-            warn_msg=$(head -3 "$TMPDIR/${name}_slang.err" 2>/dev/null | tr '\n' ' ' || echo "无错误输出")
-            echo -e "${YELLOW}预期问题${NC} (slangc 返回 0 但无 DXIL)"
-            echo -e "   ${YELLOW}原因: $reason${NC}"
+            warn_msg=$(head -3 "$TMPDIR/${name}_slang.err" 2>/dev/null | tr '\n' ' ' || echo "No error output")
+            echo -e "${YELLOW}Expected issue${NC} (slangc returned 0 but produced no DXIL)"
+            echo -e "   ${YELLOW}Reason: $reason${NC}"
             echo -e "   ${YELLOW}${warn_msg}${NC}"
             SKIP=$((SKIP + 1))
         fi
     else
         local err_msg
-        err_msg=$(head -3 "$TMPDIR/${name}_slang.err" 2>/dev/null | tr '\n' ' ' || echo "未知错误")
-        echo -e "${YELLOW}预期问题${NC} (slangc 失败)"
-        echo -e "   ${YELLOW}原因: $reason${NC}"
+        err_msg=$(head -3 "$TMPDIR/${name}_slang.err" 2>/dev/null | tr '\n' ' ' || echo "Unknown error")
+        echo -e "${YELLOW}Expected issue${NC} (slangc failed)"
+        echo -e "   ${YELLOW}Reason: $reason${NC}"
         echo -e "   ${YELLOW}${err_msg}${NC}"
         SKIP=$((SKIP + 1))
     fi
@@ -173,17 +173,17 @@ check_expected_path_a_issue() {
     return 0
 }
 
-# ── MSL kernel 检测函数（仅报告，不跑 Path A）──
+# ── MSL kernel detection function (report only, skip Path A)──
 check_compute_msl() {
     local name="$1"
     local src="$2"
     TOTAL=$((TOTAL + 1))
 
     echo -e "${CYAN}[$TOTAL] ${name}${NC}"
-    echo -e "   来源: $src"
+    echo -e "   Source: $src"
 
     if [ ! -f "$src" ]; then
-        echo -e "   ${YELLOW}跳过${NC} — 文件不存在"
+        echo -e "   ${YELLOW}SKIP${NC} — file does not exist"
         SKIP=$((SKIP + 1))
         echo ""
         return 0
@@ -194,19 +194,19 @@ check_compute_msl() {
     src_lines=$(wc -l < "$src")
 
     if grep -q "metal_stdlib" "$src" 2>/dev/null && grep -q "kernel" "$src" 2>/dev/null; then
-        echo -e "   大小: $src_size bytes ($src_lines 行)"
-        echo -e "   ${GREEN}MSL kernel 有效${NC} (含 metal_stdlib + kernel)"
-        echo -e "   ${YELLOW}跳过${NC} — MSL→metallib 需 xcrun metal (完整 Xcode)"
+        echo -e "   Size: $src_size bytes ($src_lines lines)"
+        echo -e "   ${GREEN}Valid MSL kernel${NC} (contains metal_stdlib + kernel)"
+        echo -e "   ${YELLOW}SKIP${NC} — MSL→metallib requires xcrun metal (full Xcode)"
         SKIP=$((SKIP + 1))
     else
-        echo -e "   ${YELLOW}非 Compute MSL${NC} (缺少 metal_stdlib 或 kernel 关键字)"
+        echo -e "   ${YELLOW}Non-compute MSL${NC} (missing metal_stdlib or kernel keyword)"
         SKIP=$((SKIP + 1))
     fi
     echo ""
     return 0
 }
 
-echo "══ 第一部分: Ryujinx 本地缓存 compute 侦察 ══"
+echo "══ Part 1: Scan local Ryujinx cache for compute shaders ══"
 echo ""
 
 RYUJINX_ROOT="$HOME/Library/Application Support/Ryujinx"
@@ -238,12 +238,12 @@ if [ "$RYUJINX_COMPUTE_FOUND" -eq 0 ]; then
     TOTAL=$((TOTAL + 1))
     SKIP=$((SKIP + 1))
     echo -e "${CYAN}[$TOTAL] ryujinx_compute_cache_scan${NC}"
-    echo -e "   ${YELLOW}未发现真实 Ryujinx compute MSL / compute shader dump${NC}"
-    echo -e "   ${YELLOW}说明: 当前本地缓存仅有 Vertex/Fragment；P1.8 使用 deko3d 近真实 compute 与规整 Slang 样本继续验证 Path A${NC}"
+    echo -e "   ${YELLOW}No real-world Ryujinx compute MSL / compute shader dump found${NC}"
+    echo -e "   ${YELLOW}Note: The local cache currently contains only Vertex/Fragment shaders. P1.8 continues Path A validation with representative deko3d compute and normalized Slang samples${NC}"
     echo ""
 fi
 
-echo "══ 第二部分: deko3d 近真实 compute 样本 ══"
+echo "══ Part 2: Representative deko3d compute samples ══"
 echo ""
 
 RAW_SINE="$HOME/autommes/deko3d_slang_poc/test_output/real_deko3d_sinewave.glsl.slang"
@@ -277,7 +277,7 @@ void main(uint3 dispatch_id : SV_DispatchThreadID, uint3 group_id : SV_GroupID)
 SLANG
 run_path_a_compute "deko3d_sinewave_normalized_cs" "$TMPDIR/cs_sinewave_normalized.slang" "slang" || true
 
-echo "══ 第三部分: 内嵌 compute 特性覆盖 → Path A ══"
+echo "══ Part 3: Embedded compute feature coverage → Path A ══"
 echo ""
 
 cat > "$TMPDIR/cs_min_rwbuffer.slang" << 'SLANG'
@@ -360,16 +360,16 @@ void main() {
 }
 GLSL
 check_expected_path_a_issue "glsl_compute_std430_control" "$TMPDIR/cs_glsl_control.comp.glsl" \
-    "GLSL compute 的 std430/storage buffer 属于 Path C 对照语料；Path A 主线应由 CommandMapper 输出 Slang 原生语法" || true
+    "GLSL compute std430/storage buffers belong to the Path C comparison corpus. CommandMapper should emit native Slang syntax for the main Path A pipeline" || true
 
 echo "============================================"
-echo -e " 结果: ${GREEN}$PASS Path A 通过${NC} / ${RED}$FAIL 失败${NC} / ${YELLOW}$SKIP 侦察或预期问题${NC} / 总计 $TOTAL"
+echo -e " Result: ${GREEN}$PASS Path A passed${NC} / ${RED}$FAIL failed${NC} / ${YELLOW}$SKIP scans or expected issues${NC} / Total $TOTAL"
 echo ""
 if [ "$FAIL" -eq 0 ]; then
-    echo -e " ${GREEN}计算阶段管线不崩！${NC}规整 Slang compute 样本均通过 Path A 编译"
-    echo -e " ${YELLOW}注: 当前本地 Ryujinx 缓存未发现 compute；GLSL std430 compute 仅作为 Path C 对照语料${NC}"
+    echo -e " ${GREEN}Compute pipeline ran without crashing!${NC} All normalized Slang compute samples compiled successfully via Path A"
+    echo -e " ${YELLOW}Note: No compute shaders found in the current local Ryujinx cache. GLSL std430 compute shaders serve only as Path C comparison samples${NC}"
 else
-    echo -e " ${RED}$FAIL 个计算着色器编译失败${NC}"
+    echo -e " ${RED}$FAIL compute shaders failed to compile${NC}"
 fi
 echo "============================================"
 

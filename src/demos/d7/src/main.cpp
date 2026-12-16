@@ -87,10 +87,10 @@ struct PerfStats
     std::uint32_t finalInstanceCount;
 };
 
-static_assert(sizeof(Particle) == 48, "Particle 大小必须为 48 字节");
-static_assert(sizeof(DrawArgs) == 16, "DrawArgs 大小必须为 16 字节");
-static_assert(sizeof(SimParams) == 32, "SimParams 大小必须为 32 字节");
-static_assert(sizeof(RenderParams) == 16, "RenderParams 大小必须为 16 字节");
+static_assert(sizeof(Particle) == 48, "Particle must be 48 bytes");
+static_assert(sizeof(DrawArgs) == 16, "DrawArgs must be 16 bytes");
+static_assert(sizeof(SimParams) == 32, "SimParams must be 32 bytes");
+static_assert(sizeof(RenderParams) == 16, "RenderParams must be 16 bytes");
 
 const char* kRenderShaderSource = R"(
 #include <metal_stdlib>
@@ -164,11 +164,11 @@ std::string ErrorToString(NS::Error* error)
 {
     if (error == nullptr)
     {
-        return "未知错误";
+        return "Unknown error";
     }
 
     NS::String* description = error->localizedDescription();
-    return description != nullptr ? description->utf8String() : "未知错误";
+    return description != nullptr ? description->utf8String() : "Unknown error";
 }
 
 bool WritePpm(const std::filesystem::path& outputPath, const std::vector<Pixel>& pixels)
@@ -202,7 +202,7 @@ MTL::Library* LoadMetallib(MTL::Device* device, const char* path)
     MTL::Library* library = device->newLibrary(libraryPath, &error);
     if (library == nullptr)
     {
-        std::cerr << "无法加载 metallib " << path << ": " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to load metallib " << path << ": " << ErrorToString(error) << "\n";
     }
     return library;
 }
@@ -301,14 +301,14 @@ MTL::ComputePipelineState* BuildComputePipeline(MTL::Device* device, MTL::Librar
     MTL::Function* function = library->newFunction(MTLSTR("main"));
     if (function == nullptr)
     {
-        std::cerr << "无法从 compute metallib 中取出入口函数 main。\n";
+        std::cerr << "Failed to retrieve the main entry point from the compute metallib.\n";
         return nullptr;
     }
 
     MTL::ComputePipelineState* pipeline = device->newComputePipelineState(function, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建 ComputePipelineState: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create ComputePipelineState: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -320,7 +320,7 @@ MTL::RenderPipelineState* BuildRenderPipeline(MTL::Device* device, MTL::Library*
     MTL::Function* fragmentFunction = library->newFunction(MTLSTR("particleFragment"));
     if (vertexFunction == nullptr || fragmentFunction == nullptr)
     {
-        std::cerr << "无法从内嵌 MSL 中取出粒子渲染入口。\n";
+        std::cerr << "Failed to retrieve particle rendering entry points from embedded MSL.\n";
         return nullptr;
     }
 
@@ -339,7 +339,7 @@ MTL::RenderPipelineState* BuildRenderPipeline(MTL::Device* device, MTL::Library*
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(descriptor, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建 RenderPipelineState: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create RenderPipelineState: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -352,18 +352,18 @@ int main()
     MTL::Device* device = MTL::CreateSystemDefaultDevice();
     if (device == nullptr)
     {
-        std::cerr << "无法创建 MTLDevice。\n";
+        std::cerr << "Failed to create MTLDevice.\n";
         pool->drain();
         return 1;
     }
 
     const std::string deviceName = device->name()->utf8String();
-    std::cout << "设备: " << deviceName << "\n";
+    std::cout << "Device: " << deviceName << "\n";
 
     MTL::CommandQueue* commandQueue = device->newCommandQueue();
     if (commandQueue == nullptr)
     {
-        std::cerr << "无法创建 MTLCommandQueue。\n";
+        std::cerr << "Failed to create MTLCommandQueue.\n";
         pool->drain();
         return 1;
     }
@@ -374,14 +374,14 @@ int main()
         pool->drain();
         return 1;
     }
-    std::cout << "Path A compute metallib 加载通过\n";
+    std::cout << "Path A compute metallib loaded successfully\n";
 
     NS::Error* error = nullptr;
     NS::String* renderSource = NS::String::string(kRenderShaderSource, NS::UTF8StringEncoding);
     MTL::Library* renderLibrary = device->newLibrary(renderSource, nullptr, &error);
     if (renderLibrary == nullptr)
     {
-        std::cerr << "粒子渲染 MSL 编译失败: " << ErrorToString(error) << "\n";
+        std::cerr << "Particle rendering MSL compilation failed: " << ErrorToString(error) << "\n";
         pool->drain();
         return 1;
     }
@@ -419,7 +419,7 @@ int main()
     MTL::Buffer* renderParamsBuffer = MakeSharedBuffer(device, &renderParams, sizeof(renderParams));
     if (particleBuffer == nullptr || indirectArgsBuffer == nullptr || simParamsBuffer == nullptr || renderParamsBuffer == nullptr)
     {
-        std::cerr << "无法创建 D7 所需缓冲区。\n";
+        std::cerr << "Failed to create required D7 buffers.\n";
         pool->drain();
         return 1;
     }
@@ -427,7 +427,7 @@ int main()
     MTL::Texture* colorTexture = MakeColorTexture(device);
     if (colorTexture == nullptr)
     {
-        std::cerr << "无法创建 D7 离屏颜色纹理。\n";
+        std::cerr << "Failed to create D7 offscreen color texture.\n";
         pool->drain();
         return 1;
     }
@@ -442,7 +442,7 @@ int main()
     MTL::Buffer* computeArgumentBuffer = MakeSharedBuffer(device, computeEntries, sizeof(computeEntries));
     if (computeArgumentBuffer == nullptr)
     {
-        std::cerr << "无法创建 D7 compute 参数缓冲。\n";
+        std::cerr << "Failed to create D7 compute argument buffer.\n";
         pool->drain();
         return 1;
     }
@@ -452,8 +452,8 @@ int main()
     std::uint32_t maxInstanceCount = 0;
     std::uint32_t finalInstanceCount = 0;
 
-    std::cout << "D7 粒子数: " << kParticleCount << "\n";
-    std::cout << "CPU 每帧提交: compute dispatch 1 次 + indirect draw 1 次\n";
+    std::cout << "D7 particle count: " << kParticleCount << "\n";
+    std::cout << "CPU submissions per frame: 1 compute dispatch + 1 indirect draw\n";
 
     for (std::uint32_t frameIndex = 0; frameIndex < kSampleFrames; ++frameIndex)
     {
@@ -468,7 +468,7 @@ int main()
         MTL::CommandBuffer* commandBuffer = commandQueue->commandBuffer();
         if (commandBuffer == nullptr)
         {
-            std::cerr << "无法创建 MTLCommandBuffer。\n";
+            std::cerr << "Failed to create MTLCommandBuffer.\n";
             pool->drain();
             return 1;
         }
@@ -521,7 +521,7 @@ int main()
     std::filesystem::create_directories("out");
     if (!WritePpm(std::filesystem::path("out") / "gpu_driven.ppm", pixels))
     {
-        std::cerr << "无法写出 D7 离屏结果。\n";
+        std::cerr << "Failed to write D7 offscreen output.\n";
         pool->drain();
         return 1;
     }
@@ -536,16 +536,16 @@ int main()
     };
     if (!WritePerfJson(std::filesystem::path("out") / "gpu_driven_perf.json", deviceName, stats))
     {
-        std::cerr << "无法写出 D7 性能记录。\n";
+        std::cerr << "Failed to write D7 performance log.\n";
         pool->drain();
         return 1;
     }
 
-    std::cout << "D7 GPU-Driven 完成: out/gpu_driven.ppm\n";
+    std::cout << "D7 GPU-Driven complete: out/gpu_driven.ppm\n";
     std::cout << std::fixed << std::setprecision(2)
-              << "平均 FPS: " << avgFps
-              << ", 平均帧时间: " << avgFrameMs << " ms"
-              << ", indirect instanceCount 范围: [" << minInstanceCount << ", " << maxInstanceCount << "]\n";
+              << "Average FPS: " << avgFps
+              << ", average frame time: " << avgFrameMs << " ms"
+              << ", indirect instanceCount range: [" << minInstanceCount << ", " << maxInstanceCount << "]\n";
 
     pool->drain();
     return 0;

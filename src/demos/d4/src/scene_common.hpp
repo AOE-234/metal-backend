@@ -10,7 +10,7 @@ namespace d4
 {
 
 // ============================================================================
-// 通用渲染尺寸与清屏色
+// Common render dimensions and clear color
 // ============================================================================
 constexpr std::uint32_t kOffscreenWidth = 512;
 constexpr std::uint32_t kOffscreenHeight = 512;
@@ -19,7 +19,7 @@ constexpr double kClearColorG = 0.08;
 constexpr double kClearColorB = 0.12;
 
 // ============================================================================
-// 像素结构（BGRA 读取）
+// Pixel structure (BGRA readback)
 // ============================================================================
 struct Pixel
 {
@@ -30,7 +30,7 @@ struct Pixel
 };
 
 // ============================================================================
-// 4×4 矩阵数学（列主序，与 Metal/MSL 对齐）
+// 4×4 matrix math (column-major, matching Metal/MSL)
 // ============================================================================
 struct alignas(16) Mat4
 {
@@ -160,7 +160,7 @@ inline Mat4 Mat4RotateX(float angle)
 }
 
 // ============================================================================
-// Uniform 数据与相机/光源配置
+// Uniform data and camera/light configuration
 // ============================================================================
 struct alignas(16) UniformData
 {
@@ -172,7 +172,7 @@ struct alignas(16) UniformData
     float _pad1;
 };
 
-static_assert(sizeof(UniformData) == 160, "UniformData 大小必须为 160 字节");
+static_assert(sizeof(UniformData) == 160, "UniformData must be 160 bytes");
 
 struct SceneMatrices
 {
@@ -214,7 +214,7 @@ inline UniformData BuildUniformData(float aspect, float angle_x, float angle_y)
 }
 
 // ============================================================================
-// 立方体顶点数据
+// Cube vertex data
 // ============================================================================
 struct Vertex
 {
@@ -293,7 +293,7 @@ inline std::vector<float> BuildNormalStream()
 }
 
 // ============================================================================
-// 手写 MSL 着色器源代码
+// Handwritten MSL shader source
 // ============================================================================
 inline constexpr const char* kShaderSource = R"(
 #include <metal_stdlib>

@@ -1,1 +1,1 @@
-// test_device.cpp — TODO: Phase 6 实现
+// test_device.cpp — TODO: Implement in Phase 6

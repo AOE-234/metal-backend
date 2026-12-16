@@ -1,8 +1,8 @@
 #!/bin/bash
-# test_real_vs_path_a.sh — P1.6: 真实游戏顶点着色器 Path A 测试
-# 数据源: deko3d 示例 GLSL + Ryujinx msl_dump MSL
-# 目标: 验证管线在真实着色器上不崩，非全特性覆盖
-# 用法: bash tools/test_real_vs_path_a.sh
+# test_real_vs_path_a.sh — P1.6: Path A tests with real-world game vertex shaders
+# Data sources: deko3d sample GLSL + Ryujinx msl_dump MSL
+# Goal: Verify the pipeline runs without crashing on real-world shaders, without exhaustive feature coverage
+# Usage: bash tools/test_real_vs_path_a.sh
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -16,7 +16,7 @@ FAIL=0
 SKIP=0
 TOTAL=0
 
-# ── 临时目录 ──
+# ── Temporary directory ──
 TMPDIR=""
 cleanup() {
     if [ -n "$TMPDIR" ] && [ -d "$TMPDIR" ]; then
@@ -34,13 +34,13 @@ else
 fi
 
 echo "============================================"
-echo " P1.6 — 真实顶点着色器 Path A 测试"
-echo " 时间: $(date '+%Y-%m-%d %H:%M:%S')"
+echo " P1.6 — Path A tests with real-world vertex shaders"
+echo " Time: $(date '+%Y-%m-%d %H:%M:%S')"
 echo "============================================"
 echo ""
 
-# ── Path A 管线函数 ──
-# 参数: $1=名称 $2=GLSL 文件路径 $3=预期结果 (pass|known_fail 描述)
+# ── Path A pipeline function ──
+# Arguments: $1=name $2=GLSL file path $3=expected result (pass|known_fail description)
 run_path_a() {
     local name="$1"
     local src="$2"
@@ -50,11 +50,11 @@ run_path_a() {
     TOTAL=$((TOTAL + 1))
 
     echo -e "${CYAN}[$TOTAL] ${name}${NC}"
-    echo -e "   来源: $src"
+    echo -e "   Source: $src"
 
-    # 检查文件存在
+    # Check that the file exists
     if [ ! -f "$src" ]; then
-        echo -e "   ${RED}FAIL${NC} — 文件不存在"
+        echo -e "   ${RED}FAIL${NC} — file does not exist"
         FAIL=$((FAIL + 1))
         echo ""
         return 1
@@ -62,9 +62,9 @@ run_path_a() {
 
     local src_size
     src_size=$(wc -c < "$src")
-    echo -e "   源文件大小: $src_size bytes"
+    echo -e "   Source file size: $src_size bytes"
 
-    # 步骤 1: GLSL → DXIL
+    # Step 1: GLSL → DXIL
     echo -n "   [slangc→DXIL]     ... "
     if slangc "$src" -target dxil -entry main -stage vertex -profile sm_6_0 -o "$dxil" 2>"$TMPDIR/${name}_slang.err"; then
         if [ -f "$dxil" ]; then
@@ -73,24 +73,24 @@ run_path_a() {
             if [ "$dxil_size" -gt 0 ]; then
                 echo -e "${GREEN}OK${NC} ($dxil_size bytes)"
             else
-                echo -e "${RED}FAIL${NC} (DXIL 文件为空)"
+                echo -e "${RED}FAIL${NC} (empty DXIL file)"
                 FAIL=$((FAIL + 1))
                 echo ""
                 return 1
             fi
         else
-            echo -e "${RED}FAIL${NC} (未生成 DXIL)"
+            echo -e "${RED}FAIL${NC} (no DXIL generated)"
             FAIL=$((FAIL + 1))
             echo ""
             return 1
         fi
     else
         local err_msg
-        err_msg=$(head -3 "$TMPDIR/${name}_slang.err" 2>/dev/null | tr '\n' ' ' || echo "未知错误")
+        err_msg=$(head -3 "$TMPDIR/${name}_slang.err" 2>/dev/null | tr '\n' ' ' || echo "Unknown error")
         if [[ "$expect" == known_fail* ]]; then
             local reason="${expect#known_fail:}"
-            echo -e "${YELLOW}预期失败${NC} (slangc)"
-            echo -e "   ${YELLOW}原因: ${reason}${NC}"
+            echo -e "${YELLOW}Expected failure${NC} (slangc)"
+            echo -e "   ${YELLOW}Reason: ${reason}${NC}"
             echo -e "   ${YELLOW}${err_msg}${NC}"
             SKIP=$((SKIP + 1))
             echo ""
@@ -103,7 +103,7 @@ run_path_a() {
         return 1
     fi
 
-    # 步骤 2: DXIL → metallib
+    # Step 2: DXIL → metallib
     echo -n "   [MSC→metallib]    ... "
     if metal-shaderconverter "$dxil" -o "$ml" 2>"$TMPDIR/${name}_msc.err"; then
         if [ -f "$ml" ]; then
@@ -112,14 +112,14 @@ run_path_a() {
             echo -e "${GREEN}OK${NC} ($ml_size bytes)"
             PASS=$((PASS + 1))
         else
-            echo -e "${RED}FAIL${NC} (未生成 metallib)"
+            echo -e "${RED}FAIL${NC} (no metallib generated)"
             FAIL=$((FAIL + 1))
             echo ""
             return 1
         fi
     else
         local err_msg
-        err_msg=$(head -3 "$TMPDIR/${name}_msc.err" 2>/dev/null | tr '\n' ' ' || echo "未知错误")
+        err_msg=$(head -3 "$TMPDIR/${name}_msc.err" 2>/dev/null | tr '\n' ' ' || echo "Unknown error")
         echo -e "${RED}FAIL${NC} (MSC)"
         echo -e "   ${YELLOW}${err_msg}${NC}"
         FAIL=$((FAIL + 1))
@@ -127,23 +127,23 @@ run_path_a() {
         return 1
     fi
 
-    echo -e "   ${GREEN}Path A 端到端 PASS${NC}"
+    echo -e "   ${GREEN}Path A end-to-end PASS${NC}"
     echo ""
     return 0
 }
 
-# ── MSL 文件检测函数（仅报告，不跑管线）──
-# 参数: $1=名称 $2=MSL 文件路径
+# ── MSL file detection function (report only, skip pipeline)──
+# Arguments: $1=name $2=MSL file path
 check_msl() {
     local name="$1"
     local src="$2"
     TOTAL=$((TOTAL + 1))
 
     echo -e "${CYAN}[$TOTAL] ${name}${NC}"
-    echo -e "   来源: $src"
+    echo -e "   Source: $src"
 
     if [ ! -f "$src" ]; then
-        echo -e "   ${RED}FAIL${NC} — 文件不存在"
+        echo -e "   ${RED}FAIL${NC} — file does not exist"
         FAIL=$((FAIL + 1))
         echo ""
         return 1
@@ -153,7 +153,7 @@ check_msl() {
     src_size=$(wc -c < "$src")
     src_lines=$(wc -l < "$src")
 
-    # 检查是否为有效 MSL
+    # Check for valid MSL
     local has_metal_stdlib=false
     local has_vertex=false
     if grep -q "metal_stdlib" "$src" 2>/dev/null; then
@@ -164,12 +164,12 @@ check_msl() {
     fi
 
     if $has_metal_stdlib && $has_vertex; then
-        echo -e "   大小: $src_size bytes ($src_lines 行)"
-        echo -e "   ${GREEN}MSL 有效${NC} (含 metal_stdlib + vertex)"
-        echo -e "   ${YELLOW}跳过${NC} — MSL→metallib 需 xcrun metal (完整 Xcode)"
+        echo -e "   Size: $src_size bytes ($src_lines lines)"
+        echo -e "   ${GREEN}Valid MSL${NC} (contains metal_stdlib + vertex)"
+        echo -e "   ${YELLOW}SKIP${NC} — MSL→metallib requires xcrun metal (full Xcode)"
         SKIP=$((SKIP + 1))
     else
-        echo -e "   ${YELLOW}非标准 MSL${NC} (缺少 metal_stdlib 或 vertex 关键字)"
+        echo -e "   ${YELLOW}Nonstandard MSL${NC} (missing metal_stdlib or vertex keyword)"
         SKIP=$((SKIP + 1))
     fi
     echo ""
@@ -177,40 +177,40 @@ check_msl() {
 }
 
 # ═══════════════════════════════════════════════
-# 第一部分: deko3d GLSL 示例 → Path A
+# Part 1: deko3d GLSL examples → Path A
 # ═══════════════════════════════════════════════
-echo "══ 第一部分: deko3d GLSL 示例 → Path A ══"
+echo "══ Part 1: deko3d GLSL examples → Path A ══"
 echo ""
 
-# deko3d_metal_runtime 示例
+# deko3d_metal_runtime examples
 run_path_a "deko3d_runtime_triangle_vs" \
     "$HOME/autommes/deko3d_metal_runtime/shaders/triangle_vs.glsl" || true
 
-# deko3d_slang_poc 示例
+# deko3d_slang_poc examples
 run_path_a "deko3d_slang_triangle_vs" \
     "$HOME/autommes/deko3d_slang_poc/shaders/triangle.vert.glsl" || true
 
-# 带 UBO 的复杂着色器（已知限制：GLSL UBO 语法与 slangc DXIL SM 6.0 不兼容）
+# Complex shader with a UBO (known limitation: GLSL UBO syntax is incompatible with slangc DXIL SM 6.0)
 run_path_a "deko3d_slang_complex_vs" \
     "$HOME/autommes/deko3d_slang_poc/shaders/complex.vert.glsl" \
-    "known_fail:GLSL std140 UBO 与 slangc DXIL SM 6.0 不兼容" || true
+    "known_fail:GLSL std140 UBO is incompatible with slangc DXIL SM 6.0" || true
 
-# 带 push_constant + mul() 的着色器（已知限制：push_constant 是 Vulkan 概念）
+# Shader with push_constant + mul() (known limitation: push_constant is a Vulkan concept)
 run_path_a "deko3d_slang_complex_v4_vs" \
     "$HOME/autommes/deko3d_slang_poc/shaders/complex_v4.vert.glsl" \
-    "known_fail:push_constant 是 Vulkan 特有语法，slangc DXIL 不支持" || true
+    "known_fail:push_constant is Vulkan-specific syntax unsupported by slangc DXIL" || true
 
-# roundtrip 产物
+# roundtrip artifacts
 run_path_a "deko3d_roundtrip_vs" \
     "$HOME/autommes/deko3d_slang_poc/output/roundtrip_vert.glsl" || true
 
 # ═══════════════════════════════════════════════
-# 第二部分: 内嵌多样化测试着色器（覆盖 GLSL 特性）
+# Part 2: Diverse embedded test shaders (GLSL feature coverage)
 # ═══════════════════════════════════════════════
-echo "══ 第二部分: 内嵌多样化测试着色器 → Path A ══"
+echo "══ Part 2: Diverse embedded test shaders → Path A ══"
 echo ""
 
-# 测试 1: 矩阵运算 (mat4 * mat4, mat4 * vec4)
+# Test 1: Matrix operations (mat4 * mat4, mat4 * vec4)
 cat > "$TMPDIR/vs_mat_ops.glsl" << 'GLSL'
 #version 460
 layout(location = 0) in vec3 aPos;
@@ -227,7 +227,7 @@ void main() {
 GLSL
 run_path_a "feat_mat_ops" "$TMPDIR/vs_mat_ops.glsl" || true
 
-# 测试 2: 条件分支 (if/else + ternary)
+# Test 2: Conditional branching (if/else + ternary)
 cat > "$TMPDIR/vs_branch.glsl" << 'GLSL'
 #version 460
 layout(location = 0) in vec3 aPos;
@@ -248,7 +248,7 @@ void main() {
 GLSL
 run_path_a "feat_branch_ternary" "$TMPDIR/vs_branch.glsl" || true
 
-# 测试 3: 循环 (for + while)
+# Test 3: Loops (for + while)
 cat > "$TMPDIR/vs_loop.glsl" << 'GLSL'
 #version 460
 layout(location = 0) in vec3 aPos;
@@ -270,7 +270,7 @@ void main() {
 GLSL
 run_path_a "feat_loop_for_while" "$TMPDIR/vs_loop.glsl" || true
 
-# 测试 4: 数学函数 (sin/cos/pow/sqrt/abs/min/max/clamp/mix)
+# Test 4: Math functions (sin/cos/pow/sqrt/abs/min/max/clamp/mix)
 cat > "$TMPDIR/vs_math.glsl" << 'GLSL'
 #version 460
 layout(location = 0) in vec3 aPos;
@@ -290,7 +290,7 @@ void main() {
 GLSL
 run_path_a "feat_math_functions" "$TMPDIR/vs_math.glsl" || true
 
-# 测试 5: 多输出 (多个 varying + gl_PointSize) —— 已知限制: gl_PointSize 在 DXIL VS 无 SV_PointSize 语义
+# Test 5: Multiple outputs (multiple varyings + gl_PointSize) —— Known limitation: DXIL VS has no SV_PointSize semantic for gl_PointSize
 cat > "$TMPDIR/vs_multi_out.glsl" << 'GLSL'
 #version 460
 layout(location = 0) in vec3 aPos;
@@ -309,9 +309,9 @@ void main() {
 }
 GLSL
 run_path_a "feat_multi_output" "$TMPDIR/vs_multi_out.glsl" \
-    "known_fail:gl_PointSize 在 DXIL SM 6.0 VS 中无 SV_PointSize 语义" || true
+    "known_fail:DXIL SM 6.0 VS has no SV_PointSize semantic for gl_PointSize" || true
 
-# 测试 5b: 多输出（无 gl_PointSize，验证多 varying 本身可用）
+# Test 5b: Multiple outputs (without gl_PointSize, verify multiple varyings work on their own)
 cat > "$TMPDIR/vs_multi_out_no_ps.glsl" << 'GLSL'
 #version 460
 layout(location = 0) in vec3 aPos;
@@ -330,7 +330,7 @@ void main() {
 GLSL
 run_path_a "feat_multi_output_no_pointsize" "$TMPDIR/vs_multi_out_no_ps.glsl" || true
 
-# 测试 6: 整数和位运算
+# Test 6: Integer and bitwise operations
 cat > "$TMPDIR/vs_int_ops.glsl" << 'GLSL'
 #version 460
 layout(location = 0) in vec3 aPos;
@@ -348,7 +348,7 @@ void main() {
 GLSL
 run_path_a "feat_int_bitwise" "$TMPDIR/vs_int_ops.glsl" || true
 
-# 测试 7: 数组和 swizzle
+# Test 7: Arrays and swizzles
 cat > "$TMPDIR/vs_array.glsl" << 'GLSL'
 #version 460
 layout(location = 0) in vec3 aPos;
@@ -367,9 +367,9 @@ GLSL
 run_path_a "feat_array_swizzle" "$TMPDIR/vs_array.glsl" || true
 
 # ═══════════════════════════════════════════════
-# 第三部分: SPV 逆向 → GLSL → Path A
+# Part 3: SPV decompilation → GLSL → Path A
 # ═══════════════════════════════════════════════
-echo "══ 第三部分: SPV 逆向 → GLSL → Path A ══"
+echo "══ Part 3: SPV decompilation → GLSL → Path A ══"
 echo ""
 
 SPV_DUMP="$HOME/Library/Application Support/Ryujinx/shader_dump"
@@ -380,30 +380,30 @@ if [ -f "$SPV_DUMP/vertex_0003.spv" ]; then
     if spirv-cross "$SPV_DUMP/vertex_0003.spv" --output "$SPV_GLSL" --version 460 2>"$TMPDIR/spv_cross.err"; then
         if [ -f "$SPV_GLSL" ]; then
             local_lines=$(wc -l < "$SPV_GLSL")
-            echo -e "${GREEN}OK${NC} ($local_lines 行)"
+            echo -e "${GREEN}OK${NC} ($local_lines lines)"
             run_path_a "spv_reverse_vertex_0003" "$SPV_GLSL" || true
         else
             echo -e "${RED}FAIL${NC}"
         fi
     else
-        err_msg=$(head -3 "$TMPDIR/spv_cross.err" 2>/dev/null | tr '\n' ' ' || echo "未知")
-        echo -e "${YELLOW}SKIP${NC} (spirv-cross 失败: $err_msg)"
+        err_msg=$(head -3 "$TMPDIR/spv_cross.err" 2>/dev/null | tr '\n' ' ' || echo "Unknown")
+        echo -e "${YELLOW}SKIP${NC} (spirv-cross failed: $err_msg)"
     fi
     echo ""
 else
-    echo -e "${YELLOW}跳过${NC} — vertex_0003.spv 不存在"
+    echo -e "${YELLOW}SKIP${NC} — vertex_0003.spv does not exist"
     echo ""
 fi
 
 # ═══════════════════════════════════════════════
-# 第二部分: Ryujinx msl_dump MSL 文件（仅检测）
+# Part 2: Ryujinx msl_dump MSL files (detection only)
 # ═══════════════════════════════════════════════
-echo "══ 第四部分: Ryujinx msl_dump MSL（仅检测） ══"
+echo "══ Part 4: Ryujinx msl_dump MSL (detection only) ══"
 echo ""
 
 MSL_DUMP="$HOME/Library/Application Support/Ryujinx/msl_dump"
 
-# 取前 5 个顶点 MSL 做抽样检测
+# Spot-check the first 5 vertex MSL files
 for f in "$MSL_DUMP"/shader_{1,3,5,7,9}_Vertex.msl; do
     if [ -f "$f" ]; then
         name=$(basename "$f" .msl)
@@ -412,16 +412,16 @@ for f in "$MSL_DUMP"/shader_{1,3,5,7,9}_Vertex.msl; do
 done
 
 # ═══════════════════════════════════════════════
-# 汇总
+# Summary
 # ═══════════════════════════════════════════════
 echo "============================================"
-echo -e " 结果: ${GREEN}$PASS Path A 通过${NC} / ${RED}$FAIL 失败${NC} / ${YELLOW}$SKIP MSL 跳过${NC} / 总计 $TOTAL"
+echo -e " Result: ${GREEN}$PASS Path A passed${NC} / ${RED}$FAIL failed${NC} / ${YELLOW}$SKIP MSL skipped${NC} / Total $TOTAL"
 echo ""
 if [ "$FAIL" -eq 0 ]; then
-    echo -e " ${GREEN}管线不崩！${NC}所有测试的 GLSL 着色器均通过 Path A 编译"
-    echo -e " ${YELLOW}注: Ryujinx MSL 文件为已编译 MSL，需 xcrun metal（完整 Xcode）验证${NC}"
+    echo -e " ${GREEN}Pipeline ran without crashing!${NC} All tested GLSL shaders compiled successfully via Path A"
+    echo -e " ${YELLOW}Note: Ryujinx MSL files contain compiled MSL and require xcrun metal (full Xcode) for validation${NC}"
 else
-    echo -e " ${RED}$FAIL 个着色器编译失败${NC}"
+    echo -e " ${RED}$FAIL shaders failed to compile${NC}"
 fi
 echo "============================================"
 

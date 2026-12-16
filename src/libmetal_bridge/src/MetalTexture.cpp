@@ -1,1 +1,1 @@
-// MetalTexture.cpp — TODO: Phase 4 实现
+// MetalTexture.cpp — TODO: Implement in Phase 4

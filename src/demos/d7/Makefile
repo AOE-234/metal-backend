@@ -34,8 +34,8 @@ all: build
 build:
 	@mkdir -p build out
 	@if [ ! -f "$(METAL_CPP_DIR)/Metal/Metal.hpp" ]; then \
-		echo "未找到 metal-cpp: $(METAL_CPP_DIR)"; \
-		echo "请设置 METAL_CPP_DIR 指向 Metal.hpp 所在目录。"; \
+		echo "metal-cpp not found: $(METAL_CPP_DIR)"; \
+		echo "Set METAL_CPP_DIR to the directory containing Metal.hpp."; \
 		exit 1; \
 	fi
 	$(SLANGC) $(SHADER) -target dxil -entry main -stage compute -profile cs_6_0 -o $(COMPUTE_DXIL)
@@ -51,10 +51,10 @@ evidence: build
 	cp $(PPM_OUT) $(EVIDENCE_PPM)
 	cp $(PERF_OUT) $(EVIDENCE_PERF)
 	cp $(COMPUTE_REFLECT) $(EVIDENCE_COMPUTE_REFLECT)
-	@python3 -c $$'from pathlib import Path\nimport json\nppm_path = Path("$(EVIDENCE_PPM)")\nperf_path = Path("$(EVIDENCE_PERF)")\ndata = ppm_path.read_bytes()\nn1 = data.find(b"\\n")\nn2 = data.find(b"\\n", n1 + 1)\nn3 = data.find(b"\\n", n2 + 1)\nmagic = data[:n1].strip()\nwidth, height = map(int, data[n1 + 1:n2].decode().strip().split())\npixels = data[n3 + 1:]\nbackground = bytes((6, 10, 18))\nnon_background = sum(1 for i in range(0, len(pixels), 3) if pixels[i:i + 3] != background)\nbright_pixels = sum(1 for i in range(0, len(pixels), 3) if max(pixels[i:i + 3]) >= 180)\nassert magic == b"P6", "D7 证据校验失败：PPM 魔数不是 P6"\nassert (width, height) == (960, 720), f"D7 证据尺寸错误: {(width, height)}"\nassert non_background > 20000, f"D7 证据校验失败：非背景像素过少 ({non_background})"\nassert bright_pixels > 2000, f"D7 证据校验失败：高亮像素过少 ({bright_pixels})"\nperf = json.loads(perf_path.read_text(encoding="utf-8"))\navg_fps = perf["avg_fps"]\nassert avg_fps > 0.0, "D7 性能数据无效：avg_fps <= 0"\nassert perf["max_instance_count"] > perf["min_instance_count"], "D7 性能数据无效：indirect instanceCount 没有动态变化"\nprint(f"D7 证据校验通过：{width}x{height}, 非背景像素 {non_background}, 高亮像素 {bright_pixels}, 平均 FPS {avg_fps:.2f}")'
+	@python3 -c $$'from pathlib import Path\nimport json\nppm_path = Path("$(EVIDENCE_PPM)")\nperf_path = Path("$(EVIDENCE_PERF)")\ndata = ppm_path.read_bytes()\nn1 = data.find(b"\\n")\nn2 = data.find(b"\\n", n1 + 1)\nn3 = data.find(b"\\n", n2 + 1)\nmagic = data[:n1].strip()\nwidth, height = map(int, data[n1 + 1:n2].decode().strip().split())\npixels = data[n3 + 1:]\nbackground = bytes((6, 10, 18))\nnon_background = sum(1 for i in range(0, len(pixels), 3) if pixels[i:i + 3] != background)\nbright_pixels = sum(1 for i in range(0, len(pixels), 3) if max(pixels[i:i + 3]) >= 180)\nassert magic == b"P6", "D7 evidence validation failed: PPM magic number is not P6"\nassert (width, height) == (960, 720), f"Incorrect D7 evidence dimensions: {(width, height)}"\nassert non_background > 20000, f"D7 evidence validation failed: too few non-background pixels ({non_background})"\nassert bright_pixels > 2000, f"D7 evidence validation failed: too few bright pixels ({bright_pixels})"\nperf = json.loads(perf_path.read_text(encoding="utf-8"))\navg_fps = perf["avg_fps"]\nassert avg_fps > 0.0, "Invalid D7 performance data: avg_fps <= 0"\nassert perf["max_instance_count"] > perf["min_instance_count"], "Invalid D7 performance data: indirect instanceCount did not change dynamically"\nprint(f"D7 evidence validation passed: {width}x{height}, non-background pixels {non_background}, bright pixels {bright_pixels}, average FPS {avg_fps:.2f}")'
 	sips -s format png $(EVIDENCE_PPM) --out $(EVIDENCE_PNG) >/dev/null 2>&1
-	@printf '{\n  "task": "P2.9",\n  "demo": "D7",\n  "scene": "Path A compute 更新粒子 + GPU 生成 indirect draw 参数 + instanced quad 渲染",\n  "shader_path": "compute: Path A (Slang -> DXIL -> MSC -> metallib), render: hand-written MSL",\n  "artifacts": ["docs/evidence/P2.9-d7-gpu-driven.ppm", "docs/evidence/P2.9-d7-gpu-driven.png", "docs/evidence/P2.9-run.txt", "docs/evidence/P2.9-perf.json", "docs/evidence/P2.9-compute-reflection.json"],\n  "notes": "CPU 每帧只提交一次 compute dispatch 和一次 indirect draw。粒子数量与 indirect instanceCount 由 GPU 侧缓冲驱动。"\n}\n' > $(EVIDENCE_META)
-	@echo "已生成验证证据:"
+	@printf '{\n  "task": "P2.9",\n  "demo": "D7",\n  "scene": "Path A compute shader particle updates + GPU-generated indirect draw arguments + instanced quad rendering",\n  "shader_path": "compute: Path A (Slang -> DXIL -> MSC -> metallib), render: hand-written MSL",\n  "artifacts": ["docs/evidence/P2.9-d7-gpu-driven.ppm", "docs/evidence/P2.9-d7-gpu-driven.png", "docs/evidence/P2.9-run.txt", "docs/evidence/P2.9-perf.json", "docs/evidence/P2.9-compute-reflection.json"],\n  "notes": "The CPU submits only one compute dispatch and one indirect draw per frame. GPU buffers drive the particle count and indirect instanceCount."\n}\n' > $(EVIDENCE_META)
+	@echo "Validation evidence generated:"
 	@echo "  $(EVIDENCE_PPM)"
 	@echo "  $(EVIDENCE_PNG)"
 	@echo "  $(EVIDENCE_RUN)"

@@ -1,7 +1,7 @@
 #!/bin/bash
-# test_slang_spirv.sh — Slang→SPIR-V 验证
-# 验证 Slang 编译器生成 SPIR-V 的能力（Path D 前半段）
-# 用法: bash tools/test_slang_spirv.sh
+# test_slang_spirv.sh — Slang→SPIR-V validation
+# Verify that the Slang compiler can generate SPIR-V (first half of Path D)
+# Usage: bash tools/test_slang_spirv.sh
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -12,7 +12,7 @@ NC='\033[0m'
 PASS=0
 FAIL=0
 
-# ── 临时目录 ──
+# ── Temporary directory ──
 TMPDIR=""
 cleanup() {
     if [ -n "$TMPDIR" ] && [ -d "$TMPDIR" ]; then
@@ -29,9 +29,9 @@ else
     mkdir -p "$TMPDIR"
 fi
 
-# ── 内嵌着色器源码 ──
+# ── Embedded shader source code ──
 
-# 顶点着色器
+# Vertex shader
 cat > "$TMPDIR/vertex.vert.glsl" << 'GLSL_VS'
 #version 460
 
@@ -46,7 +46,7 @@ void main() {
 }
 GLSL_VS
 
-# 片段着色器
+# Fragment shader
 cat > "$TMPDIR/fragment.frag.glsl" << 'GLSL_FS'
 #version 460
 
@@ -63,13 +63,13 @@ void main() {
 GLSL_FS
 
 echo "============================================"
-echo " Slang→SPIR-V 验证 — Path D 前半段"
-echo " 时间: $(date '+%Y-%m-%d %H:%M:%S')"
+echo " Slang→SPIR-V validation — first half of Path D"
+echo " Time: $(date '+%Y-%m-%d %H:%M:%S')"
 echo "============================================"
 echo ""
 
-# ── 编译函数 ──
-# 参数: $1=名称 $2=源文件 $3=stage(vertex/fragment)
+# ── Compilation function ──
+# Arguments: $1=name $2=source file $3=stage(vertex/fragment)
 compile_shader() {
     local name="$1"
     local src="$2"
@@ -78,7 +78,7 @@ compile_shader() {
 
     echo "── ${name} (${stage}) ──"
 
-    # 步骤 1: GLSL → SPIR-V（Slang -target spirv）
+    # Step 1: GLSL → SPIR-V (Slang -target spirv)
     echo -n "  [Slang→SPIR-V]   ... "
     if slangc "$src" -target spirv -entry main -stage "$stage" -profile sm_6_0 -o "$spv" 2>"$TMPDIR/${name}_slang.err"; then
         if [ -f "$spv" ]; then
@@ -88,54 +88,54 @@ compile_shader() {
                 echo -e "${GREEN}OK${NC} ($spv_size bytes)"
                 PASS=$((PASS + 1))
             else
-                echo -e "${RED}FAIL${NC} (SPIR-V 文件为空)"
+                echo -e "${RED}FAIL${NC} (empty SPIR-V file)"
                 FAIL=$((FAIL + 1))
                 return 1
             fi
         else
-            echo -e "${RED}FAIL${NC} (未生成 SPIR-V 文件)"
+            echo -e "${RED}FAIL${NC} (no SPIR-V file generated)"
             FAIL=$((FAIL + 1))
             return 1
         fi
     else
         local err_msg
-        err_msg=$(head -5 "$TMPDIR/${name}_slang.err" 2>/dev/null || echo "未知错误")
-        echo -e "${RED}FAIL${NC} (slangc 编译失败)"
+        err_msg=$(head -5 "$TMPDIR/${name}_slang.err" 2>/dev/null || echo "Unknown error")
+        echo -e "${RED}FAIL${NC} (slangc compilation failed)"
         echo -e "    ${YELLOW}${err_msg}${NC}"
         FAIL=$((FAIL + 1))
         return 1
     fi
 
-    # 步骤 2: SPIR-V 验证（spirv-val）
+    # Step 2: SPIR-V validation (spirv-val)
     echo -n "  [spirv-val]        ... "
     if spirv-val "$spv" 2>"$TMPDIR/${name}_val.err"; then
-        echo -e "${GREEN}OK${NC} (验证通过)"
+        echo -e "${GREEN}OK${NC} (validation passed)"
         PASS=$((PASS + 1))
     else
         local err_msg
-        err_msg=$(head -3 "$TMPDIR/${name}_val.err" 2>/dev/null || echo "未知错误")
-        echo -e "${RED}FAIL${NC} (SPIR-V 验证失败)"
+        err_msg=$(head -3 "$TMPDIR/${name}_val.err" 2>/dev/null || echo "Unknown error")
+        echo -e "${RED}FAIL${NC} (SPIR-V validation failed)"
         echo -e "    ${YELLOW}${err_msg}${NC}"
         FAIL=$((FAIL + 1))
         return 1
     fi
 
-    # 步骤 3: SPIR-V 反汇编（spirv-dis，验证可读性）
+    # Step 3: SPIR-V disassembly (spirv-dis, verify readability)
     echo -n "  [spirv-dis]        ... "
     local disasm="$TMPDIR/${name}.spvasm"
     if spirv-dis "$spv" -o "$disasm" 2>"$TMPDIR/${name}_dis.err"; then
         if [ -f "$disasm" ]; then
             local lines
             lines=$(wc -l < "$disasm")
-            echo -e "${GREEN}OK${NC} ($lines 行反汇编)"
+            echo -e "${GREEN}OK${NC} ($lines lines of disassembly)"
             PASS=$((PASS + 1))
         else
-            echo -e "${RED}FAIL${NC} (未生成反汇编文件)"
+            echo -e "${RED}FAIL${NC} (no disassembly file generated)"
             FAIL=$((FAIL + 1))
             return 1
         fi
     else
-        echo -e "${RED}FAIL${NC} (spirv-dis 失败)"
+        echo -e "${RED}FAIL${NC} (spirv-dis failed)"
         FAIL=$((FAIL + 1))
         return 1
     fi
@@ -144,12 +144,12 @@ compile_shader() {
     return 0
 }
 
-# ── 执行编译 ──
+# ── Run compilation ──
 compile_shader "vertex" "$TMPDIR/vertex.vert.glsl" "vertex"
 compile_shader "fragment" "$TMPDIR/fragment.frag.glsl" "fragment"
 
-# ── 对比：Slang SPIR-V vs glslangValidator SPIR-V ──
-echo "── 交叉对比（Slang vs glslangValidator）──"
+# ── Comparison: Slang SPIR-V vs glslangValidator SPIR-V ──
+echo "── Cross-check (Slang vs glslangValidator)──"
 
 echo -n "  [Slang VS]         ... "
 SLANG_VS_SIZE=$(wc -c < "$TMPDIR/vertex.spv" 2>/dev/null || echo 0)
@@ -162,19 +162,19 @@ if glslangValidator -V "$TMPDIR/vertex.vert.glsl" -o "$TMPDIR/vertex_glslang.spv
     echo -e "${GREEN}${GLSLANG_VS_SIZE} bytes${NC}"
     PASS=$((PASS + 1))
 else
-    echo -e "${YELLOW}SKIP${NC} (glslangValidator 失败)"
+    echo -e "${YELLOW}SKIP${NC} (glslangValidator failed)"
 fi
 
 echo ""
 
-# ── 汇总 ──
+# ── Summary ──
 echo "============================================"
 if [ "$FAIL" -eq 0 ]; then
-    echo -e " 结果: ${GREEN}全部通过 ($PASS/$PASS)${NC}"
-    echo -e " Slang→SPIR-V 验证 ${GREEN}PASS${NC}"
+    echo -e " Result: ${GREEN}All passed ($PASS/$PASS)${NC}"
+    echo -e " Slang→SPIR-V validation ${GREEN}PASS${NC}"
 else
-    echo -e " 结果: ${GREEN}$PASS 通过${NC} / ${RED}$FAIL 失败${NC}"
-    echo -e " Slang→SPIR-V 验证 ${RED}FAIL${NC}"
+    echo -e " Result: ${GREEN}$PASS passed${NC} / ${RED}$FAIL failed${NC}"
+    echo -e " Slang→SPIR-V validation ${RED}FAIL${NC}"
 fi
 echo "============================================"
 

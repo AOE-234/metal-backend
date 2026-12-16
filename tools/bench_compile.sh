@@ -1,17 +1,17 @@
 #!/bin/bash
-# bench_compile.sh — 着色器编译基准测试脚本（P1.9）
-# 用法: bash tools/bench_compile.sh [--json] [--csv <路径>]
+# bench_compile.sh — Shader compilation benchmark script (P1.9)
+# Usage: bash tools/bench_compile.sh [--json] [--csv <path>]
 #
-# 三桶分组：
-#   must-pass      — 必须能编译通过，失败即回归
-#   known-good     — 已知可编译，失败可能是回归或统计漂移
-#   known-failure  — 已知会失败，不阻断但错误类型变化需提示
+# Three buckets:
+#   must-pass      — Must compile successfully, any failure is a regression
+#   known-good     — Known to compile, failures may indicate regressions or statistical drift
+#   known-failure  — Known to fail, non-blocking but flag changes in error type
 #
-# 输出字段（每条样本）：
+# Output fields (per sample):
 #   bucket name stage path result fail_stage error_kind
 #   src_bytes dxil_bytes metallib_bytes slang_ms msc_ms total_ms
 #
-# 产出证据：docs/evidence/bench-$(date +%Y%m%d-%H%M%S).json
+# Evidence output: docs/evidence/bench-$(date +%Y%m%d-%H%M%S).json
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -21,7 +21,7 @@ CYAN='\033[0;36m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-# ── 配置 ──
+# ── Configuration ──
 SLANGC="${SLANGC:-slangc}"
 MSC="${MSC:-metal-shaderconverter}"
 WORKDIR=""
@@ -29,7 +29,7 @@ EVIDENCE_DIR="docs/evidence"
 CSV_OUT=""
 JSON_FLAG=false
 
-# ── 参数解析 ──
+# ── Argument parsing ──
 i=1
 while [ $i -le $# ]; do
     arg="${!i}"
@@ -44,10 +44,10 @@ while [ $i -le $# ]; do
     i=$((i + 1))
 done
 
-# ── 结果暂存文件 ──
-RESULTS_FILE=""  # 在 main 中初始化
+# ── Temporary results file ──
+RESULTS_FILE=""  # Initialized in main
 
-# ── 工具函数 ──
+# ── Utility functions ──
 now_ms() {
     python3 -c 'import time; print(int(time.time()*1000))' 2>/dev/null || \
     perl -MTime::HiRes=time -e 'printf("%.0f", time()*1000)' 2>/dev/null || \
@@ -65,8 +65,8 @@ file_size() {
 
 classify_error() {
     local stderr="$1"
-    # 注意：检查顺序很重要。entry point 相关错误必须在 undefined 之前检查，
-    # 因为 Slang 对缺少 main 的错误同时包含 "undefined identifier" 和
+    # Note: Check order matters. Check entry point errors before undefined errors,
+    # because the Slang error for a missing main contains both "undefined identifier" and
     # "no function found matching entry point name 'main'"
     if echo "$stderr" | grep -qi "syntax error\|unexpected token\|expected.*;\|expected.*)"; then
         echo "syntax_error"
@@ -89,7 +89,7 @@ classify_error() {
     fi
 }
 
-# ── 预期结果查询（用 case 替代关联数组，bash 3.2 兼容） ──
+# ── Expected result lookup (use case instead of associative arrays for bash 3.2 compatibility) ──
 expected_result() {
     case "${1}|${2}" in
         "must-pass|vs-simple")      echo "pass" ;;
@@ -114,8 +114,8 @@ expected_error_kind() {
     esac
 }
 
-# ── 定义测试样本 ──
-# 格式: "bucket|name|stage|src_name"
+# ── Define test samples ──
+# Format: "bucket|name|stage|src_name"
 SAMPLES="must-pass|vs-simple|vertex|vs_simple
 must-pass|ps-simple|fragment|ps_simple
 must-pass|cs-simple|compute|cs_simple
@@ -126,11 +126,11 @@ known-failure|vs-syntax-err|vertex|vs_syntax_err
 known-failure|ps-no-entry|fragment|ps_no_entry
 known-failure|vs-type-err|vertex|vs_type_err"
 
-# ── 着色器源码 ──
+# ── Shader source code ──
 get_shader_source() {
     local name="$1"
     case "$name" in
-        # --- must-pass: 必须编译通过 ---
+        # --- must-pass: Must compile successfully ---
         vs_simple)
             cat << 'GLSLEOF'
 #version 460
@@ -157,7 +157,7 @@ void main() {
 }
 GLSLEOF
             ;;
-        # --- known-good: 已知可编译 ---
+        # --- known-good: Known to compile ---
         vs_multi_io)
             cat << 'GLSLEOF'
 #version 460
@@ -199,7 +199,7 @@ void main() {
 }
 GLSLEOF
             ;;
-        # --- known-failure: 已知会失败 ---
+        # --- known-failure: Known to fail ---
         vs_syntax_err)
             cat << 'GLSLEOF'
 #version 460
@@ -213,7 +213,7 @@ GLSLEOF
             cat << 'GLSLEOF'
 #version 460
 layout(location = 0) out vec4 fragColor;
-// 缺少 main 函数 — 编译必定失败
+// Missing main function — compilation will fail
 GLSLEOF
             ;;
         vs_type_err)
@@ -221,7 +221,7 @@ GLSLEOF
 #version 460
 layout(location = 0) in vec3 aPos;
 void main() {
-    gl_Position = aPos; // vec4 期望，vec3 提供 — 类型不匹配
+    gl_Position = aPos; // Expected vec4, got vec3 — type mismatch
 }
 GLSLEOF
             ;;
@@ -231,7 +231,7 @@ GLSLEOF
     esac
 }
 
-# ── 结果行格式 ──
+# ── Result row format ──
 # bucket|name|stage|path|result|fail_stage|error_kind|src_bytes|dxil_bytes|metallib_bytes|slang_ms|msc_ms|total_ms
 make_result_row() {
     local bucket="$1" name="$2" stage="$3" path="$4" result="$5"
@@ -240,7 +240,7 @@ make_result_row() {
     echo "${bucket}|${name}|${stage}|${path}|${result}|${fail_stage}|${error_kind}|${src_bytes}|${dxil_bytes}|${metallib_bytes}|${slang_ms}|${msc_ms}|${total_ms}"
 }
 
-# ── 单样本编译 ──
+# ── Compile a single sample ──
 compile_sample() {
     local bucket="$1"
     local name="$2"
@@ -251,7 +251,7 @@ compile_sample() {
     local dxil_file="${WORKDIR}/${name}.dxil"
     local metal_file="${WORKDIR}/${name}.metallib"
 
-    # 写入源码
+    # Write source code
     get_shader_source "$src_name" > "$src_file"
     local src_bytes
     src_bytes=$(file_size "$src_file")
@@ -308,14 +308,14 @@ compile_sample() {
         fi
     fi
 
-    # 写入结果文件
+    # Write to results file
     make_result_row "$bucket" "$name" "$stage" "$src_file" \
         "$result" "$fail_stage" "$error_kind" \
         "$src_bytes" "$dxil_bytes" "$metallib_bytes" \
         "$slang_ms" "$msc_ms" "$total_ms" >> "$RESULTS_FILE"
 }
 
-# ── 判定与报警 ──
+# ── Evaluation and alerts ──
 judge_result() {
     local bucket="$1" name="$2" result="$3" error_kind="$4"
     local expected
@@ -324,14 +324,14 @@ judge_result() {
     case "$bucket" in
         "must-pass")
             if [ "$result" = "fail" ]; then
-                echo -e "  ${RED}🚨 回归！must-pass 样本失败${NC}"
+                echo -e "  ${RED}🚨 Regression! A must-pass sample failed${NC}"
                 return 1
             fi
             ;;
         "known-good")
             if [ "$result" = "fail" ]; then
                 if [ "$expected" = "pass" ]; then
-                    echo -e "  ${YELLOW}⚠️  统计漂移：known-good 样本本次失败${NC}"
+                    echo -e "  ${YELLOW}⚠️  Statistical drift: A known-good sample failed this run${NC}"
                     return 1
                 fi
             fi
@@ -341,21 +341,21 @@ judge_result() {
                 local exp_err
                 exp_err=$(expected_error_kind "$bucket" "$name")
                 if [ -n "$exp_err" ] && [ "$error_kind" != "$exp_err" ]; then
-                    echo -e "  ${YELLOW}⚠️  错误类型漂移：预期 ${exp_err}，实际 ${error_kind}${NC}"
+                    echo -e "  ${YELLOW}⚠️  Error type drift: Expected ${exp_err}, got ${error_kind}${NC}"
                     return 1
                 fi
             elif [ "$result" = "pass" ]; then
-                echo -e "  ${CYAN}ℹ️  known-failure 样本意外通过（可能已修复）${NC}"
+                echo -e "  ${CYAN}ℹ️  A known-failure sample passed unexpectedly (possibly fixed)${NC}"
             fi
             ;;
     esac
     return 0
 }
 
-# ── 输出单行结果 ──
+# ── Print a single result row ──
 print_result_row() {
     local row="$1"
-    # 用临时文件解析，避免 IFS 在管道中的复杂性
+    # Parse via a temporary file to avoid IFS complications in pipelines
     local bucket name stage path result fail_stage error_kind
     local src_bytes dxil_bytes metallib_bytes slang_ms msc_ms total_ms
 
@@ -386,14 +386,14 @@ print_result_row() {
         "$slang_ms" "$msc_ms" "$total_ms"
 
     if [ "$result" = "fail" ]; then
-        echo -e "                                 失败阶段: ${YELLOW}${fail_stage}${NC}  错误类型: ${YELLOW}${error_kind}${NC}"
+        echo -e "                                 Failed stage: ${YELLOW}${fail_stage}${NC}  Error type: ${YELLOW}${error_kind}${NC}"
         judge_result "$bucket" "$name" "$result" "$error_kind" || true
     fi
 }
 
-# ── 汇总报告 ──
+# ── Summary report ──
 print_summary() {
-    # 用 cut 提取各列，避免 while+pipe 的 subshell 问题
+    # Extract columns with cut to avoid subshell issues with while+pipe
     local total pass_count fail_count
 
     total=$(wc -l < "$RESULTS_FILE" | tr -d ' ')
@@ -402,29 +402,29 @@ print_summary() {
 
     echo ""
     echo "============================================"
-    echo " 基准测试汇总"
+    echo " Benchmark summary"
     echo "============================================"
 
-    # ── 总体汇总 ──
+    # ── Overall summary ──
     echo ""
-    echo -e "${BOLD}── 总体汇总 ──${NC}"
-    echo "  总样本数: $total"
-    echo -e "  通过:     ${GREEN}${pass_count}${NC}"
-    echo -e "  失败:     ${RED}${fail_count}${NC}"
+    echo -e "${BOLD}── Overall summary ──${NC}"
+    echo "  Total samples: $total"
+    echo -e "  Passed:     ${GREEN}${pass_count}${NC}"
+    echo -e "  Failed:     ${RED}${fail_count}${NC}"
     local pass_rate=0
     if [ "$total" -gt 0 ]; then
         pass_rate=$(( pass_count * 100 / total ))
     fi
-    echo "  通过率:   ${pass_rate}%"
+    echo "  Pass rate:   ${pass_rate}%"
 
-    # ── 按桶汇总 ──
+    # ── Summary by bucket ──
     echo ""
-    echo -e "${BOLD}── 按桶汇总 ──${NC}"
+    echo -e "${BOLD}── Summary by bucket ──${NC}"
 
     for b in must-pass known-good known-failure; do
         local bt=0 bp=0 bf=0
 
-        # 过滤出该桶的行
+        # Filter rows for this bucket
         grep "^${b}|" "$RESULTS_FILE" > "${WORKDIR}/.bucket_${b}" 2>/dev/null || true
         bt=$(wc -l < "${WORKDIR}/.bucket_${b}" | tr -d ' ')
         bp=$(cut -d'|' -f5 "${WORKDIR}/.bucket_${b}" | grep -c "^pass$" 2>/dev/null || true)
@@ -440,30 +440,30 @@ print_summary() {
             "known-failure")  b_icon="🟢" ;;
         esac
 
-        printf "  %s %-18s  总计: %2d  通过: %2d  失败: %2d  通过率: %3d%%\n" \
+        printf "  %s %-18s  Total: %2d  Passed: %2d  Failed: %2d  Pass rate: %3d%%\n" \
             "$b_icon" "$b" "$bt" "$bp" "$bf" "$br"
 
-        # must-pass 失败语义
+        # Meaning of must-pass failures
         if [ "$b" = "must-pass" ] && [ "$bf" -gt 0 ]; then
-            echo -e "    ${RED}↑ 存在回归 — must-pass 样本编译失败！${NC}"
+            echo -e "    ${RED}↑ Regression detected — must-pass samples failed to compile!${NC}"
         fi
-        # known-good 失败语义
+        # Meaning of known-good failures
         if [ "$b" = "known-good" ] && [ "$bf" -gt 0 ]; then
-            echo -e "    ${YELLOW}↑ 统计漂移 — known-good 样本编译失败${NC}"
+            echo -e "    ${YELLOW}↑ Statistical drift — known-good samples failed to compile${NC}"
         fi
-        # known-failure 语义
+        # Meaning of known-failure results
         if [ "$b" = "known-failure" ]; then
             if [ "$bf" -gt 0 ]; then
-                echo -e "    ${GREEN}↑ 符合预期 — known-failure 样本正确失败${NC}"
+                echo -e "    ${GREEN}↑ As expected — known-failure samples failed as intended${NC}"
             else
-                echo -e "    ${CYAN}↑ 所有 known-failure 样本意外通过（可能已修复）${NC}"
+                echo -e "    ${CYAN}↑ All known-failure samples passed unexpectedly (possibly fixed)${NC}"
             fi
         fi
     done
 
-    # ── 按阶段汇总 ──
+    # ── Summary by stage ──
     echo ""
-    echo -e "${BOLD}── 按阶段汇总 ──${NC}"
+    echo -e "${BOLD}── Summary by stage ──${NC}"
     for s in vertex fragment compute; do
         grep "|${s}|" "$RESULTS_FILE" > "${WORKDIR}/.stage_${s}" 2>/dev/null || true
         local st=0 sp=0 sf=0
@@ -471,42 +471,42 @@ print_summary() {
         [ "$st" -eq 0 ] && continue
         sp=$(cut -d'|' -f5 "${WORKDIR}/.stage_${s}" | grep -c "^pass$" 2>/dev/null || true)
         sf=$(cut -d'|' -f5 "${WORKDIR}/.stage_${s}" | grep -c "^fail$" 2>/dev/null || true)
-        printf "  %-10s  总计: %2d  通过: %2d  失败: %2d\n" "$s" "$st" "$sp" "$sf"
+        printf "  %-10s  Total: %2d  Passed: %2d  Failed: %2d\n" "$s" "$st" "$sp" "$sf"
     done
 
-    # ── 按错误类型汇总 ──
+    # ── Summary by error type ──
     if [ "$fail_count" -gt 0 ]; then
         echo ""
-        echo -e "${BOLD}── 按错误类型汇总 ──${NC}"
+        echo -e "${BOLD}── Summary by error type ──${NC}"
         grep "|fail|" "$RESULTS_FILE" | cut -d'|' -f7 | sort | uniq -c | while read -r cnt ek; do
-            printf "  %-22s  %2d 次\n" "$ek" "$cnt"
+            printf "  %-22s  %2d occurrences\n" "$ek" "$cnt"
         done
     fi
 
-    # ── 语义判定 ──
+    # ── Result interpretation ──
     echo ""
-    echo -e "${BOLD}── 语义判定 ──${NC}"
+    echo -e "${BOLD}── Result interpretation ──${NC}"
     local regression=0 drift=0
     regression=$(grep "^must-pass|" "$RESULTS_FILE" | cut -d'|' -f5 | grep -c "^fail$" 2>/dev/null || true)
     drift=$(grep "^known-good|" "$RESULTS_FILE" | cut -d'|' -f5 | grep -c "^fail$" 2>/dev/null || true)
 
     if [ "$regression" -gt 0 ]; then
-        echo -e "  ${RED}🚨 回归检测：${regression} 个 must-pass 样本失败${NC}"
+        echo -e "  ${RED}🚨 Regression detected: ${regression} must-pass samples failed${NC}"
     else
-        echo -e "  ${GREEN}✅ 无回归 — 所有 must-pass 样本通过${NC}"
+        echo -e "  ${GREEN}✅ No regressions — all must-pass samples passed${NC}"
     fi
 
     if [ "$drift" -gt 0 ]; then
-        echo -e "  ${YELLOW}⚠️  统计漂移：${drift} 个 known-good 样本失败${NC}"
+        echo -e "  ${YELLOW}⚠️  Statistical drift: ${drift} known-good samples failed${NC}"
     else
-        echo -e "  ${GREEN}✅ 无统计漂移 — 所有 known-good 样本通过${NC}"
+        echo -e "  ${GREEN}✅ No statistical drift — all known-good samples passed${NC}"
     fi
 
     echo ""
     echo "============================================"
 }
 
-# ── 输出 JSON 证据 ──
+# ── Output JSON evidence ──
 write_json_evidence() {
     local json_file="$1"
     local timestamp
@@ -516,7 +516,7 @@ write_json_evidence() {
     slangc_path=$(command -v "$SLANGC" 2>/dev/null || echo "$SLANGC")
     msc_path=$(command -v "$MSC" 2>/dev/null || echo "$MSC")
 
-    # 总体统计 (直接对结果文件操作，无 subshell 问题)
+    # Overall statistics (operate directly on the results file to avoid subshell issues)
     local total pass_count fail_count pass_rate regression drift
     total=$(wc -l < "$RESULTS_FILE" | tr -d ' ')
     pass_count=$(cut -d'|' -f5 "$RESULTS_FILE" | grep -c "^pass$" 2>/dev/null || true)
@@ -526,7 +526,7 @@ write_json_evidence() {
     regression=$(grep "^must-pass|" "$RESULTS_FILE" | cut -d'|' -f5 | grep -c "^fail$" 2>/dev/null || true)
     drift=$(grep "^known-good|" "$RESULTS_FILE" | cut -d'|' -f5 | grep -c "^fail$" 2>/dev/null || true)
 
-    # 写 JSON 头部
+    # Write JSON header
     cat > "$json_file" << HEADEREOF
 {
   "meta": {
@@ -546,7 +546,7 @@ write_json_evidence() {
   },
 HEADEREOF
 
-    # 按桶统计
+    # Statistics by bucket
     echo '  "by_bucket": {' >> "$json_file"
     local first_bucket=true
     for b in must-pass known-good known-failure; do
@@ -564,7 +564,7 @@ HEADEREOF
     done
     echo '  },' >> "$json_file"
 
-    # 按阶段统计
+    # Statistics by stage
     echo '  "by_stage": {' >> "$json_file"
     local first_stage=true
     for s in vertex fragment compute; do
@@ -581,7 +581,7 @@ HEADEREOF
     done
     echo '  },' >> "$json_file"
 
-    # 按错误类型
+    # By error type
     echo '  "by_error_kind": {' >> "$json_file"
     if [ "$fail_count" -gt 0 ]; then
         grep "|fail|" "$RESULTS_FILE" | cut -d'|' -f7 | sort | uniq -c | \
@@ -590,11 +590,11 @@ HEADEREOF
             echo "    \"${ek}\": ${cnt}," >> "$json_file"
         done
     fi
-    # 移除最后一个逗号（如果有的话）— 在 macOS 上用 sed
+    # Remove the trailing comma (if present) — use sed on macOS
     sed -i '' '$ s/,$//' "$json_file" 2>/dev/null || true
     echo '  },' >> "$json_file"
 
-    # 样本详情
+    # Sample details
     echo '  "samples": [' >> "$json_file"
     local total_lines
     total_lines=$(wc -l < "$RESULTS_FILE" | tr -d ' ')
@@ -637,24 +637,24 @@ SAMEEOF
 }
 
 # ════════════════════════════════════════════════════════════════
-# 主流程
+# Main flow
 # ════════════════════════════════════════════════════════════════
 
 main() {
     WORKDIR=$(mktemp -d)
     RESULTS_FILE="${WORKDIR}/results.txt"
-    : > "$RESULTS_FILE"  # 初始化空文件
+    : > "$RESULTS_FILE"  # Initialize empty file
     trap "rm -rf $WORKDIR" EXIT
 
     echo "============================================"
-    echo " Switch Metal 后端 — 着色器编译基准测试 (P1.9)"
-    echo " 时间: $(date '+%Y-%m-%d %H:%M:%S CST')"
+    echo " Switch Metal backend — Shader compilation benchmark (P1.9)"
+    echo " Time: $(date '+%Y-%m-%d %H:%M:%S CST')"
     echo " slangc: $(command -v "$SLANGC" 2>/dev/null || echo "$SLANGC")"
     echo " MSC:    $(command -v "$MSC" 2>/dev/null || echo "$MSC")"
-    echo " 样本数: 9 (must-pass: 3, known-good: 3, known-failure: 3)"
+    echo " Samples: 9 (must-pass: 3, known-good: 3, known-failure: 3)"
     echo "============================================"
 
-    # ── 编译所有样本（用 here-string 避免 subshell） ──
+    # ── Compile all samples (use a here-string to avoid a subshell) ──
     local current_bucket=""
     while IFS='|' read -r bucket name stage src_name; do
         [ -z "$bucket" ] && continue
@@ -671,30 +671,30 @@ main() {
         compile_sample "$bucket" "$name" "$stage" "$src_name"
     done <<< "$SAMPLES"
 
-    # ── 逐行输出结果（用 here-string 避免 subshell） ──
+    # ── Print results line by line (use a here-string to avoid a subshell) ──
     while IFS= read -r row; do
         [ -z "$row" ] && continue
         print_result_row "$row"
     done < "$RESULTS_FILE"
 
-    # ── 汇总 ──
+    # ── Summary ──
     print_summary
 
-    # ── 证据输出 ──
+    # ── Evidence output ──
     local ts
     ts=$(date '+%Y%m%d-%H%M%S')
     local json_file="${EVIDENCE_DIR}/bench-${ts}.json"
     mkdir -p "$EVIDENCE_DIR"
     write_json_evidence "$json_file"
-    echo -e "证据日志: ${GREEN}${json_file}${NC}"
+    echo -e "Evidence log: ${GREEN}${json_file}${NC}"
 
-    # ── CSV 输出 ──
+    # ── CSV output ──
     if [ -n "$CSV_OUT" ]; then
         {
             echo "bucket,name,stage,path,result,fail_stage,error_kind,src_bytes,dxil_bytes,metallib_bytes,slang_ms,msc_ms,total_ms"
             cat "$RESULTS_FILE"
         } > "$CSV_OUT"
-        echo -e "CSV 输出: ${GREEN}${CSV_OUT}${NC}"
+        echo -e "CSV output: ${GREEN}${CSV_OUT}${NC}"
     fi
 
     if [ "$JSON_FLAG" = true ]; then
@@ -702,16 +702,16 @@ main() {
         cat "$json_file"
     fi
 
-    # ── 退出码 ──
+    # ── Exit code ──
     local has_regression
     has_regression=$(grep "^must-pass|" "$RESULTS_FILE" | cut -d'|' -f5 | grep -c "^fail$" 2>/dev/null || true)
 
     if [ "$has_regression" -gt 0 ]; then
-        echo -e "\n${RED}退出码 1 — 存在回归${NC}"
+        echo -e "\n${RED}Exit code 1 — regressions detected${NC}"
         exit 1
     fi
 
-    echo -e "\n${GREEN}退出码 0 — 无回归${NC}"
+    echo -e "\n${GREEN}Exit code 0 — no regressions${NC}"
     exit 0
 }
 

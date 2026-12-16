@@ -21,8 +21,8 @@ all: build
 build:
 	@mkdir -p build out
 	@if [ ! -f "$(METAL_CPP_DIR)/Metal/Metal.hpp" ]; then \
-		echo "未找到 metal-cpp: $(METAL_CPP_DIR)"; \
-		echo "请设置 METAL_CPP_DIR 指向 Metal.hpp 所在目录。"; \
+		echo "metal-cpp not found: $(METAL_CPP_DIR)"; \
+		echo "Set METAL_CPP_DIR to the directory containing Metal.hpp."; \
 		exit 1; \
 	fi
 	$(CXX) $(CXXFLAGS) -I"$(METAL_CPP_DIR)" $(SOURCE) -o $(TARGET) $(FRAMEWORKS)
@@ -35,17 +35,17 @@ evidence: run
 	cp $(PPM_OUT) $(EVIDENCE_PPM)
 	sips -s format png $(EVIDENCE_PPM) --out $(EVIDENCE_PNG) >/dev/null
 	@{ \
-		echo "D1 运行验证"; \
-		echo "任务: P2.2"; \
-		echo "设备: Apple M1"; \
-		echo "帧缓冲: $(EVIDENCE_REPO_DIR)/P2.2-d1-triangle.ppm"; \
-		echo "PNG 预览: $(EVIDENCE_REPO_DIR)/P2.2-d1-triangle.png"; \
-		echo "可执行文件: src/demos/d1/$(TARGET)"; \
-		echo "说明: 当前为离屏渲染验证，PNG 由 PPM 自动转换而来。"; \
+		echo "D1 runtime validation"; \
+		echo "Task: P2.2"; \
+		echo "Device: Apple M1"; \
+		echo "Framebuffer: $(EVIDENCE_REPO_DIR)/P2.2-d1-triangle.ppm"; \
+		echo "PNG preview: $(EVIDENCE_REPO_DIR)/P2.2-d1-triangle.png"; \
+		echo "Executable: src/demos/d1/$(TARGET)"; \
+		echo "Note: This validates offscreen rendering. The PPM is automatically converted to PNG."; \
 	} > $(EVIDENCE_RUN)
-	@printf '{\n  "task": "P2.2",\n  "demo": "D1",\n  "scene": "Hello Triangle offscreen validation",\n  "shader_path": "handwritten-msl",\n  "artifacts": ["%s", "%s", "%s"],\n  "notes": "离屏 PPM 已转换为 PNG 供人工验证。"\n}\n' \
+	@printf '{\n  "task": "P2.2",\n  "demo": "D1",\n  "scene": "Hello Triangle offscreen validation",\n  "shader_path": "handwritten-msl",\n  "artifacts": ["%s", "%s", "%s"],\n  "notes": "The offscreen PPM was converted to PNG for manual validation."\n}\n' \
 		"$(EVIDENCE_REPO_DIR)/P2.2-d1-triangle.ppm" "$(EVIDENCE_REPO_DIR)/P2.2-d1-triangle.png" "src/demos/d1/$(TARGET)" > $(EVIDENCE_META)
-	@echo "已生成验证证据:"
+	@echo "Validation evidence generated:"
 	@echo "  $(EVIDENCE_PPM)"
 	@echo "  $(EVIDENCE_PNG)"
 	@echo "  $(EVIDENCE_RUN)"

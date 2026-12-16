@@ -158,7 +158,7 @@ std::string NsStringToUtf8(NSString* text)
 {
     if (text == nil)
     {
-        return "未知错误";
+        return "Unknown error";
     }
 
     return std::string([text UTF8String]);
@@ -213,14 +213,14 @@ bool RenderPreviewWindow(const std::array<Image, kPreviewCount>& images,
         id<MTLDevice> device = MTLCreateSystemDefaultDevice();
         if (device == nil)
         {
-            std::cerr << "无法创建预览窗口 MTLDevice。\n";
+            std::cerr << "Failed to create MTLDevice for the preview window.\n";
             return false;
         }
 
         id<MTLCommandQueue> command_queue = [device newCommandQueue];
         if (command_queue == nil)
         {
-            std::cerr << "无法创建预览窗口 MTLCommandQueue。\n";
+            std::cerr << "Failed to create MTLCommandQueue for the preview window.\n";
             return false;
         }
 
@@ -260,7 +260,7 @@ bool RenderPreviewWindow(const std::array<Image, kPreviewCount>& images,
         id<MTLLibrary> library = [device newLibraryWithSource:shader_source options:nil error:&error];
         if (library == nil)
         {
-            std::cerr << "预览窗口 MSL 编译失败: " << NsStringToUtf8(error.localizedDescription) << "\n";
+            std::cerr << "Preview window MSL compilation failed: " << NsStringToUtf8(error.localizedDescription) << "\n";
             return false;
         }
 
@@ -268,7 +268,7 @@ bool RenderPreviewWindow(const std::array<Image, kPreviewCount>& images,
         id<MTLFunction> fragment_function = [library newFunctionWithName:@"fragmentMain"];
         if (vertex_function == nil || fragment_function == nil)
         {
-            std::cerr << "无法创建预览窗口着色器函数。\n";
+            std::cerr << "Failed to create preview window shader functions.\n";
             return false;
         }
 
@@ -292,7 +292,7 @@ bool RenderPreviewWindow(const std::array<Image, kPreviewCount>& images,
             [device newRenderPipelineStateWithDescriptor:pipeline_descriptor error:&error];
         if (pipeline_state == nil)
         {
-            std::cerr << "无法创建预览窗口 RenderPipelineState: " << NsStringToUtf8(error.localizedDescription)
+            std::cerr << "Failed to create preview window RenderPipelineState: " << NsStringToUtf8(error.localizedDescription)
                       << "\n";
             return false;
         }
@@ -303,7 +303,7 @@ bool RenderPreviewWindow(const std::array<Image, kPreviewCount>& images,
             textures[index] = CreateTextureFromImage(device, images[index]);
             if (textures[index] == nil)
             {
-                std::cerr << "无法为预览窗口创建纹理: #" << index << "\n";
+                std::cerr << "Failed to create preview window texture: #" << index << "\n";
                 return false;
             }
         }
@@ -320,7 +320,7 @@ bool RenderPreviewWindow(const std::array<Image, kPreviewCount>& images,
         {
             if (quad_buffers[index] == nil)
             {
-                std::cerr << "无法创建预览窗口顶点缓冲: #" << index << "\n";
+                std::cerr << "Failed to create preview window vertex buffer: #" << index << "\n";
                 return false;
             }
         }
@@ -333,7 +333,7 @@ bool RenderPreviewWindow(const std::array<Image, kPreviewCount>& images,
         id<MTLSamplerState> sampler_state = [device newSamplerStateWithDescriptor:sampler_descriptor];
         if (sampler_state == nil)
         {
-            std::cerr << "无法创建预览窗口采样器。\n";
+            std::cerr << "Failed to create preview window sampler.\n";
             return false;
         }
 
@@ -367,17 +367,17 @@ bool RenderPreviewWindow(const std::array<Image, kPreviewCount>& images,
         [window makeKeyAndOrderFront:nil];
         [NSApp activateIgnoringOtherApps:YES];
 
-        std::cout << "窗口已创建: 1024x1024, 四宫格预览 D1-D4\n";
+        std::cout << "Window created: 1024x1024, four-panel preview of D1-D4\n";
 
         if (!export_ppm_path.empty())
         {
             std::filesystem::create_directories(export_ppm_path.parent_path());
             if (!WritePpm(export_ppm_path, BuildCompositePreview(images), kWindowWidth, kWindowHeight))
             {
-                std::cerr << "无法导出预览窗口组合 PPM: " << export_ppm_path << "\n";
+                std::cerr << "Failed to export composite preview window PPM: " << export_ppm_path << "\n";
                 return false;
             }
-            std::cout << "已导出预览组合图: " << export_ppm_path << "\n";
+            std::cout << "Composite preview image exported: " << export_ppm_path << "\n";
         }
 
         const auto start_time = std::chrono::steady_clock::now();
@@ -451,8 +451,8 @@ bool RenderPreviewWindow(const std::array<Image, kPreviewCount>& images,
         }
 
         [window close];
-        std::cout << "Present 已调用: " << presented_frames << " 帧\n";
-        std::cout << "预览窗口已关闭\n";
+        std::cout << "Present called: " << presented_frames << " frames\n";
+        std::cout << "Preview window closed\n";
         return presented_frames > 0;
     }
 }
@@ -483,7 +483,7 @@ int main(int argc, char** argv)
 
     if (image_paths.size() != kPreviewCount)
     {
-        std::cerr << "用法: demos_preview [--auto-close-seconds 秒] [--export-ppm 路径] d1.ppm d2.ppm d3.ppm d4.ppm\n";
+        std::cerr << "Usage: demos_preview [--auto-close-seconds seconds] [--export-ppm path] d1.ppm d2.ppm d3.ppm d4.ppm\n";
         return 1;
     }
 
@@ -492,7 +492,7 @@ int main(int argc, char** argv)
     {
         if (!ReadPpm(image_paths[index], images[index]))
         {
-            std::cerr << "无法读取预览图像: " << image_paths[index] << "\n";
+            std::cerr << "Failed to read preview image: " << image_paths[index] << "\n";
             return 1;
         }
     }

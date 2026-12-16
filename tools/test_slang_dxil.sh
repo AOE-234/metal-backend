@@ -1,7 +1,7 @@
 #!/bin/bash
-# test_slang_dxil.sh — Path A 端到端验证：GLSL → DXIL → metallib
-# 验证 Slang 编译器 + Metal Shader Converter 的完整管线
-# 用法: bash tools/test_slang_dxil.sh
+# test_slang_dxil.sh — Path A end-to-end validation: GLSL → DXIL → metallib
+# Verify the complete Slang compiler + Metal Shader Converter pipeline
+# Usage: bash tools/test_slang_dxil.sh
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -12,7 +12,7 @@ NC='\033[0m'
 PASS=0
 FAIL=0
 
-# ── 临时目录 ──
+# ── Temporary directory ──
 TMPDIR=""
 cleanup() {
     if [ -n "$TMPDIR" ] && [ -d "$TMPDIR" ]; then
@@ -21,7 +21,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# 优先使用 mktemp，失败则回退到脚本同目录下的 .tmp_test
+# Prefer mktemp, fall back to .tmp_test in the script directory on failure
 if TMPDIR=$(mktemp -d 2>/dev/null); then
     :
 else
@@ -30,10 +30,10 @@ else
     mkdir -p "$TMPDIR"
 fi
 
-# ── 内嵌着色器源码 ──
+# ── Embedded shader source code ──
 
-# 顶点着色器：位置 + 纹理坐标传递
-# 注意：GLSL 460 UBO 语法与 DXIL SM 6.0 不完全兼容，此处使用简化写法
+# Vertex shader: Pass through position + texture coordinates
+# Note: GLSL 460 UBO syntax is not fully compatible with DXIL SM 6.0, so use simplified syntax here
 cat > "$TMPDIR/vertex.glsl" << 'GLSL_VS'
 #version 460
 
@@ -48,7 +48,7 @@ void main() {
 }
 GLSL_VS
 
-# 片段着色器：纹理采样 + 简单亮度调节
+# Fragment shader: Texture sampling + simple brightness adjustment
 cat > "$TMPDIR/fragment.glsl" << 'GLSL_FS'
 #version 460
 
@@ -65,14 +65,14 @@ void main() {
 GLSL_FS
 
 echo "============================================"
-echo " Path A 端到端验证 — Slang→DXIL→MSC→metallib"
-echo " 时间: $(date '+%Y-%m-%d %H:%M:%S')"
+echo " Path A end-to-end validation — Slang→DXIL→MSC→metallib"
+echo " Time: $(date '+%Y-%m-%d %H:%M:%S')"
 echo "============================================"
 echo ""
 
-# ── 编译函数 ──
-# 编译单个着色器：GLSL → DXIL → metallib
-# 参数: $1=名称 $2=源文件 $3=stage(vertex/fragment)
+# ── Compilation function ──
+# Compile a single shader: GLSL → DXIL → metallib
+# Arguments: $1=name $2=source file $3=stage(vertex/fragment)
 compile_shader() {
     local name="$1"
     local src="$2"
@@ -82,7 +82,7 @@ compile_shader() {
 
     echo "── ${name} (${stage}) ──"
 
-    # 步骤 1: GLSL → DXIL（Slang）
+    # Step 1: GLSL → DXIL (Slang)
     echo -n "  [Slang→DXIL]    ... "
     if slangc "$src" -target dxil -entry main -stage "$stage" -profile sm_6_0 -o "$dxil" 2>"$TMPDIR/${name}_slang.err"; then
         if [ -f "$dxil" ]; then
@@ -92,25 +92,25 @@ compile_shader() {
                 echo -e "${GREEN}OK${NC} ($dxil_size bytes)"
                 PASS=$((PASS + 1))
             else
-                echo -e "${RED}FAIL${NC} (DXIL 文件为空)"
+                echo -e "${RED}FAIL${NC} (empty DXIL file)"
                 FAIL=$((FAIL + 1))
                 return 1
             fi
         else
-            echo -e "${RED}FAIL${NC} (未生成 DXIL 文件)"
+            echo -e "${RED}FAIL${NC} (no DXIL file generated)"
             FAIL=$((FAIL + 1))
             return 1
         fi
     else
         local err_msg
-        err_msg=$(head -3 "$TMPDIR/${name}_slang.err" 2>/dev/null || echo "未知错误")
-        echo -e "${RED}FAIL${NC} (slangc 编译失败)"
+        err_msg=$(head -3 "$TMPDIR/${name}_slang.err" 2>/dev/null || echo "Unknown error")
+        echo -e "${RED}FAIL${NC} (slangc compilation failed)"
         echo -e "    ${YELLOW}${err_msg}${NC}"
         FAIL=$((FAIL + 1))
         return 1
     fi
 
-    # 步骤 2: DXIL → metallib（Metal Shader Converter）
+    # Step 2: DXIL → metallib (Metal Shader Converter)
     echo -n "  [MSC→metallib]  ... "
     if metal-shaderconverter "$dxil" -o "$metallib" 2>"$TMPDIR/${name}_msc.err"; then
         if [ -f "$metallib" ]; then
@@ -123,24 +123,24 @@ compile_shader() {
                     echo -e "${GREEN}OK${NC} ($dxil_size → $metal_size bytes)"
                     PASS=$((PASS + 1))
                 else
-                    echo -e "${RED}FAIL${NC} (metallib 未大于 DXIL: $metal_size ≤ $dxil_size)"
+                    echo -e "${RED}FAIL${NC} (metallib no larger than DXIL: $metal_size ≤ $dxil_size)"
                     FAIL=$((FAIL + 1))
                     return 1
                 fi
             else
-                echo -e "${RED}FAIL${NC} (metallib 文件为空)"
+                echo -e "${RED}FAIL${NC} (empty metallib file)"
                 FAIL=$((FAIL + 1))
                 return 1
             fi
         else
-            echo -e "${RED}FAIL${NC} (未生成 metallib 文件)"
+            echo -e "${RED}FAIL${NC} (no metallib file generated)"
             FAIL=$((FAIL + 1))
             return 1
         fi
     else
         local err_msg
-        err_msg=$(head -3 "$TMPDIR/${name}_msc.err" 2>/dev/null || echo "未知错误")
-        echo -e "${RED}FAIL${NC} (MSC 转换失败)"
+        err_msg=$(head -3 "$TMPDIR/${name}_msc.err" 2>/dev/null || echo "Unknown error")
+        echo -e "${RED}FAIL${NC} (MSC conversion failed)"
         echo -e "    ${YELLOW}${err_msg}${NC}"
         FAIL=$((FAIL + 1))
         return 1
@@ -150,18 +150,18 @@ compile_shader() {
     return 0
 }
 
-# ── 执行编译 ──
+# ── Run compilation ──
 compile_shader "vertex" "$TMPDIR/vertex.glsl" "vertex"
 compile_shader "fragment" "$TMPDIR/fragment.glsl" "fragment"
 
-# ── 汇总 ──
+# ── Summary ──
 echo "============================================"
 if [ "$FAIL" -eq 0 ]; then
-    echo -e " 结果: ${GREEN}全部通过 ($PASS/$PASS)${NC}"
-    echo -e " Path A 端到端验证 ${GREEN}PASS${NC}"
+    echo -e " Result: ${GREEN}All passed ($PASS/$PASS)${NC}"
+    echo -e " Path A end-to-end validation ${GREEN}PASS${NC}"
 else
-    echo -e " 结果: ${GREEN}$PASS 通过${NC} / ${RED}$FAIL 失败${NC}"
-    echo -e " Path A 端到端验证 ${RED}FAIL${NC}"
+    echo -e " Result: ${GREEN}$PASS passed${NC} / ${RED}$FAIL failed${NC}"
+    echo -e " Path A end-to-end validation ${RED}FAIL${NC}"
 fi
 echo "============================================"
 

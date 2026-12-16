@@ -1,5 +1,5 @@
-// D8 Complex Showcase — 共享核心代码
-// 常量、数据结构、着色器源码、3D 数学、场景构建、Metal 工厂与管线构建、渲染上下文
+// D8 Complex Showcase — Shared core code
+// Constants, data structures, shader source, 3D math, scene construction, Metal resource factories and pipeline creation, rendering context
 #pragma once
 
 #include <Foundation/Foundation.hpp>
@@ -25,7 +25,7 @@ namespace d8
 {
 
 // ═══════════════════════════════════════════════════════════════════════
-// 常量
+// Constants
 // ═══════════════════════════════════════════════════════════════════════
 inline constexpr std::uint32_t kWidth = 960;
 inline constexpr std::uint32_t kHeight = 720;
@@ -41,7 +41,7 @@ inline constexpr std::uint32_t kSphereStacks = 24;
 inline constexpr const char* kComputeMetallibPath = "build/d8_particle_update.metallib";
 
 // ═══════════════════════════════════════════════════════════════════════
-// 基础数据结构
+// Basic data structures
 // ═══════════════════════════════════════════════════════════════════════
 struct Pixel
 {
@@ -69,7 +69,7 @@ struct Vertex
     float normal[3];
 };
 
-// PBR 场景 uniform（对齐 MSL 的 float4x4 + packed_float3 布局）
+// PBR scene uniforms (matching the MSL float4x4 + packed_float3 layout)
 struct alignas(16) SceneUniforms
 {
     float viewProj[16];          // offset  0: float4x4
@@ -81,12 +81,12 @@ struct alignas(16) SceneUniforms
     float sunDir[3];             // offset 160: packed_float3
     float skyIntensity;          // offset 172
     float time;                  // offset 176
-    float pad[3];                // offset 180 → 总共 192 字节
+    float pad[3];                // offset 180 → 192 bytes total
 };
 
-static_assert(sizeof(SceneUniforms) == 192, "SceneUniforms 大小必须为 192 字节");
+static_assert(sizeof(SceneUniforms) == 192, "SceneUniforms must be 192 bytes");
 
-// 每个物体的 uniform（对齐 MSL float4x4 + float4 布局）
+// Per-object uniforms (matching the MSL float4x4 + float4 layout)
 struct alignas(16) ObjectUniforms
 {
     float modelMatrix[16];
@@ -100,10 +100,10 @@ struct alignas(16) ObjectUniforms
     float pad;
 };
 
-static_assert(sizeof(ObjectUniforms) == 288, "ObjectUniforms 大小必须为 288 字节");
+static_assert(sizeof(ObjectUniforms) == 288, "ObjectUniforms must be 288 bytes");
 
 // ═══════════════════════════════════════════════════════════════════════
-// 粒子系统结构
+// Particle system structures
 // ═══════════════════════════════════════════════════════════════════════
 struct alignas(16) Particle
 {
@@ -116,7 +116,7 @@ struct alignas(16) Particle
     float phase;
 };
 
-static_assert(sizeof(Particle) == 48, "Particle 大小必须为 48 字节");
+static_assert(sizeof(Particle) == 48, "Particle must be 48 bytes");
 
 struct alignas(16) DrawArgs
 {
@@ -126,7 +126,7 @@ struct alignas(16) DrawArgs
     std::uint32_t baseInstance;
 };
 
-static_assert(sizeof(DrawArgs) == 16, "DrawArgs 大小必须为 16 字节");
+static_assert(sizeof(DrawArgs) == 16, "DrawArgs must be 16 bytes");
 
 struct alignas(16) SimParams
 {
@@ -140,7 +140,7 @@ struct alignas(16) SimParams
     float verticalLimit;
 };
 
-static_assert(sizeof(SimParams) == 32, "SimParams 大小必须为 32 字节");
+static_assert(sizeof(SimParams) == 32, "SimParams must be 32 bytes");
 
 struct alignas(16) ParticleRenderParams
 {
@@ -150,7 +150,7 @@ struct alignas(16) ParticleRenderParams
     float pad;
 };
 
-static_assert(sizeof(ParticleRenderParams) == 16, "ParticleRenderParams 大小必须为 16 字节");
+static_assert(sizeof(ParticleRenderParams) == 16, "ParticleRenderParams must be 16 bytes");
 
 struct PerfStats
 {
@@ -163,7 +163,7 @@ struct PerfStats
 };
 
 // ═══════════════════════════════════════════════════════════════════════
-// 场景物品定义
+// Scene item definitions
 // ═══════════════════════════════════════════════════════════════════════
 struct SceneItem
 {
@@ -171,22 +171,22 @@ struct SceneItem
     Float3 baseColor;
     float roughness;
     float metallic;
-    const char* label;     // 材质标签（用于 HUD）
+    const char* label;     // Material label (for HUD)
 };
 
-// 7 个 PBR 球体，排列成弧形，材质各异
+// 7 PBR spheres arranged in an arc, each with a different material
 inline constexpr SceneItem kSceneItems[] = {
-    // 位置 X/Y/Z         颜色(RGB)          粗糙度  金属度  标签
-    {{-1.80f, -0.30f,  0.60f}, {0.94f, 0.78f, 0.22f}, 0.15f, 1.00f, "A Gold"},         // 黄金
-    {{-1.20f,  0.10f, -0.20f}, {0.90f, 0.90f, 0.92f}, 0.05f, 1.00f, "B Chrome"},       // 铬
-    {{-0.50f, -0.10f,  0.90f}, {0.88f, 0.45f, 0.22f}, 0.25f, 1.00f, "C Copper"},       // 铜
-    {{ 0.10f,  0.20f, -0.60f}, {0.82f, 0.18f, 0.28f}, 0.40f, 0.00f, "D Plastic"},      // 塑料
-    {{ 0.70f, -0.05f,  0.40f}, {0.95f, 0.93f, 0.88f}, 0.60f, 0.00f, "E Ceramic"},      // 陶瓷
-    {{ 1.30f,  0.15f, -0.35f}, {0.38f, 0.58f, 0.88f}, 0.20f, 0.95f, "F Blue Metal"},   // 蓝色金属
-    {{ 1.80f,  0.35f,  0.55f}, {0.30f, 0.86f, 0.42f}, 0.12f, 0.70f, "G Green Metal"},  // 绿色金属
+    // Position X/Y/Z         Color(RGB)          Roughness  Metallic  Label
+    {{-1.80f, -0.30f,  0.60f}, {0.94f, 0.78f, 0.22f}, 0.15f, 1.00f, "A Gold"},         // Gold
+    {{-1.20f,  0.10f, -0.20f}, {0.90f, 0.90f, 0.92f}, 0.05f, 1.00f, "B Chrome"},       // Chrome
+    {{-0.50f, -0.10f,  0.90f}, {0.88f, 0.45f, 0.22f}, 0.25f, 1.00f, "C Copper"},       // Copper
+    {{ 0.10f,  0.20f, -0.60f}, {0.82f, 0.18f, 0.28f}, 0.40f, 0.00f, "D Plastic"},      // Plastic
+    {{ 0.70f, -0.05f,  0.40f}, {0.95f, 0.93f, 0.88f}, 0.60f, 0.00f, "E Ceramic"},      // Ceramic
+    {{ 1.30f,  0.15f, -0.35f}, {0.38f, 0.58f, 0.88f}, 0.20f, 0.95f, "F Blue Metal"},   // Blue Metal
+    {{ 1.80f,  0.35f,  0.55f}, {0.30f, 0.86f, 0.42f}, 0.12f, 0.70f, "G Green Metal"},  // Green Metal
 };
 
-// HUD 面板数据结构
+// HUD panel data structure
 struct HudRect
 {
     float x;
@@ -197,19 +197,19 @@ struct HudRect
     float alpha;
 };
 
-// HUD 元素（半透明面板 + 标签条，含逐矩形颜色）
+// HUD elements (translucent panel + label bars, with per-rectangle colors)
 inline constexpr HudRect kHudElements[] = {
-    // 顶部面板
+    // Top panel
     {0.015f, 0.015f, 0.32f, 0.10f, {0.06f, 0.10f, 0.22f}, 0.80f},
-    // 材质标签底色
+    // Material label background colors
     {0.015f, 0.85f, 0.52f, 0.12f, {0.04f, 0.06f, 0.14f}, 0.75f},
 };
 
 // ═══════════════════════════════════════════════════════════════════════
-// 顶点数据生成
+// Vertex data generation
 // ═══════════════════════════════════════════════════════════════════════
 
-// 程序化生成 UV 球体顶点（位置 + 法线），三角形列表
+// Procedurally generate UV sphere vertices (positions + normals) as a triangle list
 inline std::vector<Vertex> BuildSphereVertices()
 {
     std::vector<Vertex> vertices;
@@ -233,13 +233,13 @@ inline std::vector<Vertex> BuildSphereVertices()
             const float sinTheta2 = std::sin(theta2);
             const float cosTheta2 = std::cos(theta2);
 
-            // 四个顶点
+            // Four vertices
             const Float3 v1 = {sinPhi1 * cosTheta1, cosPhi1, sinPhi1 * sinTheta1};
             const Float3 v2 = {sinPhi1 * cosTheta2, cosPhi1, sinPhi1 * sinTheta2};
             const Float3 v3 = {sinPhi2 * cosTheta2, cosPhi2, sinPhi2 * sinTheta2};
             const Float3 v4 = {sinPhi2 * cosTheta1, cosPhi2, sinPhi2 * sinTheta1};
 
-            // 两个三角形（极区退化为单点三角形，正常行为）
+            // Two triangles (degenerate triangles at the poles collapse to a single point, as expected)
             vertices.push_back({{v1.x, v1.y, v1.z}, {v1.x, v1.y, v1.z}});
             vertices.push_back({{v2.x, v2.y, v2.z}, {v2.x, v2.y, v2.z}});
             vertices.push_back({{v3.x, v3.y, v3.z}, {v3.x, v3.y, v3.z}});
@@ -252,7 +252,7 @@ inline std::vector<Vertex> BuildSphereVertices()
     return vertices;
 }
 
-// 地面平面
+// Ground plane
 inline std::vector<Vertex> BuildPlaneVertices()
 {
     return {
@@ -265,7 +265,7 @@ inline std::vector<Vertex> BuildPlaneVertices()
     };
 }
 
-// HUD 顶点（位置 + 颜色，交错布局）
+// HUD vertices (position + color, interleaved layout)
 inline std::vector<float> BuildHudPositions()
 {
     std::vector<float> verts;
@@ -276,7 +276,7 @@ inline std::vector<float> BuildHudPositions()
         const float x1 = (rect.x + rect.w) * 2.0f - 1.0f;
         const float y1 = 1.0f - (rect.y + rect.h) * 2.0f;
 
-        // 每个顶点 6 个 float：position.xy + color.rgba
+        // 6 floats per vertex: position.xy + color.rgba
         float v[72] = {
             x0, y0, rect.color[0], rect.color[1], rect.color[2], rect.alpha,
             x1, y0, rect.color[0], rect.color[1], rect.color[2], rect.alpha,
@@ -291,13 +291,13 @@ inline std::vector<float> BuildHudPositions()
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// MSL 着色器源码（全部内嵌）
+// MSL shader source (all embedded)
 // ═══════════════════════════════════════════════════════════════════════
 inline const char* kSceneShaderSource = R"(
 #include <metal_stdlib>
 using namespace metal;
 
-// ── 结构体（与 CPU 侧对齐） ──
+// ── Structures (matching CPU-side layout) ──
 struct SceneUniforms
 {
     float4x4 viewProj;
@@ -372,7 +372,7 @@ vertex SceneOut sceneVertex(VertexIn in [[stage_in]],
     return out;
 }
 
-// PBR: GGX 分布函数
+// PBR: GGX distribution function
 float GGX_D(float NdotH, float roughness)
 {
     float a = roughness * roughness;
@@ -381,7 +381,7 @@ float GGX_D(float NdotH, float roughness)
     return a2 / (3.14159265 * denom * denom + 0.00001);
 }
 
-// PBR: Smith 几何遮蔽函数（height-correlated，修复分母因子 2）
+// PBR: Smith geometry function (height-correlated, corrected factor of 2 in the denominator)
 float Smith_G(float NdotV, float NdotL, float roughness)
 {
     float a = roughness * roughness;
@@ -389,7 +389,7 @@ float Smith_G(float NdotV, float NdotL, float roughness)
                    + 2.0 * NdotV * sqrt(NdotL * NdotL * (1.0 - a) + a), 0.00001);
 }
 
-// PBR: Schlick Fresnel（f0: 绝缘体反射率 ≈ 0.04，金属用 baseColor）
+// PBR: Schlick Fresnel (f0: dielectric reflectance ≈ 0.04, metals use baseColor)
 float3 Schlick_F(float3 f0, float VdotH)
 {
     return f0 + (1.0 - f0) * pow(clamp(1.0 - VdotH, 0.0, 1.0), 5.0);
@@ -410,12 +410,12 @@ fragment float4 sceneFragment(SceneOut in [[stage_in]],
     float NdotH = max(dot(N, H), 0.0);
     float VdotH = max(dot(V, H), 0.0);
 
-    // ── PBR 参数 ──
+    // ── PBR parameters ──
     float roughness = clamp(object.roughness, 0.04, 1.0);
     float metallic = clamp(object.metallic, 0.0, 1.0);
     float3 albedo = object.baseColor.rgb;
 
-    // 金属使用 baseColor 作为 F0，绝缘体使用 0.04
+    // Metals use baseColor as F0, dielectrics use 0.04
     float3 f0 = mix(float3(0.04), albedo, metallic);
 
     // ── Cook-Torrance BRDF ──
@@ -425,11 +425,11 @@ fragment float4 sceneFragment(SceneOut in [[stage_in]],
 
     float3 specular = (D * G * F) / max(4.0 * NdotV * NdotL, 0.0001);
 
-    // Disney 风格漫反射（绝缘体有更明显的漫反射）
+    // Disney-style diffuse reflection (more pronounced for dielectrics)
     float3 kD = (1.0 - F) * (1.0 - metallic);
     float3 diffuse = kD * albedo / 3.14159265;
 
-    // ── 阴影采样 ──
+    // ── Shadow sampling ──
     float3 shadowCoord = in.shadowPos.xyz / in.shadowPos.w;
     float2 shadowUv = shadowCoord.xy * 0.5 + 0.5;
     shadowUv.y = 1.0 - shadowUv.y;
@@ -444,10 +444,10 @@ fragment float4 sceneFragment(SceneOut in [[stage_in]],
         shadow = shadowTexture.sample_compare(compareSampler, shadowUv, shadowCoord.z - 0.0020);
     }
 
-    // ── 直接光照 ──
+    // ── Direct lighting ──
     float3 directLight = (diffuse + specular) * NdotL * shadow * 3.0;
 
-    // ── 环境光 ──
+    // ── Ambient lighting ──
     float3 ambient = albedo * mix(0.03, 0.06, metallic) * scene.skyIntensity;
     float3 rim = pow(1.0 - NdotV, 4.0) * f0 * 0.25 * scene.skyIntensity;
 
@@ -455,13 +455,13 @@ fragment float4 sceneFragment(SceneOut in [[stage_in]],
     return float4(color, 1.0);
 }
 
-// ── 天空盒 (程序化，ray-marched) ──
+// ── Skybox (procedural, ray-marched) ──
 fragment float4 skyFragment(SceneOut in [[stage_in]],
                             constant SceneUniforms& scene [[buffer(1)]])
 {
     float3 rayDir = normalize(in.worldPos - scene.cameraPos);
 
-    // 天空渐变：上深下浅
+    // Sky gradient: darker at the top, lighter at the bottom
     float height = clamp(rayDir.y * 0.5 + 0.5, 0.0, 1.0);
     float3 skyTop = float3(0.08, 0.12, 0.32);
     float3 skyHorizon = float3(0.62, 0.74, 0.92);
@@ -469,7 +469,7 @@ fragment float4 skyFragment(SceneOut in [[stage_in]],
     float3 skyColor = mix(skyHorizon, skyTop, smoothstep(0.12, 0.40, height));
     skyColor = mix(skyBottom, skyColor, smoothstep(0.0, 0.08, height));
 
-    // 太阳光晕
+    // Sun halo
     float sunDot = max(dot(rayDir, normalize(-scene.sunDir)), 0.0);
     float sunDisc = smoothstep(0.9997, 0.99996, sunDot);
     float sunGlow = pow(sunDot, 480.0) * 0.35;
@@ -480,7 +480,7 @@ fragment float4 skyFragment(SceneOut in [[stage_in]],
     return float4(skyColor + sunColor, 1.0);
 }
 
-// ── 全屏 Quad Vertex ──
+// ── Fullscreen Quad Vertex ──
 vertex QuadOut quadVertex(uint vertexId [[vertex_id]])
 {
     float2 positions[3] = {
@@ -494,7 +494,7 @@ vertex QuadOut quadVertex(uint vertexId [[vertex_id]])
     return out;
 }
 
-// ── 后处理：高亮提取 (Bloom) ──
+// ── Post-processing: highlight extraction (Bloom) ──
 fragment float4 brightExtractFragment(QuadOut in [[stage_in]],
                                       texture2d<float> hdrTexture [[texture(0)]],
                                       sampler linearSampler [[sampler(0)]])
@@ -505,7 +505,7 @@ fragment float4 brightExtractFragment(QuadOut in [[stage_in]],
     return float4(color * intensity, 1.0);
 }
 
-// ── 后处理：水平模糊 ──
+// ── Post-processing: horizontal blur ──
 fragment float4 blurHorizontalFragment(QuadOut in [[stage_in]],
                                        texture2d<float> inputTexture [[texture(0)]],
                                        sampler linearSampler [[sampler(0)]])
@@ -519,7 +519,7 @@ fragment float4 blurHorizontalFragment(QuadOut in [[stage_in]],
     return float4(color, 1.0);
 }
 
-// ── 后处理：垂直模糊 ──
+// ── Post-processing: vertical blur ──
 fragment float4 blurVerticalFragment(QuadOut in [[stage_in]],
                                      texture2d<float> inputTexture [[texture(0)]],
                                      sampler linearSampler [[sampler(0)]])
@@ -533,7 +533,7 @@ fragment float4 blurVerticalFragment(QuadOut in [[stage_in]],
     return float4(color, 1.0);
 }
 
-// ── 后处理：Tone Mapping + Bloom 合成 ──
+// ── Post-processing: Tone Mapping + Bloom compositing ──
 fragment float4 compositeFragment(QuadOut in [[stage_in]],
                                   constant SceneUniforms& scene [[buffer(0)]],
                                   texture2d<float> hdrTexture [[texture(0)]],
@@ -545,13 +545,13 @@ fragment float4 compositeFragment(QuadOut in [[stage_in]],
     float3 color = hdr * scene.exposure + bloom;
     // Reinhard tone mapping
     float3 mapped = color / (color + 1.0);
-    // Gamma 校正
+    // Gamma correction
     mapped = pow(mapped, float3(1.0 / 2.2));
     return float4(mapped, 1.0);
 }
 )";
 
-// ── 粒子渲染着色器（内嵌 MSL） ──
+// ── Particle rendering shaders (embedded MSL) ──
 inline const char* kParticleShaderSource = R"(
 #include <metal_stdlib>
 using namespace metal;
@@ -620,7 +620,7 @@ fragment float4 particleFragment(ParticleVertexOut in [[stage_in]])
 }
 )";
 
-// ── HUD 覆盖层着色器（简化：仅位置 + 固定半透明色） ──
+// ── HUD overlay shaders (simplified: position only + fixed translucent color) ──
 inline const char* kHudShaderSource = R"(
 #include <metal_stdlib>
 using namespace metal;
@@ -654,7 +654,7 @@ fragment float4 hudFragment(HudVertexOut in [[stage_in]])
 )";
 
 // ═══════════════════════════════════════════════════════════════════════
-// 3D 数学工具函数
+// 3D math utility functions
 // ═══════════════════════════════════════════════════════════════════════
 inline Float3 Add(const Float3& a, const Float3& b)
 {
@@ -798,26 +798,26 @@ inline Mat4 Mat4Transpose(const Mat4& src)
 
 inline Mat4 Mat4Inverse(const Mat4& src)
 {
-    // 仅用于正交矩阵的逆（模型视图法线矩阵），使用转置
+    // Use the transpose to invert orthogonal matrices only (model-view normal matrix)
     return Mat4Transpose(src);
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 场景构建函数
+// Scene construction functions
 // ═══════════════════════════════════════════════════════════════════════
 
-// 自由摄像机（轨道控制）
+// Free camera (orbit controls)
 struct CameraParams
 {
-    float distance;     // 距目标点距离
-    float azimuth;      // 水平角度
-    float elevation;    // 仰角
-    Float3 target;      // 注视点
+    float distance;     // Distance to target
+    float azimuth;      // Horizontal angle
+    float elevation;    // Elevation angle
+    Float3 target;      // Look-at point
 };
 
 inline CameraParams BuildCameraParams(float time)
 {
-    // 缓慢自动旋转 + 上下浮动
+    // Slow automatic rotation + vertical oscillation
     CameraParams params;
     params.azimuth = time * 0.22f;
     params.elevation = 0.32f + 0.08f * std::sin(time * 0.15f);
@@ -852,7 +852,7 @@ inline SceneUniforms BuildSceneUniforms(float time)
     const Mat4 view = Mat4LookAt(eye, camera.target, {0.0f, 1.0f, 0.0f});
     const Mat4 proj = Mat4Perspective(3.14159f * 0.22f, aspect, 0.1f, 40.0f);
 
-    // 定向光源（从右上方照射，产生可见阴影）
+    // Directional light (shines from the upper right to cast visible shadows)
     const Float3 lightDir = Normalize({-0.55f, -0.78f, -0.30f});
     const Float3 lightEye = Add(camera.target, Scale(lightDir, -10.0f));
     const Mat4 lightView = Mat4LookAt(lightEye, camera.target, {0.0f, 1.0f, 0.0f});
@@ -896,7 +896,7 @@ inline ObjectUniforms BuildObjectUniforms(const SceneItem& item, const SceneUnif
     std::memcpy(uniforms.modelViewProj, mvp.m, sizeof(mvp.m));
     std::memcpy(uniforms.lightMvp, lightMvp.m, sizeof(lightMvp.m));
 
-    // 法线矩阵 = (M^-1)^T 的上 3x3 部分
+    // Normal matrix = upper-left 3x3 of (M^-1)^T
     const Mat4 modelInv = Mat4Inverse(model);
     Mat4 normalMat = Mat4Transpose(modelInv);
     std::memcpy(uniforms.normalMatrix, normalMat.m, sizeof(normalMat.m));
@@ -913,16 +913,16 @@ inline ObjectUniforms BuildObjectUniforms(const SceneItem& item, const SceneUnif
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// Metal 资源工厂函数
+// Metal resource factory functions
 // ═══════════════════════════════════════════════════════════════════════
 inline std::string ErrorToString(NS::Error* error)
 {
     if (error == nullptr)
     {
-        return "未知错误";
+        return "Unknown error";
     }
     NS::String* description = error->localizedDescription();
-    return description != nullptr ? description->utf8String() : "未知错误";
+    return description != nullptr ? description->utf8String() : "Unknown error";
 }
 
 inline MTL::Buffer* MakeSharedBuffer(MTL::Device* device, const void* bytes, std::size_t size)
@@ -930,7 +930,7 @@ inline MTL::Buffer* MakeSharedBuffer(MTL::Device* device, const void* bytes, std
     return device->newBuffer(bytes, static_cast<NS::UInteger>(size), MTL::ResourceStorageModeShared);
 }
 
-// 创建未初始化的共享缓冲区（用于预分配后通过 memcpy 更新内容）
+// Create an uninitialized shared buffer (preallocate and update contents later via memcpy)
 inline MTL::Buffer* MakeSharedBuffer(MTL::Device* device, std::size_t size)
 {
     MTL::Buffer* buffer = device->newBuffer(static_cast<NS::UInteger>(size), MTL::ResourceStorageModeShared);
@@ -980,7 +980,7 @@ inline MTL::Library* LoadMetallib(MTL::Device* device, const char* path)
     MTL::Library* library = device->newLibrary(libraryPath, &error);
     if (library == nullptr)
     {
-        std::cerr << "无法加载 metallib " << path << ": " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to load metallib " << path << ": " << ErrorToString(error) << "\n";
     }
     return library;
 }
@@ -999,7 +999,7 @@ inline MTL::VertexDescriptor* CreateVertexDescriptor()
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 管线构建函数
+// Pipeline construction functions
 // ═══════════════════════════════════════════════════════════════════════
 inline MTL::RenderPipelineState* BuildShadowPipeline(MTL::Device* device, MTL::Library* library)
 {
@@ -1015,7 +1015,7 @@ inline MTL::RenderPipelineState* BuildShadowPipeline(MTL::Device* device, MTL::L
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(desc, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建 Shadow 管线: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create Shadow pipeline: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -1037,7 +1037,7 @@ inline MTL::RenderPipelineState* BuildScenePipeline(MTL::Device* device, MTL::Li
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(desc, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建 HDR 场景管线: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create HDR scene pipeline: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -1059,7 +1059,7 @@ inline MTL::RenderPipelineState* BuildSkyPipeline(MTL::Device* device, MTL::Libr
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(desc, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建天空盒管线: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create skybox pipeline: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -1082,7 +1082,7 @@ inline MTL::RenderPipelineState* BuildFullscreenPipeline(MTL::Device* device,
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(desc, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建后处理管线 " << fragmentName << ": " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create post-processing pipeline " << fragmentName << ": " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -1108,7 +1108,7 @@ inline MTL::RenderPipelineState* BuildParticlePipeline(MTL::Device* device, MTL:
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(desc, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建粒子管线: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create particle pipeline: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -1119,7 +1119,7 @@ inline MTL::RenderPipelineState* BuildHudPipeline(MTL::Device* device, MTL::Libr
     MTL::Function* vertexFn = library->newFunction(MTLSTR("hudVertex"));
     MTL::Function* fragmentFn = library->newFunction(MTLSTR("hudFragment"));
 
-    // HUD 顶点描述：position(float2) + color(float4) 交错布局
+    // HUD vertex descriptor: interleaved position(float2) + color(float4) layout
     MTL::VertexDescriptor* vertexDesc = MTL::VertexDescriptor::alloc()->init();
     vertexDesc->attributes()->object(0)->setFormat(MTL::VertexFormatFloat2);
     vertexDesc->attributes()->object(0)->setOffset(0);
@@ -1143,7 +1143,7 @@ inline MTL::RenderPipelineState* BuildHudPipeline(MTL::Device* device, MTL::Libr
     MTL::RenderPipelineState* pipeline = device->newRenderPipelineState(desc, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建 HUD 管线: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create HUD pipeline: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -1154,13 +1154,13 @@ inline MTL::ComputePipelineState* BuildComputePipeline(MTL::Device* device, MTL:
     MTL::Function* function = library->newFunction(MTLSTR("main"));
     if (function == nullptr)
     {
-        std::cerr << "无法从 compute metallib 中取出入口函数 main。\n";
+        std::cerr << "Failed to retrieve the main entry point from the compute metallib.\n";
         return nullptr;
     }
     MTL::ComputePipelineState* pipeline = device->newComputePipelineState(function, &error);
     if (pipeline == nullptr)
     {
-        std::cerr << "无法创建 ComputePipelineState: " << ErrorToString(error) << "\n";
+        std::cerr << "Failed to create ComputePipelineState: " << ErrorToString(error) << "\n";
     }
     return pipeline;
 }
@@ -1180,7 +1180,7 @@ namespace d8
 {
 
 // ═══════════════════════════════════════════════════════════════════════
-// I/O 函数
+// I/O functions
 // ═══════════════════════════════════════════════════════════════════════
 inline bool WritePpm(const std::filesystem::path& outputPath, const std::vector<Pixel>& pixels)
 {
@@ -1235,7 +1235,7 @@ inline bool WritePerfJson(const std::filesystem::path& outputPath,
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 粒子初始化
+// Particle initialization
 // ═══════════════════════════════════════════════════════════════════════
 inline std::vector<Particle> BuildInitialParticles()
 {
@@ -1270,7 +1270,7 @@ inline std::vector<Particle> BuildInitialParticles()
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 渲染上下文（资源生命周期管理）
+// Rendering context (resource lifetime management)
 // ═══════════════════════════════════════════════════════════════════════
 struct RenderContext
 {
@@ -1318,58 +1318,58 @@ struct RenderContext
     ParticleRenderParams particleRenderParams = {};
 };
 
-// 初始化渲染上下文：创建设备、编译着色器、构建管线、分配资源
+// Initialize rendering context: create device, compile shaders, build pipelines, allocate resources
 inline bool SetupRenderContext(RenderContext& ctx)
 {
     ctx.device = MTL::CreateSystemDefaultDevice();
     if (ctx.device == nullptr)
     {
-        std::cerr << "无法创建 MTLDevice。\n";
+        std::cerr << "Failed to create MTLDevice.\n";
         return false;
     }
-    std::cout << "设备: " << ctx.device->name()->utf8String() << "\n";
+    std::cout << "Device: " << ctx.device->name()->utf8String() << "\n";
 
     ctx.commandQueue = ctx.device->newCommandQueue();
     if (ctx.commandQueue == nullptr)
     {
-        std::cerr << "无法创建 MTLCommandQueue。\n";
+        std::cerr << "Failed to create MTLCommandQueue.\n";
         return false;
     }
 
-    // ── 加载/编译着色器 ──
+    // ── Load/compile shaders ──
     MTL::Library* computeLibrary = LoadMetallib(ctx.device, kComputeMetallibPath);
     if (computeLibrary == nullptr) return false;
-    std::cout << "Path A compute metallib 加载通过\n";
+    std::cout << "Path A compute metallib loaded successfully\n";
 
     NS::Error* error = nullptr;
     NS::String* sceneSource = NS::String::string(kSceneShaderSource, NS::UTF8StringEncoding);
     MTL::Library* sceneLibrary = ctx.device->newLibrary(sceneSource, nullptr, &error);
     if (sceneLibrary == nullptr)
     {
-        std::cerr << "场景 MSL 编译失败: " << ErrorToString(error) << "\n";
+        std::cerr << "Scene MSL compilation failed: " << ErrorToString(error) << "\n";
         return false;
     }
-    std::cout << "场景着色器 (PBR+Skybox+PP) 编译通过\n";
+    std::cout << "Scene shaders (PBR+Skybox+PP) compiled successfully\n";
 
     NS::String* particleSource = NS::String::string(kParticleShaderSource, NS::UTF8StringEncoding);
     MTL::Library* particleLibrary = ctx.device->newLibrary(particleSource, nullptr, &error);
     if (particleLibrary == nullptr)
     {
-        std::cerr << "粒子 MSL 编译失败: " << ErrorToString(error) << "\n";
+        std::cerr << "Particle MSL compilation failed: " << ErrorToString(error) << "\n";
         return false;
     }
-    std::cout << "粒子着色器编译通过\n";
+    std::cout << "Particle shaders compiled successfully\n";
 
     NS::String* hudSource = NS::String::string(kHudShaderSource, NS::UTF8StringEncoding);
     MTL::Library* hudLibrary = ctx.device->newLibrary(hudSource, nullptr, &error);
     if (hudLibrary == nullptr)
     {
-        std::cerr << "HUD MSL 编译失败: " << ErrorToString(error) << "\n";
+        std::cerr << "HUD MSL compilation failed: " << ErrorToString(error) << "\n";
         return false;
     }
-    std::cout << "HUD 着色器编译通过\n";
+    std::cout << "HUD shaders compiled successfully\n";
 
-    // ── 管线创建 ──
+    // ── Pipeline creation ──
     ctx.computePipeline = BuildComputePipeline(ctx.device, computeLibrary);
     ctx.shadowPipeline = BuildShadowPipeline(ctx.device, sceneLibrary);
     ctx.scenePipeline = BuildScenePipeline(ctx.device, sceneLibrary);
@@ -1386,16 +1386,16 @@ inline bool SetupRenderContext(RenderContext& ctx)
         ctx.blurVPipeline == nullptr || ctx.compositePipeline == nullptr || ctx.particlePipeline == nullptr ||
         ctx.hudPipeline == nullptr)
     {
-        std::cerr << "管线创建失败。\n";
+        std::cerr << "Pipeline creation failed.\n";
         return false;
     }
-    std::cout << "10 条管线全部创建成功\n";
+    std::cout << "All 10 pipelines created successfully\n";
 
-    // ── 深度状态 ──
+    // ── Depth state ──
     ctx.shadowDepthState = BuildDepthState(ctx.device, MTL::CompareFunctionLessEqual);
     ctx.sceneDepthState = BuildDepthState(ctx.device, MTL::CompareFunctionLess);
 
-    // ── 采样器 ──
+    // ── Samplers ──
     MTL::SamplerDescriptor* linearSamplerDesc = MTL::SamplerDescriptor::alloc()->init();
     linearSamplerDesc->setMinFilter(MTL::SamplerMinMagFilterLinear);
     linearSamplerDesc->setMagFilter(MTL::SamplerMinMagFilterLinear);
@@ -1405,11 +1405,11 @@ inline bool SetupRenderContext(RenderContext& ctx)
     ctx.linearSampler = ctx.device->newSamplerState(linearSamplerDesc);
     if (ctx.linearSampler == nullptr)
     {
-        std::cerr << "无法创建采样器。\n";
+        std::cerr << "Failed to create sampler.\n";
         return false;
     }
 
-    // ── 几何体数据 ──
+    // ── Geometry data ──
     const std::vector<Vertex> sphereVertices = BuildSphereVertices();
     const std::vector<Vertex> planeVertices = BuildPlaneVertices();
     const std::vector<float> hudPositions = BuildHudPositions();
@@ -1419,7 +1419,7 @@ inline bool SetupRenderContext(RenderContext& ctx)
     ctx.planeBuffer = MakeSharedBuffer(ctx.device, planeVertices.data(), planeVertices.size() * sizeof(Vertex));
     ctx.hudBuffer = MakeSharedBuffer(ctx.device, hudPositions.data(), hudPositions.size() * sizeof(float));
 
-    // ── 粒子系统初始化 ──
+    // ── Particle system initialization ──
     std::vector<Particle> initialParticles = BuildInitialParticles();
     DrawArgs initialArgs = {6u, 0u, 0u, 0u};
     ctx.simParams = {
@@ -1444,7 +1444,7 @@ inline bool SetupRenderContext(RenderContext& ctx)
     ctx.simParamsBuffer = MakeSharedBuffer(ctx.device, &ctx.simParams, sizeof(ctx.simParams));
     ctx.particleRenderParamsBuffer = MakeSharedBuffer(ctx.device, &ctx.particleRenderParams, sizeof(ctx.particleRenderParams));
 
-    // ── 纹理创建 ──
+    // ── Texture creation ──
     ctx.shadowTexture = MakeDepthTexture(ctx.device, kShadowSize, kShadowSize,
         MTL::TextureUsageRenderTarget | MTL::TextureUsageShaderRead);
     ctx.hdrTexture = MakeColorTexture(ctx.device, MTL::PixelFormatRGBA16Float, kWidth, kHeight,
@@ -1459,7 +1459,7 @@ inline bool SetupRenderContext(RenderContext& ctx)
 
     constexpr int kItemCount = static_cast<int>(std::size(kSceneItems));
 
-    // ── 预分配每帧 uniform 缓冲区 ──
+    // ── Preallocate per-frame uniform buffers ──
     ctx.sceneBuffer = MakeSharedBuffer(ctx.device, sizeof(SceneUniforms));
     for (int i = 0; i < kItemCount; ++i)
     {
@@ -1468,7 +1468,7 @@ inline bool SetupRenderContext(RenderContext& ctx)
     ctx.groundBuffer = MakeSharedBuffer(ctx.device, sizeof(ObjectUniforms));
     ctx.skyBuffer = MakeSharedBuffer(ctx.device, sizeof(ObjectUniforms));
 
-    // compute 参数缓冲（内容不随帧变化，仅创建一次）
+    // Compute argument buffer (created once because its contents remain constant across frames)
     IRBufferView particleBV = {
         .buffer = ctx.particleBuffer, .bufferOffset = 0,
         .bufferSize = static_cast<std::uint64_t>(ctx.particleBuffer->length()),
@@ -1487,17 +1487,17 @@ inline bool SetupRenderContext(RenderContext& ctx)
     IRDescriptorTableSetBufferView(&computeEntries[2], &simParamsBV);
     ctx.computeArgBuffer = MakeSharedBuffer(ctx.device, computeEntries, sizeof(computeEntries));
 
-    // 释放不再需要的临时库（管线已持有引用）
+    // Release temporary libraries no longer needed (pipelines already hold references)
     computeLibrary->release();
     sceneLibrary->release();
     particleLibrary->release();
     hudLibrary->release();
 
-    std::cout << "D8 渲染上下文初始化完成\n";
+    std::cout << "D8 rendering context initialized\n";
     return true;
 }
 
-// 释放渲染上下文中的所有资源
+// Release all resources in the rendering context
 inline void CleanupRenderContext(RenderContext& ctx)
 {
     ctx.sceneBuffer->release();
@@ -1540,7 +1540,7 @@ inline void CleanupRenderContext(RenderContext& ctx)
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 单帧渲染（渲染到 targetTexture）
+// Single-frame rendering (render to targetTexture)
 // ═══════════════════════════════════════════════════════════════════════
 inline void RenderFrame(RenderContext& ctx, MTL::Texture* targetTexture,
                         float time, std::uint32_t frameIndex,
@@ -1550,7 +1550,7 @@ inline void RenderFrame(RenderContext& ctx, MTL::Texture* targetTexture,
     constexpr int kSphereIndexCount = kSphereSlices * kSphereStacks * 6;
     constexpr int kPlaneIndexCount = 6;
 
-    // 更新模拟参数
+    // Update simulation parameters
     ctx.simParams.time = time;
     ctx.simParams.frameIndex = frameIndex;
     std::memcpy(ctx.simParamsBuffer->contents(), &ctx.simParams, sizeof(ctx.simParams));
@@ -1559,18 +1559,18 @@ inline void RenderFrame(RenderContext& ctx, MTL::Texture* targetTexture,
     ctx.particleRenderParams.intensity = 1.0f + 0.08f * std::sin(time * 1.7f);
     std::memcpy(ctx.particleRenderParamsBuffer->contents(), &ctx.particleRenderParams, sizeof(ctx.particleRenderParams));
 
-    // 更新场景 uniform
+    // Update scene uniforms
     const SceneUniforms sceneUniforms = BuildSceneUniforms(time);
     std::memcpy(ctx.sceneBuffer->contents(), &sceneUniforms, sizeof(sceneUniforms));
 
-    // 更新物体 uniform
+    // Update object uniforms
     for (int i = 0; i < kItemCount; ++i)
     {
         const ObjectUniforms obj = BuildObjectUniforms(kSceneItems[i], sceneUniforms);
         std::memcpy(ctx.objectBuffers[i]->contents(), &obj, sizeof(obj));
     }
 
-    // 更新地面 uniform
+    // Update ground uniforms
     SceneItem groundItem = {{0.0f, 0.0f, 0.0f}, {0.42f, 0.44f, 0.48f}, 0.85f, 0.0f, nullptr};
     ObjectUniforms groundObj = BuildObjectUniforms(groundItem, sceneUniforms);
     std::memcpy(ctx.groundBuffer->contents(), &groundObj, sizeof(groundObj));
@@ -1578,7 +1578,7 @@ inline void RenderFrame(RenderContext& ctx, MTL::Texture* targetTexture,
     MTL::CommandBuffer* commandBuffer = externalCB != nullptr ? externalCB : ctx.commandQueue->commandBuffer();
     if (commandBuffer == nullptr) return;
 
-    // ── Pass 0: Compute 粒子更新 ──
+    // ── Pass 0: Compute particle update ──
     {
         MTL::ComputeCommandEncoder* encoder = commandBuffer->computeCommandEncoder();
         encoder->setComputePipelineState(ctx.computePipeline);
@@ -1617,7 +1617,7 @@ inline void RenderFrame(RenderContext& ctx, MTL::Texture* targetTexture,
         encoder->endEncoding();
     }
 
-    // ── Pass 2: HDR 场景 (PBR 球体 + 地面 + 天空盒) ──
+    // ── Pass 2: HDR scene (PBR spheres + ground + skybox) ──
     {
         MTL::RenderPassDescriptor* pass = MTL::RenderPassDescriptor::alloc()->init();
         pass->colorAttachments()->object(0)->setTexture(ctx.hdrTexture);
@@ -1650,7 +1650,7 @@ inline void RenderFrame(RenderContext& ctx, MTL::Texture* targetTexture,
         encoder->setFragmentBuffer(ctx.sceneBuffer, 0, 1);
         encoder->drawPrimitives(MTL::PrimitiveTypeTriangle, NS::UInteger(0), NS::UInteger(kPlaneIndexCount));
 
-        // 天空盒
+        // Skybox
         encoder->setRenderPipelineState(ctx.skyPipeline);
         encoder->setDepthStencilState(nullptr);
         encoder->setCullMode(MTL::CullModeFront);
@@ -1675,7 +1675,7 @@ inline void RenderFrame(RenderContext& ctx, MTL::Texture* targetTexture,
         encoder->endEncoding();
     }
 
-    // ── Pass 3: 后处理 Bloom ──
+    // ── Pass 3: Bloom post-processing ──
     auto encodeFullscreen = [&](MTL::Texture* target, MTL::RenderPipelineState* pipeline,
                                 MTL::Texture* input0, MTL::Texture* input1, bool bindScene)
     {
@@ -1699,7 +1699,7 @@ inline void RenderFrame(RenderContext& ctx, MTL::Texture* targetTexture,
     encodeFullscreen(ctx.blurPongTexture, ctx.blurVPipeline, ctx.blurPingTexture, nullptr, false);
     encodeFullscreen(targetTexture, ctx.compositePipeline, ctx.hdrTexture, ctx.blurPongTexture, true);
 
-    // ── Pass 4: 粒子 (加法混合覆盖) ──
+    // ── Pass 4: Particles (additive blending overlay) ──
     {
         MTL::RenderPassDescriptor* pass = MTL::RenderPassDescriptor::alloc()->init();
         pass->colorAttachments()->object(0)->setTexture(targetTexture);
@@ -1715,7 +1715,7 @@ inline void RenderFrame(RenderContext& ctx, MTL::Texture* targetTexture,
         encoder->endEncoding();
     }
 
-    // ── Pass 5: HUD 覆盖层 ──
+    // ── Pass 5: HUD overlay ──
     {
         MTL::RenderPassDescriptor* pass = MTL::RenderPassDescriptor::alloc()->init();
         pass->colorAttachments()->object(0)->setTexture(targetTexture);
