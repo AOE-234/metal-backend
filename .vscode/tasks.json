@@ -5,7 +5,7 @@
       "label": "build",
       "command": "dotnet",
       "type": "process",
-      "args": ["build", "-c", "Debug", "ryubing/src/Ryujinx/Ryujinx.csproj"],
+      "args": ["build", "-c", "Debug", "src/ryubing/src/Ryujinx/Ryujinx.csproj"],
       "problemMatcher": "$msCompile",
       "group": { "kind": "build", "isDefault": true }
     },
@@ -21,7 +21,7 @@
       "label": "build-metal-bridge",
       "command": "make",
       "type": "shell",
-      "args": ["-C", "libmetal_bridge"],
+      "args": ["build-bridge"],
       "problemMatcher": "$gcc",
       "group": "build"
     }

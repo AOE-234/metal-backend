@@ -1,22 +1,22 @@
 #!/bin/bash
-# .githooks/pre-commit — 提交前自动验证 + 更新 NEXT_TASK.md
-# 安装: git config core.hooksPath .githooks
+# .githooks/pre-commit — Update the task list and check it before committing
+# Enable with git config core.hooksPath .githooks
 
 set -e
 
-# 第一步：重新生成 NEXT_TASK.md，并刷新 PROGRESS.md 统计区
-echo "🔄 正在从 PROGRESS.md 更新 NEXT_TASK.md……"
+# Refresh NEXT_TASK.md and the summary in PROGRESS.md.
+echo "🔄 Updating NEXT_TASK.md from PROGRESS.md…"
 
 if [ -f "tools/gen_next_task.py" ] && [ -f "PROGRESS.md" ]; then
     python3 tools/gen_next_task.py --path PROGRESS.md
     git add PROGRESS.md NEXT_TASK.md
-    echo "✅ PROGRESS.md 统计区与 NEXT_TASK.md 已更新"
+    echo "✅ Updated the progress summary and next task."
 else
-    echo "⚠️  未找到 gen_next_task.py 或 PROGRESS.md，跳过"
+    echo "⚠️  Skipping the update because gen_next_task.py or PROGRESS.md is missing."
 fi
 
-# 第二步：验证 PROGRESS.md 与 NEXT_TASK.md 一致性
+# Make sure the two files agree.
 if [ -f "tools/verify_progress.py" ]; then
-    echo "🔍 正在验证进度状态机……"
+    echo "🔍 Checking the task list…"
     python3 tools/verify_progress.py
 fi

@@ -3,13 +3,13 @@
 all: verify build-demos
 
 help:
-	@echo "可用目标:"
-	@echo "  make verify       # 验证工具链"
-	@echo "  make build-bridge # 构建 src/libmetal_bridge 占位工程"
-	@echo "  make build-demos  # 进入 src/demos 统一入口"
-	@echo "  make evidence     # 收集 Demo 证据"
-	@echo "  make test         # 显示测试阶段入口状态"
-	@echo "  make clean        # 清理构建目录"
+	@echo "Available commands"
+	@echo "  make verify       # Check that the build tools are available"
+	@echo "  make build-bridge # Build the starter project in src/libmetal_bridge"
+	@echo "  make build-demos  # Build the graphics demos in src/demos"
+	@echo "  make evidence     # Collect demo results"
+	@echo "  make test         # Show the status of the test tools"
+	@echo "  make clean        # Remove build output"
 
 verify:
 	@bash tools/tools-verify.sh
@@ -25,7 +25,7 @@ evidence:
 	@$(MAKE) -C src/demos evidence
 
 test:
-	@echo "Phase 6 测试入口尚未实现；当前测试说明见 src/tests/README.md"
+	@echo "The Phase 6 test command is still under development. See src/tests/README.md."
 
 clean:
 	@rm -rf src/libmetal_bridge/build build/
@@ -34,4 +34,4 @@ clean:
 release:
 	@$(MAKE) build-bridge
 	@$(MAKE) build-demos
-	@echo "Release 入口已执行；当前仓库仍处于 Phase 2 前期。"
+	@echo "Built the bridge and demos. This target does not package the Mac app."

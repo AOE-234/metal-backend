@@ -2,12 +2,12 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "启动 Ryujinx (Metal 后端)",
+      "name": "Run Ryujinx with Metal",
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
-      "program": "${workspaceFolder}/ryubing/src/Ryujinx/bin/Debug/net10.0/Ryujinx.dll",
-      "cwd": "${workspaceFolder}/ryubing",
+      "program": "${workspaceFolder}/src/ryubing/src/Ryujinx/bin/Debug/net10.0/Ryujinx.dll",
+      "cwd": "${workspaceFolder}/src/ryubing",
       "console": "internalConsole",
       "stopAtEntry": false,
       "env": {
@@ -15,10 +15,10 @@
       }
     },
     {
-      "name": "调试 libmetal_bridge (lldb)",
+      "name": "Debug the triangle demo with LLDB",
       "type": "lldb",
       "request": "launch",
-      "program": "${workspaceFolder}/libmetal_bridge/build/demos/d1_hello_triangle",
+      "program": "${workspaceFolder}/src/demos/d1/build/d1_triangle",
       "cwd": "${workspaceFolder}",
       "stopOnEntry": false
     }

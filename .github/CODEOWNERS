@@ -1,11 +1,11 @@
-# 代码所有权配置
-# 最后匹配的分支规则生效
+# Code owners
+# The last matching rule takes effect.
 
-# 所有文件默认所有者
+# Default owner for all files
 * @project-maintainer
 
-# 架构蓝图 — 需核心维护者审批
+# Architecture plans require review by a core maintainer.
 .blueprint/ @project-maintainer
 
-# CI/CD 流水线
+# Build and release workflows
 .github/workflows/ @project-maintainer

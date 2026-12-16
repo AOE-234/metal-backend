@@ -7,7 +7,7 @@
 *.xcworkspace
 DerivedData/
 
-# 构建产物
+# Build output
 build/
 out/
 *.o
@@ -61,7 +61,7 @@ target/
 .env
 .env.local
 
-# 临时文件
+# Temporary files
 *.log
 *.tmp
 *.bak

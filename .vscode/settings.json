@@ -10,6 +10,6 @@
   "[cpp]": { "editor.tabSize": 4 },
   "[metal]": { "editor.tabSize": 4 },
   "[python]": { "editor.tabSize": 4 },
-  "cmake.sourceDirectory": "${workspaceFolder}/libmetal_bridge",
-  "dotnet.defaultSolution": "ryubing/Ryujinx.sln"
+  "cmake.sourceDirectory": "${workspaceFolder}/src/libmetal_bridge",
+  "dotnet.defaultSolution": "src/ryubing/Ryujinx.sln"
 }
