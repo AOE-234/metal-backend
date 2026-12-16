@@ -8,12 +8,12 @@ on:
 
 jobs:
   verify:
-    name: 环境验证
+    name: Check the build environment
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: 安装依赖
+      - name: Install dependencies
         run: |
           brew install \
             spirv-tools \
@@ -21,52 +21,52 @@ jobs:
             glslang \
             cmake
 
-      - name: 运行工具链验证
+      - name: Check the build tools
         run: bash tools/tools-verify.sh
 
   build-bridge:
-    name: 构建 libmetal_bridge
+    name: Build libmetal_bridge
     runs-on: macos-latest
     needs: verify
     steps:
       - uses: actions/checkout@v4
 
-      - name: 配置 CMake
+      - name: Configure CMake
         run: |
           cd src/libmetal_bridge
           cmake -B build -DCMAKE_BUILD_TYPE=Release
 
-      - name: 编译
+      - name: Compile the bridge
         run: |
           cd src/libmetal_bridge
           cmake --build build --config Release
 
   build-demos:
-    name: 构建渲染 Demo
+    name: Build the graphics demos
     runs-on: macos-latest
     needs: verify
     steps:
       - uses: actions/checkout@v4
 
-      - name: 构建所有 Demo
+      - name: Build all demos
         run: |
           cd src/demos
           make all
 
   lint:
-    name: 代码检查
+    name: Check the code
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Python 类型检查
+      - name: Check Python syntax
         run: |
           python3 -m py_compile tools/gen_next_task.py
           python3 -m py_compile tools/verify_progress.py
 
-      - name: 验证 PROGRESS.md 格式
+      - name: Check the progress file
         run: python3 tools/verify_progress.py
 
-      - name: Shell 脚本检查
+      - name: Check shell scripts
         run: shellcheck tools/*.sh
         continue-on-error: true
