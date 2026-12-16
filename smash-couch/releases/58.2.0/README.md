@@ -4,20 +4,7 @@ Historical release. This version improved input handling, graphics memory use an
 
 ## Recreate the source
 
-Start at the repository root and use a fresh destination.
-
-```sh
-git clone https://github.com/skybuleli/Ryubing.git /path/to/ryubing58
-git -C /path/to/ryubing58 checkout --detach eb6b0e9adca0c2f010fa6ac093c806c4db199283
-git -C /path/to/ryubing58 apply --check "$PWD/smash-couch/emulator/native-metal53.patch"
-git -C /path/to/ryubing58 apply "$PWD/smash-couch/emulator/native-metal53.patch"
-python3 smash-couch/emulator/verify-source.py /path/to/ryubing58
-git -C /path/to/ryubing58 apply --check "$PWD/smash-couch/releases/58.2.0/emulator/native-metal58-from53.patch"
-git -C /path/to/ryubing58 apply "$PWD/smash-couch/releases/58.2.0/emulator/native-metal58-from53.patch"
-python3 smash-couch/releases/58.2.0/emulator/verify-source.py /path/to/ryubing58
-```
-
-The [manifest](emulator/SOURCE-MANIFEST.json) covers 5,185 files. The overlay contains only the 31 changed or added files. Matching source does not guarantee an identical executable.
+Follow the [runtime instructions](../../runtime/) through **r15**. Check that the [file list](../../runtime/r15/SOURCE-MANIFEST.json) matches all 5,185 files before you build.
 
 ## Build the emulator
 
@@ -36,11 +23,11 @@ Packaging also requires the native libraries, the macOS bundle fix-up script and
 ## Check and build the launcher
 
 ```sh
-cd smash-couch/releases/58.2.0/launcher
+cd smash-couch/releases/58.2.0/source
 bash ./run-cpu-checks.sh
 bash ./build-launcher.sh
 ```
 
-See [launcher limitations](launcher/README.md) before testing. For recovery, use your own matching app and runtime backup. The original restore tools and private backups are machine-specific. Keep newer saves.
+See [launcher limitations](source/README.md) before testing. For recovery, use your own matching app and runtime backup. The original restore tools and private backups are machine-specific. Keep newer saves.
 
-[Build record](BUILD-IDENTITY.json) · [Original engineering notes](https://github.com/AOE-234/metal-backend/blob/2d8f46d5ac3bc1a1df5b7741edb0996fddb4da22/smash-couch/releases/58.2.0/README.md)
+[Build record](records/BUILD-IDENTITY.json) · [Checks](records/PUBLICATION-CHECKS.json) · [Original engineering notes](https://github.com/AOE-234/metal-backend/blob/2d8f46d5ac3bc1a1df5b7741edb0996fddb4da22/smash-couch/releases/58.2.0/README.md)

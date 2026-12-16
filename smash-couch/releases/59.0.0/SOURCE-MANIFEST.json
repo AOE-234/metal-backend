@@ -1,0 +1,21 @@
+{
+  "format": "smash-couch-59-delta-v1",
+  "source_file_count": 5201,
+  "source_tree_sha256": "95b8ff6f18049a9f00eacced9e3fd7c8786a16d7275413635b6e091c2f660547",
+  "base_source_tree_sha256": "b75f43eb1fbb8b4f5ca20e55ef70304648ba865a42f60b8774182f9ac917e173",
+  "changed_files": {
+    "src/Ryujinx.Graphics.Metal/CommandBufferEncoder.cs": "53ffadf1b45102fb16677b431183ffe6e75cc6d0cec440ad7ecb82ea8ddb55b5",
+    "src/Ryujinx.Graphics.Metal/ConcurrentCompilation.cs": "7f4fd9e269f312eaf7ac705a03fe80574a7465b08087ec39949cf51e2aff5503",
+    "src/Ryujinx.Graphics.Metal/DepthFeedbackSnapshot.cs": "d7b7cbc94a0337428180e13bf961de851d002b964fa2916c7e0c3a3e7c465045",
+    "src/Ryujinx.Graphics.Metal/DepthSnapshotResidency.cs": "6745ee3125438218788611cb33b6c8595056070463fb37477f143db209d8985b",
+    "src/Ryujinx.Graphics.Metal/EncoderStateManager.cs": "279b79199991fbc215164d840ba7fa14468b3ac00ce684dc1263b653c2cad321",
+    "src/Ryujinx.Graphics.Metal/MetalRenderer.cs": "3496d616ed35a524f93f9dd1f889e876fa117ff06ddf06d894e992aea71c541b",
+    "src/Ryujinx.Graphics.Metal/NativeTimingDiagnostics.cs": "f889ba14054ac97c84c6abe76da267e2847b8bfaa72ce51bf0315c931c0dd93d",
+    "src/Ryujinx.Graphics.Metal/Pipeline.cs": "6c13732e8477313eaed366999bed9482f2664150db8ac62347b8443f08444e5a",
+    "src/Ryujinx.Graphics.Metal/PipelineRecipeStore.cs": "815da105eee6983cd009734aebfcf97150f30d0f384ae2aff169af64c3542fcf",
+    "src/Ryujinx.Graphics.Metal/Program.cs": "cab33c1c44f1def2048cef17f9dbf4c4390c581a1ef4806eb6dfeab4f4eeb54c",
+    "src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/BufferQueueCore.cs": "baff100d12cb96ed2e28c95fbf1ef687bc0e3290d00c017edc3dfcd7fbefe456",
+    "src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/BufferQueueProducer.cs": "bc1cdc80c8413eae8e658647df51b97f4d2e066d46568fc2b2a3e74bcb018686",
+    "src/Ryujinx.HLE/HOS/Services/SurfaceFlinger/GuestQueueLimit.cs": "0a03dc3293c56e9ad65ea565b4287a0ae420d3c60f71b7c149dc27ff246926cc"
+  }
+}

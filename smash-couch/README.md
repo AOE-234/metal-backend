@@ -12,4 +12,4 @@
 | [58.3.0](releases/58.3.0/) | Historical source for r16 |
 | [58.2.0](releases/58.2.0/) | Historical source for r15 |
 
-[Downloads and checksums](downloads/) · [Original .53 build notes](BUILD.md) · [Test coverage](STATUS.md)
+[Downloads and checksums](downloads/) · [Build guides and older versions](BUILD.md) · [Test coverage](STATUS.md)

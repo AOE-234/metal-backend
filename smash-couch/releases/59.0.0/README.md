@@ -6,11 +6,11 @@ This version bundles the controller lobby and a separate Apple Silicon build of 
 
 ## For developers
 
-Players can skip this section. The launcher uses the unchanged files in [58.9.2](../58.9.2/Sources/) with the [59.0.0 sources](Sources/) overlaid. The runtime starts with the [verified r21 tree](../58.4.0/README.md) and applies [13 source changes](runtime-from-r21.patch) from the later Metal work. The public build has its own identity. Its build defaults are derived from the public 58.4.0 sample with game and update folders cleared.
+Players can skip this section. The launcher uses the unchanged files in [58.9.2](../58.9.2/Sources/) with the [59.0.0 sources](Sources/) overlaid. The runtime starts with the [verified r21 tree](../../runtime/) and applies [13 source changes](runtime-from-r21.patch) from the later Metal work. The public build has its own identity. Its build defaults are derived from the public 58.4.0 sample with game and update folders cleared.
 
 Use a fresh working directory with a neutral path, outside personal folders. The .NET linker can embed the working path in debugging metadata. Use an Apple Silicon Mac with the macOS 26.5 SDK, Apple Command Line Tools, .NET SDK 9.0.305, Python 3 and Ruby with REXML. Set `D` to the absolute path of this folder.
 
-1. Reconstruct r21 as `base` following the linked instructions. Verify the 5,198-file manifest. Copy the tree to `public-source` and apply the patch there.
+1. Follow [Prepare r21](../../runtime/#prepare-r21) to create `base` in a new build folder. Leave the same shell open. The first three commands below copy the tree, apply the 59.0.0 changes and check all 5,201 files.
 2. Place the SDK in `sdk`. Run the commands below from the working directory. NuGet restores the runtime dependencies.
 3. Prepare the public launcher icon and notices from the published ZIP as shown below. Use the checked versions of the dependencies. Update any changed notices if you change dependencies.
 4. The packaging script signs the helper and writes a fresh inventory. The launcher build binds that inventory and the default settings to the new executable. Preserve the original release and its [published inventory](Runtime.json) separately. Signing and build paths can change binary hashes.
@@ -18,9 +18,10 @@ Use a fresh working directory with a neutral path, outside personal folders. The
 ```sh
 cp -R base public-source
 git -C public-source apply "$D/runtime-from-r21.patch"
+python3 "$D/../../runtime/verify-source.py" "$D/SOURCE-MANIFEST.json" public-source
 bash "$D/build-runtime.sh"
 cp -R published clean-publish
-cp -R "$D/../../emulator/native" native
+cp -R "$D/../../runtime/native" native
 bash native/build-native.sh
 bash "$D/package-runtime.sh"
 unzip -q "$D/../../downloads/Smash-Couch-59.0.0-Mac.zip" -d reference
