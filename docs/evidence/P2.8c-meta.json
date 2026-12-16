@@ -4,27 +4,27 @@
     {
       "name": "uniform_matrix_cbv",
       "ok": true,
-      "detail": "shadow/scene 顶点路径均保留 ConstantBuffer，sceneVertex 输出 64 字节矩阵相关插值数据"
+      "detail": "Both shadow/scene vertex paths retain ConstantBuffer, and sceneVertex outputs 64 bytes of matrix-related interpolated data"
     },
     {
       "name": "depth_compare_sampler",
       "ok": true,
-      "detail": "sceneFragment 反射顺序为 depth SRV + scene/object CBV + sampler，覆盖 depth compare 绑定形态"
+      "detail": "sceneFragment reflection order is depth SRV + scene/object CBV + sampler, covering the depth compare binding pattern"
     },
     {
       "name": "hdr_attachment_config",
       "ok": true,
-      "detail": "运行日志显式输出 HDR 与最终输出附件格式"
+      "detail": "Runtime logs explicitly report HDR and final output attachment formats"
     },
     {
       "name": "shadow_compare_function",
       "ok": true,
-      "detail": "运行日志显式输出阴影比较函数 LessEqual"
+      "detail": "Runtime logs explicitly report the shadow comparison function LessEqual"
     },
     {
       "name": "path_parity",
       "ok": true,
-      "detail": "Path A 与 legacy MSL 的像素差维持在极小范围内"
+      "detail": "Pixel differences between Path A and legacy MSL remain minimal"
     }
   ],
   "all_passed": true,

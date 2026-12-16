@@ -1,7 +1,7 @@
 {
   "task": "P2.12",
   "demo": "all (D1-D8 + preview)",
-  "scene": "make build-demos 统一构建入口 — 全部 Demo 可执行文件 + metallib 产物",
+  "scene": "make build-demos unified build entry point — all Demo executables + metallib artifacts",
   "shader_path": {
     "D1": "handwritten-msl",
     "D2": "path-a-metallib",
@@ -25,11 +25,11 @@
     "src/demos/preview/build/demos_preview"
   ],
   "build_targets": {
-    "build-demos": "D1-D8 离屏 + D4 窗口 + preview",
-    "d8": "D8 离屏渲染",
-    "run-d8": "运行 D8 离屏渲染并输出证据",
-    "evidence": "D8 证据收集 (PPM/PNG/JSON)",
-    "evidence-d8": "D8 独立证据收集"
+    "build-demos": "D1-D8 offscreen + D4 windowed + preview",
+    "d8": "D8 offscreen rendering",
+    "run-d8": "Run D8 offscreen rendering and output evidence",
+    "evidence": "D8 evidence collection (PPM/PNG/JSON)",
+    "evidence-d8": "Standalone D8 evidence collection"
   },
-  "notes": "make build-demos 已涵盖 D1-D8 全部 Demo，D8 含离屏+窗口双目标。新增 evidence/evidence-d8 顶层目标用于统一证据收集。"
+  "notes": "make build-demos now covers all D1-D8 Demos, with both offscreen+windowed targets for D8. Added top-level evidence/evidence-d8 targets for unified evidence collection."
 }

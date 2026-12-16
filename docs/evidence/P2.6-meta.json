@@ -4,5 +4,5 @@
   "scene": "3D cube with Phong lighting (ambient+diffuse+specular), uniform buffer, depth testing, backface culling",
   "shader_path": "hand-written MSL (compiled from source)",
   "artifacts": ["docs/evidence/P2.6-d4-basic-lighting.ppm", "docs/evidence/P2.6-d4-basic-lighting.png", "docs/evidence/P2.6-run.txt"],
-  "notes": "D4 正确实现：手写 MSL 代替 Path A 规避 DXIL mul 限制。包含：uniform buffer (MVP+光源+相机)、3D 变换矩阵、深度测试 (Depth32Float + CompareLess)、背面剔除 (CullModeBack)、3D 立方体 (36顶点)、Phong 光照 (ambient/diffuse/specular)。"
+  "notes": "Corrected D4 implementation: Handwritten MSL replaces Path A to work around the DXIL mul limitation. Includes: uniform buffer (MVP+light+camera), 3D transformation matrices, depth testing (Depth32Float + CompareLess), back-face culling (CullModeBack), 3D cube (36 vertices), Phong lighting (ambient/diffuse/specular)."
 }

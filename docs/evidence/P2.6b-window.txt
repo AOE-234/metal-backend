@@ -1,5 +1,5 @@
-窗口已创建: 1920x1920, 自动旋转立方体已启动
-已导出窗口版最终帧: "out/basic_lighting_window.ppm"
-Present 已调用: 178 帧
-平均帧率: 57.6298 fps
-实时窗口已关闭
+Window created: 1920x1920, automatic cube rotation started
+Final windowed frame exported: "out/basic_lighting_window.ppm"
+Present called: 178 frames
+Average frame rate: 57.6298 fps
+Real-time window closed
