@@ -775,7 +775,7 @@
 010016400B1FE000,"Corpse Party: Blood Drive",nvdec,playable,2021-03-01 12:44:23
 0100CCB01B1A0000,"COSMIC FANTASY COLLECTION",,ingame,2024-05-21 17:56:37
 010067C00A776000,"Cosmic Star Heroine",,playable,2021-02-20 14:30:47
-01003DD00F94A000,"COTTOn Reboot! [ コットン リブート！ ]",,playable,2022-05-24 16:29:24
+01003DD00F94A000,"Cotton Reboot!",,playable,2022-05-24 16:29:24
 010077001526E000,"Cotton/Guardian Saturn Tribute Games",gpu,boots,2022-11-27 21:00:51
 01000E301107A000,"Couch Co-Op Bundle Vol. 2",nvdec,playable,2022-10-02 12:04:21
 0100C1E012A42000,"Country Tales",,playable,2021-06-17 16:45:39
@@ -810,7 +810,7 @@
 0100B1E00AA56000,"Crossing Souls",nvdec,playable,2021-02-20 15:42:54
 0100059012BAE000,"Crown Trick",,playable,2021-06-16 19:36:29
 0100B41013C82000,"Cruis'n Blast",gpu,ingame,2023-07-30 10:33:47
-01000CC01C108000,"Crymachina Trial Edition ( Demo ) [ クライマキナ ]",demo,playable,2023-08-06 05:33:21
+01000CC01C108000,"Crymachina Trial Edition (Demo)",demo,playable,2023-08-06 05:33:21
 0100CEA007D08000,"Crypt of the NecroDancer: Nintendo Switch Edition",nvdec,playable,2022-11-01 09:52:06
 0100582010AE0000,"Crysis 2 Remastered",deadlock,menus,2023-09-21 10:46:17
 0100CD3010AE2000,"Crysis 3 Remastered",deadlock,menus,2023-09-10 16:03:50
@@ -953,8 +953,8 @@
 010068C00F324000,"Disgaea 4 Complete+ Demo",nvdec,playable,2022-09-13 15:21:59
 01005700031AE000,"Disgaea 5 Complete",nvdec,playable,2021-03-04 15:32:54
 0100ABC013136000,"Disgaea 6: Defiance of Destiny",deadlock,ingame,2023-04-15 00:50:32
-0100307011D80000,"Disgaea 6: Defiance of Destiny [ FG ] [ 魔界戦記ディスガイア６ ]",,playable,2021-06-08 13:20:33
-01005EE013888000,"Disgaea 6: Defiance of Destiny Demo [ 魔界戦記ディスガイア６ ]",gpu;demo,ingame,2022-12-06 15:27:59
+0100307011D80000,"Disgaea 6: Defiance of Destiny [ FG ]",,playable,2021-06-08 13:20:33
+01005EE013888000,"Disgaea 6: Defiance of Destiny Demo",gpu;demo,ingame,2022-12-06 15:27:59
 01000B70122A2000,"Disjunction",gpu;vulkan-backend-bug;opengl-backend-bug,ingame,2024-04-28 23:55:24
 0100A2F00EEFC000,"Disney Classic Games Collection",online-broken,playable,2022-09-13 15:44:17
 0100DA201EBF8000,"Disney Epic Mickey: Rebrushed",crash,ingame,2024-09-26 22:11:51
@@ -966,7 +966,7 @@
 01001770115C8000,"Dodo Peak",nvdec;UE4,playable,2022-10-04 16:13:05
 010077B0100DA000,"Dogurai",,playable,2020-10-04 02:40:16
 010048100D51A000,"Dokapon Up! Mugen no Roulette",gpu;Needs Update,menus,2022-12-08 19:39:10
-01005EE00BC78000,"Dokuro （ドクロ）",nvdec,playable,2020-12-17 14:47:09
+01005EE00BC78000,"Dokuro",nvdec,playable,2020-12-17 14:47:09
 010007200AC0E000,"Don't Die, Mr Robot!",nvdec,playable,2022-09-02 18:34:38
 0100E470067A8000,"Don't Knock Twice",,playable,2024-05-08 22:37:58
 0100C4D00B608000,"Don't Sink",gpu,ingame,2021-02-26 15:41:11
@@ -1048,7 +1048,7 @@
 01001C8016B4E000,"EA SPORTS FIFA 23 Nintendo Switch™ Legacy Edition",gpu;crash,ingame,2024-06-10 23:33:05
 01005DE00D05C000,"EA SPORTS™ FIFA 20 Nintendo Switch™ Legacy Edition",gpu;nvdec;online-broken;ldn-untested,ingame,2022-09-13 17:57:20
 010037400C7DA000,"Eagle Island Twist",,playable,2021-04-10 13:15:42
-0100B9E012992000,"Earth Defense Force World Brothers ( ま～るい地球が四角くなった!? デジボク地球防衛軍 )",UE4,playable,2022-12-07 12:59:16
+0100B9E012992000,"Earth Defense Force: World Brothers",UE4,playable,2022-12-07 12:59:16
 0100298014030000,"Earth Defense Force: World Brothers",UE4,playable,2022-10-27 14:13:31
 01009B7006C88000,"EARTH WARS",,playable,2021-06-05 11:18:33
 0100DFC00E472000,"Earthfall: Alien Horde",nvdec;UE4;ldn-untested,playable,2022-09-13 17:32:37
@@ -1270,7 +1270,7 @@
 0100EB10108EA000,"G.I. Joe: Operation Blackout",UE4;crash,boots,2020-11-21 12:37:44
 010048600B14E000,"Gal Metal",,playable,2022-07-27 20:57:48
 010024700901A000,"Gal*Gun 2",nvdec;UE4,playable,2022-07-27 12:45:37
-0100047013378000,"Gal*Gun Returns [ ぎゃる☆がん りたーんず ]",nvdec,playable,2022-10-17 23:50:46
+0100047013378000,"Gal*Gun Returns",nvdec,playable,2022-10-17 23:50:46
 0100C9800A454000,"GALAK-Z: Variant S",online-broken,boots,2022-07-29 11:59:12
 0100C62011050000,"Game Boy™ – Nintendo Switch Online",,playable,2023-03-21 12:43:48
 010012F017576000,"Game Boy™ Advance – Nintendo Switch Online",,playable,2023-02-16 20:38:15
@@ -1288,7 +1288,7 @@
 01009D000AF3A000,"Gelly Break Deluxe",UE4,playable,2021-03-03 16:04:02
 01001A4008192000,"Gem Smashers",nvdec,playable,2021-06-08 13:40:51
 010014901144C000,"Genetic Disaster",,playable,2020-06-19 21:41:12
-0100D7E0110B2000,"Genkai Tokki Moero Crystal H-  極限凸起 萌情水晶 H - 한계돌파 모에로크리스탈 H",32-bit,playable,2022-06-06 00:42:09
+0100D7E0110B2000,"Moero Crystal H",32-bit,playable,2022-06-06 00:42:09
 010000300C79C000,"GensokyoDefenders",online-broken;UE4,playable,2022-07-29 13:48:12
 0100AC600EB4C000,"Gensou Rougoku no Kaleidscope",crash,menus,2021-11-24 08:45:07
 01007FC012FD4000,"Georifters",UE4;crash;nvdec,menus,2020-12-04 22:30:50
@@ -1905,7 +1905,7 @@
 01004DE00DD44000,"Monster Puzzle",,playable,2020-09-28 22:23:10
 0100A0F00DA68000,"Monster Sanctuary",crash,ingame,2021-04-04 05:06:41
 0100D30010C42000,"Monster Truck Championship",slow;nvdec;online-broken;UE4,playable,2022-10-18 23:16:51
-01004E10142FE000,"Monster wo taoshite tsuyoi ken ya yoroi wo te ni shinasai. Shinde mo akiramezu ni tsuyoku nari nasai. Yuushatai ga maoh wo taosu sono hi wo shinzite imasu. - モンスターを倒して強い剣や鎧を手にしなさい。死んでも諦めずに強くなりなさい。勇者隊が魔王を倒すその日を信じています。",crash,ingame,2021-07-23 10:56:44
+01004E10142FE000,"Defeat Monsters and Get Strong Swords and Armor. Keep Getting Stronger Even If You Die. I Believe the Heroes Will Defeat the Demon King.",crash,ingame,2021-07-23 10:56:44
 010039F00EF70000,"Monstrum",,playable,2021-01-31 11:07:26
 0100C2E00B494000,"Moonfall Ultimate",nvdec,playable,2021-01-17 14:01:25
 0100E3D014ABC000,"Moorhuhn Jump and Run 'Traps and Treasures'",,playable,2024-03-08 15:10:02
@@ -2001,7 +2001,7 @@
 010049F013656000,"NEKOPARA Vol.4",crash,ingame,2021-01-17 01:47:18
 01006ED00BC76000,"Nelke & the Legendary Alchemists ~Ateliers of the New World~",,playable,2021-01-28 19:39:42
 01005F000B784000,"Nelly Cootalot: The Fowl Fleet",,playable,2020-06-11 20:55:42
-01001AB0141A8000,"Neo : The World Ends with You (DEMO)- 新すばらしきこのせかい (体験版)",crash,ingame,2021-07-18 07:29:18
+01001AB0141A8000,"NEO: The World Ends with You (Demo)",crash,ingame,2021-07-18 07:29:18
 0100EBB00D2F4000,"Neo Cab",,playable,2021-04-24 00:27:58
 010040000DB98000,"Neo Cab Demo",crash,boots,2020-06-16 00:14:00
 010006D0128B4000,"NEOGEO POCKET COLOR SELECTION Vol.1",,playable,2023-07-08 20:55:36
@@ -2041,7 +2041,7 @@
 01005F4009112000,"Nightmare Boy: The New Horizons of Reigns of Dreams, a Metroidvania journey with little rusty nightmares, the empire of knight final boss",,playable,2021-01-05 15:52:29
 01006E700B702000,"Nightmares from the Deep 2: The Siren`s Call",nvdec,playable,2022-10-19 10:58:53
 0100628004BCE000,"Nights of Azure 2: Bride of the New Moon",crash;nvdec;regression,menus,2022-11-24 16:00:39
-010042300C4F6000,"Nightshade／百花百狼",nvdec,playable,2020-05-10 19:43:31
+010042300C4F6000,"Nightshade",nvdec,playable,2020-05-10 19:43:31
 0100AA0008736000,"Nihilumbra",,playable,2020-05-10 16:00:12
 01009FA01FF6C000,"Nikoderiko: The Magical World",gpu,ingame,2025-04-26 19:13:31
 0100D03003F0E000,"Nine Parchments",ldn-untested,playable,2022-08-07 12:32:08
@@ -2383,7 +2383,7 @@
 0100BAD013B6E000,"Radio Commander",nvdec,playable,2021-03-24 11:20:46
 01008FA00ACEC000,"RADIOHAMMER STATION",audout,playable,2021-02-26 20:20:06
 01003D00099EC000,"Raging Justice",,playable,2021-06-03 14:06:50
-01005CD013116000,"Raiden IV x Mikado Remix [ 雷電Ⅳ×MIKADO remix ]",,playable,2022-07-29 15:50:13
+01005CD013116000,"Raiden IV x Mikado Remix",,playable,2022-07-29 15:50:13
 01002B000D97E000,"Raiden V: Director's Cut",deadlock;nvdec,boots,2024-07-12 07:31:46
 01002EE00DC02000,"Railway Empire - Nintendo Switch™ Edition",nvdec,playable,2022-10-03 13:53:50
 01003C700D0DE000,"Rain City",,playable,2020-10-08 16:59:03
@@ -2618,7 +2618,7 @@
 010045800ED1E000,"Shin Megami Tensei III NOCTURNE HD REMASTER",gpu;Needs Update,ingame,2022-11-03 19:57:01
 010063B012DC6000,"Shin Megami Tensei V",UE4,playable,2024-02-21 06:30:07
 010069C01AB82000,"Shin Megami Tensei V: Vengeance",gpu;vulkan-backend-bug,ingame,2024-07-14 11:28:24
-01009050133B4000,"Shing! (サムライフォース：斬！)",nvdec,playable,2022-10-22 00:48:54
+01009050133B4000,"Shing!",nvdec,playable,2022-10-22 00:48:54
 01009A5009A9E000,"Shining Resonance Refrain",nvdec,playable,2022-08-12 18:03:01
 01004EE0104F6000,"Shinsekai Into the Depths™",,playable,2022-09-28 14:07:51
 0100C2F00A568000,"Shio",,playable,2021-02-22 16:25:09
@@ -2821,7 +2821,7 @@
 010040D00BCF4000,"Storm Boy",,playable,2022-10-20 14:15:06
 0100B2300B932000,"Storm In A Teacup",gpu,ingame,2021-11-06 02:03:19
 0100D5D00DAF2000,"Story of a Gladiator",,playable,2020-07-29 15:08:18
-010017301007E000,"STORY OF SEASONS Pioneers of Olive [ 牧場物語 オリーブタウンと希望の大地 ]",,playable,2021-03-18 11:42:19
+010017301007E000,"Story of Seasons: Pioneers of Olive Town",,playable,2021-03-18 11:42:19
 0100ED400EEC2000,"STORY OF SEASONS: Friends of Mineral Town",,playable,2022-10-03 16:40:31
 010078D00E8F4000,"Stranded Sails - Explorers of the Cursed Islands",slow;nvdec;UE4,playable,2022-09-16 11:58:38
 01000A6013F86000,"Strange Field Football",,playable,2022-11-04 12:25:57
@@ -3048,7 +3048,7 @@
 01005420101DA000,"The Legend of Heroes: Trails of Cold Steel III",,playable,2020-12-16 10:59:18
 01009B101044C000,"The Legend of Heroes: Trails of Cold Steel III Demo",demo;nvdec,playable,2021-04-23 01:07:32
 0100D3C010DE8000,"The Legend of Heroes: Trails of Cold Steel IV",nvdec,playable,2021-04-23 14:01:05
-01005E5013862000,"THE LEGEND OF HEROES: ZERO NO KISEKI KAI [英雄傳說 零之軌跡：改]",crash,nothing,2021-09-30 14:41:07
+01005E5013862000,"The Legend of Heroes: Trails from Zero Kai",crash,nothing,2021-09-30 14:41:07
 01009C901ACEE000,"The Legend of Nayuta: Boundless Trails",,ingame,2025-06-12 15:47
 01008CF01BAAC000,"The Legend of Zelda Echoes of Wisdom",nvdec;ASTC;intel-vendor-bug,playable,2024-10-01 14:11:01
 0100509005AF2000,"The Legend of Zelda: Breath of the Wild Demo",demo,ingame,2022-12-24 05:02:58
@@ -3251,7 +3251,7 @@
 01002D4012222000,"Ultra Hat Dimension",services;audio,menus,2021-11-18 09:05:20
 01009C000415A000,"Ultra Hyperball",,playable,2021-01-06 10:09:55
 01007330027EE000,"Ultra Street Fighter® II: The Final Challengers",ldn-untested,playable,2021-11-25 07:54:58
-01006A300BA2C000,"Umineko no Naku Koro ni Saku - うみねこのなく頃に咲 ～猫箱と夢想の交響曲～",audout,playable,2023-05-04 17:25:23
+01006A300BA2C000,"Umineko When They Cry Saku",audout,playable,2023-05-04 17:25:23
 0100592005164000,"UNBOX: Newbie's Adventure",UE4,playable,2022-08-29 13:12:56
 01002D900C5E4000,"Uncanny Valley",nvdec,playable,2021-06-04 13:28:45
 010076F011F54000,"Undead & Beyond",nvdec,playable,2022-10-04 09:11:18
@@ -3474,20 +3474,20 @@
 01000E5800D32C00,"Zombieland: Double Tap - Road Trip0",,playable,2022-09-17 10:08:45
 0100CD300A1BA000,"Zombillie",,playable,2020-07-23 17:42:23
 01001EE00A6B0000,"Zotrix: Solar Division",,playable,2021-06-07 20:34:05
-0100B9B00C6A4000,"この世の果てで恋を唄う少女ＹＵ－ＮＯ",audio,ingame,2021-01-22 07:00:16
-0100E8600C504000,"スーパーファミコン Nintendo Switch Online",slow,ingame,2020-03-14 05:48:38
-01000BB01CB8A000,"トラブル・マギア ～訳アリ少女は未来を勝ち取るために異国の魔法学校へ留学します～(Trouble Magia ~Wakeari Shoujo wa Mirai o Kachitoru Tame ni Ikoku no Mahou Gakkou e Ryuugaku Shimasu~)",,nothing,2024-09-28 07:03:14
-010065500B218000,"メモリーズオフ - Innocent Fille",,playable,2022-12-02 17:36:48
-010032400E700000,"二ノ国 白き聖灰の女王",services;32-bit,menus,2023-04-16 17:11:06
-0100F3100DA46000,"初音ミク Project DIVA MEGA39's",audio;loader-allocator,playable,2022-07-29 11:45:52
-010047F012BE2000,"密室のサクリファイス／ABYSS OF THE SACRIFICE",nvdec,playable,2022-10-21 13:56:28
-0100BF401AF9C000,"御伽活劇 豆狸のバケル ～オラクル祭太郎の祭難！！～ (Otogi Katsugeki Mameda no Bakeru Oracle Saitarou no Sainan!!)",slow,playable,2023-12-31 14:37:17
-0100AFA01750C000,"死神と少女/Shinigami to Shoujo",gpu;Incomplete,ingame,2024-03-22 01:06:45
-01001BA01EBFC000,"燃えよ！ 乙女道士 ～華遊恋語～ (Moeyo! Otome Doushi Kayu Koigatari)",services-horizon,nothing,2024-09-28 12:22:55
-0100936018EB4000,"牧場物語 Welcome！ワンダフルライフ",crash,ingame,2023-04-25 19:43:52
-0100F4401940A000,"超探偵事件簿 レインコード  (Master Detective Archives: Rain Code)",crash,ingame,2024-02-12 20:58:31
-010064801A01C000,"超次元ゲイム ネプテューヌ GameMaker R:Evolution",crash,nothing,2023-10-30 22:37:40
-0100F3400332C000,"ゼノブレイド2",deadlock;amd-vendor-bug,ingame,2024-03-28 14:31:41
-010075000ECBE000,"超级马力欧 奥德赛",nvdec;intel-vendor-bug;mac-bug,playable,2024-08-25 01:32:34
-010075100E8EC000,"马力欧卡丁车8 豪华版",32-bit;ldn-works;LAN;amd-vendor-bug,playable,2024-09-19 11:55:17
-0100E8C00F506000,"新 超级马力欧兄弟U 豪华版",32-bit,playable,2023-10-08 02:06:37
+0100B9B00C6A4000,"YU-NO: A Girl Who Chants Love at the Bound of this World",audio,ingame,2021-01-22 07:00:16
+0100E8600C504000,"Super Famicom - Nintendo Switch Online",slow,ingame,2020-03-14 05:48:38
+01000BB01CB8A000,"Trouble Magia",,nothing,2024-09-28 07:03:14
+010065500B218000,"Memories Off: Innocent Fille",,playable,2022-12-02 17:36:48
+010032400E700000,"Ni no Kuni: Wrath of the White Witch",services;32-bit,menus,2023-04-16 17:11:06
+0100F3100DA46000,"Hatsune Miku: Project DIVA Mega Mix",audio;loader-allocator,playable,2022-07-29 11:45:52
+010047F012BE2000,"Abyss of the Sacrifice",nvdec,playable,2022-10-21 13:56:28
+0100BF401AF9C000,"Bakeru",slow,playable,2023-12-31 14:37:17
+0100AFA01750C000,"Shinigami to Shoujo (The Death God and the Maiden)",gpu;Incomplete,ingame,2024-03-22 01:06:45
+01001BA01EBFC000,"Moeyo! Otome Doushi: Kayu Koigatari",services-horizon,nothing,2024-09-28 12:22:55
+0100936018EB4000,"Story of Seasons: A Wonderful Life",crash,ingame,2023-04-25 19:43:52
+0100F4401940A000,"Master Detective Archives: Rain Code",crash,ingame,2024-02-12 20:58:31
+010064801A01C000,"Neptunia Game Maker R:Evolution",crash,nothing,2023-10-30 22:37:40
+0100F3400332C000,"Xenoblade Chronicles 2",deadlock;amd-vendor-bug,ingame,2024-03-28 14:31:41
+010075000ECBE000,"Super Mario Odyssey",nvdec;intel-vendor-bug;mac-bug,playable,2024-08-25 01:32:34
+010075100E8EC000,"Mario Kart 8 Deluxe",32-bit;ldn-works;LAN;amd-vendor-bug,playable,2024-09-19 11:55:17
+0100E8C00F506000,"New Super Mario Bros. U Deluxe",32-bit,playable,2023-10-08 02:06:37

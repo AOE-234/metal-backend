@@ -7,7 +7,6 @@ using Ryujinx.Common.Utilities;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Serialization;
@@ -49,14 +48,7 @@ namespace Ryujinx.Ava.Common.Locale
 
         private void Load()
         {
-            string localeLanguageCode = CultureInfo.CurrentCulture.Name.Replace('-', '_');
-            if (Program.PreviewerDetached && ConfigurationState.Instance.UI.LanguageCode.Value is { } lang)
-            {
-                if (!string.IsNullOrEmpty(lang))
-                    localeLanguageCode = lang;
-            }
-
-            LoadLanguage(localeLanguageCode);
+            LoadLanguage(DefaultLanguageCode);
 
             // Save whatever we ended up with.
             if (Program.PreviewerDetached)

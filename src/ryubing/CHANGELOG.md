@@ -136,7 +136,7 @@ Thanks Whitescatz!
 ## 1.2.40 - 2024-10-23
 PR ~~[#40](https://github.com/GreemDev/Ryujinx/pull/40)~~
 
-Thanks Вова С!
+Thanks Vova S!
 ### GUI:
 - Add option to ignore controller applet upon start.
 

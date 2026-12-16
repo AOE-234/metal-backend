@@ -35,7 +35,6 @@ namespace Ryujinx.Ava.UI.Views.Main
             InitializeComponent();
 
             ToggleFileTypesMenuItem.ItemsSource = GenerateToggleFileTypeItems();
-            ChangeLanguageMenuItem.ItemsSource = GenerateLanguageMenuItems();
 
             MiiAppletMenuItem.Command = Commands.Create(OpenMiiApplet);
             CloseRyujinxMenuItem.Command = Commands.Create(() => Window?.Close());
@@ -62,13 +61,6 @@ namespace Ryujinx.Ava.UI.Views.Main
                     WindowSize1440PMenuItem.Command =
                         WindowSize2160PMenuItem.Command = Commands.Create<string>(ChangeWindowSize);
 
-            LocaleManager.Instance.LocaleChanged += OnLocaleChanged;
-        }
-
-        private void OnLocaleChanged()
-        {
-            ChangeLanguageMenuItem.ItemsSource = GenerateLanguageMenuItems();
-            Menu.Close();
         }
 
         private IEnumerable<CheckBox> GenerateToggleFileTypeItems() =>
@@ -82,32 +74,6 @@ namespace Ryujinx.Ava.UI.Views.Main
                         Command = Commands.Create(() => Window.ToggleFileType(it.FileName))
                     }
                 );
-
-        private static IEnumerable<MenuItem> GenerateLanguageMenuItems()
-        {
-            const string LanguagesPath = "Ryujinx/Assets/Languages.json";
-
-            string languageJson = EmbeddedResources.ReadAllText(LanguagesPath);
-            string currentLanguageCode = LocaleManager.Instance.CurrentLanguageCode;
-
-            LanguagesJson languages = JsonHelper.Deserialize(languageJson, LanguagesJsonContext.Default.LanguagesJson);
-
-            foreach ((string code, string language) in languages.Languages)
-            {
-                string languageName = string.IsNullOrEmpty(language) ? code : language;
-
-                MenuItem menuItem = new()
-                {
-                    Padding = new Thickness(15, 0, 0, 0),
-                    Margin = new Thickness(3, 0, 3, 0),
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    Header = code == currentLanguageCode ? $"{languageName}  ✔" : languageName,
-                    Command = Commands.Create(() => MainWindowViewModel.ChangeLanguage(code))
-                };
-
-                yield return menuItem;
-            }
-        }
 
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {

@@ -83,10 +83,16 @@ namespace Ryujinx.Ava.Systems.PlayReport
                     .AddValueFormatter("To", MarioKart8Deluxe_Mode)
             )
             .AddSpec(
-                ["0100a3d008c5c000", "01008f6008c5e000"], // Pokemon Scarlet/Violet
+                "0100a3d008c5c000", // Pokemon Scarlet
                 spec => spec
                     .WithDescription("based on if you're playing alone or in a group and what area of Paldea you're exploring.")
-                    .AddMultiValueFormatter(["team_circle", "area_no"], PokemonSV)
+                    .AddMultiValueFormatter(["team_circle", "area_no"], values => PokemonSV(values, "Naranja"))
+            )
+            .AddSpec(
+                "01008f6008c5e000", // Pokemon Violet
+                spec => spec
+                    .WithDescription("based on if you're playing alone or in a group and what area of Paldea you're exploring.")
+                    .AddMultiValueFormatter(["team_circle", "area_no"], values => PokemonSV(values, "Uva"))
             )
             .AddSpec(
                 "01006a800016e000", // Super Smash Bros. Ultimate

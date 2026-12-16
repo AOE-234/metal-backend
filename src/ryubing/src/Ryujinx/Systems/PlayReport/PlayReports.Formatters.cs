@@ -419,11 +419,10 @@ namespace Ryujinx.Ava.Systems.PlayReport
                 _ => FormattedValue.ForceReset
             };
 
-        private static FormattedValue PokemonSV(MultiValue values)
+        private static FormattedValue PokemonSV(MultiValue values, string academyName)
         {
             string region = PokemonSV_Region(values.Matched[1].ToString());
             string union = values.Matched[0].BoxedValue is 0 ? "" : " with friends";
-            string academyName = PokemonSV_AcademyName(values.Application.Title);
 
             FormattedValue locations = values.Matched[1].ToString() switch
             {
@@ -512,23 +511,6 @@ namespace Ryujinx.Ava.Systems.PlayReport
             if (location.Contains("a_su02") || location.Contains("a_sch_2")) return "Unova";
             if (location.Contains("a_su01")) return "Kitakami";
             return "Paldea";
-        }
-
-        private static string PokemonSV_AcademyName(string title)
-        {
-            // TODO: Is this even necessary?
-            if (
-                title.Contains("Scarlet")
-                || title.Contains("Escarlata")
-                || title.Contains("Écarlate")
-                || title.Contains("Karmesin")
-                || title.Contains("Scarlatto")
-                || title.Contains("スカーレット")
-                || title.Contains("스칼렛")
-                || title.Contains("朱")
-
-            ) { return "Naranja"; }
-            return "Uva";
         }
 
         private static FormattedValue SuperSmashBrosUltimate_Mode(SparseMultiValue values)
@@ -770,7 +752,7 @@ namespace Ryujinx.Ava.Systems.PlayReport
             "m_9155_e" => Playing("Pulseman"),
             "m_5030_e" => Playing("Dr. Robotnik's Mean Bean Machine"),
             "m_0098_e" => Playing("Crusader of Centy"),
-            "m_0098_k" => Playing("신창세기 라그나센티"),
+            "m_0098_k" => Playing("Crusader of Centy (Korea)"),
             "m_0098_pd" or "m_0098_pf" or "m_0098_ps" => Playing("Soleil"),
             "m_5033_e" => Playing("Ristar"),
             "m_1987_e" => Playing("MEGA MAN: THE WILY WARS"),
@@ -784,7 +766,7 @@ namespace Ryujinx.Ava.Systems.PlayReport
             "m_5044_e" => Playing("STRIDER"),
             "m_6353_e" => Playing("Super Fantasy Zone"),
             "m_9569_e" => Playing("Beyond Oasis"),
-            "m_9569_k" => Playing("스토리 오브 도어"),
+            "m_9569_k" => Playing("Beyond Oasis (Korea)"),
             "m_9569_pd" or "m_9569_ps" => Playing("The Story of Thor"),
             "m_9569_pf" => Playing("La Légende de Thor"),
             "m_5049_e" => Playing("Shinobi III: Return of the Ninja Master"),

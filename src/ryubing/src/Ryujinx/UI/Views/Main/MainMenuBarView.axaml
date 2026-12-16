@@ -125,13 +125,6 @@
                 </MenuItem>
                 <Separator/>
                 <MenuItem
-                    Name="ChangeLanguageMenuItem" 
-                    Padding="0"
-                    Header="{ext:Locale MenuBarOptionsChangeLanguage}"
-                    Icon="{ext:Icon fa-solid fa-globe}"
-                    Classes="withCheckbox">
-                </MenuItem>
-                <MenuItem
                     Name="OpenSettingsMenuItem"
                     Padding="0"
                     Header="{ext:Locale MenuBarOptionsSettings}"

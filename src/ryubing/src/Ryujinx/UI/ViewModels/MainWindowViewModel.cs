@@ -1579,17 +1579,6 @@ namespace Ryujinx.Ava.UI.ViewModels
             }
         }
 
-        public static void ChangeLanguage(object languageCode)
-        {
-            LocaleManager.Instance.LoadLanguage((string)languageCode);
-
-            if (Program.PreviewerDetached)
-            {
-                ConfigurationState.Instance.UI.LanguageCode.Value = (string)languageCode;
-                ConfigurationState.Instance.ToFileFormat().SaveConfig(Program.ConfigurationPath);
-            }
-        }
-
         public async Task ManageProfiles()
         {
             await NavigationDialogHost.Show(AccountManager, ContentManager, VirtualFileSystem,
