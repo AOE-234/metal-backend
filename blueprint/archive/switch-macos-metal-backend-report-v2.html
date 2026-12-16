@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Switch 模拟器 Metal 后端 — 技术方案与路线调研 v2.0</title>
+<title>Switch emulator Metal backend — Technical proposal and implementation research v2.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=Noto+Serif:wght@500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
@@ -145,91 +145,90 @@ tr:last-child td { border-bottom:none; }
 <!-- Hero -->
 <div class="hero">
   <div class="hero-content">
-    <p class="hero-eyebrow">技术调研报告 v2.0 · 2026 年 6 月 · 新增 deko3d + Slang 分析</p>
-    <h1 class="hero-title">Switch 模拟器原生 Metal 后端<br>技术路线与实现方案</h1>
+    <p class="hero-eyebrow">Technical research report v2.0 · June 2026 · Added deko3d + Slang analysis</p>
+    <h1 class="hero-title">Native Metal backend for a Switch emulator<br>Technical approach and implementation plan</h1>
     <p class="hero-subtitle">
-      基于 dxmt、deko3d/UAM、Slang 三大开源方案，探索 Nintendo Switch 模拟器在 Apple Silicon 上实现原生 Metal 图形后端的可行路径。v2.0 新增 deko3d 和 Slang 的深度整合分析。
+      Based on dxmt, deko3d/UAM, and Slang, three major open-source solutions, to explore viable approaches to a native Metal graphics backend for Nintendo Switch emulators on Apple Silicon. v2.0 adds an in-depth analysis of deko3d and Slang integration.
     </p>
     <hr class="hero-divider">
     <div class="hero-stats">
-      <div><div class="hero-stat-value">6</div><div class="hero-stat-label">候选技术路线</div></div>
+      <div><div class="hero-stat-value">6</div><div class="hero-stat-label">Candidate technical approaches</div></div>
       <div><div class="hero-stat-value">5,364</div><div class="hero-stat-label">Slang GitHub Stars</div></div>
-      <div><div class="hero-stat-value">v2.0</div><div class="hero-stat-label">新增 deko3d + Slang</div></div>
+      <div><div class="hero-stat-value">v2.0</div><div class="hero-stat-label">Added deko3d + Slang</div></div>
     </div>
   </div>
 </div>
 
 <!-- NEW: deko3d + Slang Deep Dive -->
 <div class="section">
-  <h2 class="section-title">零、新增方案：deko3d/UAM + Slang 联合技术栈</h2>
-  <p class="section-subtitle">本版报告新增的核心分析内容</p>
+  <h2 class="section-title">0. New approach: deko3d/UAM + Slang combined tech stack</h2>
+  <p class="section-subtitle">Key analysis added in this report version</p>
   <hr class="section-rule">
 
   <div class="highlight-box">
-    <div class="card-title" style="margin-bottom:8px;">🔑 关键洞察</div>
+    <div class="card-title" style="margin-bottom:8px;">🔑 Key insight</div>
     <div class="card-body">
-      <strong>deko3d + Slang 的组合从根本上改变了着色器翻译的技术路线选择。</strong>
-      <br>deko3d/UAM 提供了 Maxwell GPU 的完整知识体系（寄存器定义 + GLSL→Maxwell 编译器），
-      而 Slang 提供了从类 HLSL/GLSL 到 Metal MSL 的直接编译能力。
-      两者的结合使得从 Maxwell 着色器到 Metal 的转换可以<strong>绕开 DXBC 中间格式和 MoltenVK 翻译层</strong>，
-      形成一条近乎直接的路径。
+      <strong>The combination of deko3d + Slang fundamentally changes the choice of shader translation approach.</strong>
+      <br>deko3d/UAM Provides comprehensive Maxwell GPU documentation and tools (register definitions + GLSL→Maxwell compiler),
+      while Slang supports translation from a language similar to HLSL/GLSL direct compilation to Metal MSL. Combining the two allows Maxwell shaders to be converted to Metal<strong>Bypass the DXBC intermediate format and the MoltenVK translation layer</strong>,
+      Creates a nearly direct path.
     </div>
   </div>
 
   <div class="card-grid">
     <div class="card">
       <div class="card-title">📦 deko3d + UAM</div>
-      <div class="card-meta">devkitPro · C++ · 394 stars · Maxwell 硬件级知识</div>
+      <div class="card-meta">devkitPro · C++ · 394 stars · Low-level Maxwell hardware knowledge</div>
       <div class="card-body">
-        <strong>deko3d</strong> 是 Switch 自制软件的低级 3D 图形 API，本质上是 NVN 的开源替代品。
+        <strong>deko3d</strong> is a low-level 3D graphics API for Switch homebrew, essentially an open-source alternative to NVN.
         <br><br>
-        <strong>核心资产：</strong>
-        <br>• <code>engine_3d.def</code> — 完整的 Maxwell 3D Engine 寄存器定义（200+ 寄存器）
-        <br>• <code>gpu_3d_state.cpp</code> — GPU 3D 状态机实现
-        <br>• <code>image_formats.cpp</code> — 像素格式映射表
-        <br>• <code>dk_shader.h/cpp</code> — DKSH 着色器二进制格式
+        <strong>Core assets:</strong>
+        <br>• <code>engine_3d.def</code> — Complete Maxwell 3D Engine register definitions (200+ registers)
+        <br>• <code>gpu_3d_state.cpp</code> — GPU 3D state machine implementation
+        <br>• <code>image_formats.cpp</code> — Pixel format mapping table
+        <br>• <code>dk_shader.h/cpp</code> — DKSH shader binary format
         <br><br>
-        <strong>UAM</strong>（devkitPro/uam, 25 stars）是基于 Mesa GLSL 解析器 + Nouveau nv50_ir 后端的 Maxwell 着色器编译器：
-        <br>• 输入：GLSL（兼容 Mesa 19.0.8 特性）
-        <br>• 输出：原生 Maxwell SASS 机器码（.dksh）
-        <br>• 支持 Maxwell 双发射调度优化
-        <br>• Maxwell GM107 指令编码（emit_gm107.cpp）
+        <strong>UAM</strong>(devkitPro/uam, 25 stars) is a Maxwell shader compiler based on the Mesa GLSL parser + Nouveau nv50_ir backend:
+        <br>• Input: GLSL (compatible with Mesa 19.0.8 features)
+        <br>• Output: Native Maxwell SASS machine code (.dksh)
+        <br>• Supports Maxwell dual-issue scheduling optimization
+        <br>• Maxwell GM107 Instruction encoding (emit_gm107.cpp)
       </div>
     </div>
     <div class="card">
-      <div class="card-title">🔧 Slang 着色器语言</div>
-      <div class="card-meta">NVIDIA 主导 · C++ · 5,364 stars · 多目标编译器</div>
+      <div class="card-title">🔧 Slang shading language</div>
+      <div class="card-meta">NVIDIA-led · C++ · 5,364 stars · Multi-target compiler</div>
       <div class="card-body">
-        <strong>Slang</strong> 是 NVIDIA 主导的开源着色器语言和编译器，支持"一次编写，到处运行"。
+        <strong>Slang</strong> is an NVIDIA-led open-source shader language and compiler that supports &quot;write once, run anywhere&quot;.
         <br><br>
-        <strong>支持的输出目标：</strong>
+        <strong>Supported output targets:</strong>
         <br>• D3D11 (HLSL) · D3D12 (DXIL) · Vulkan (SPIR-V)
-        <br>• <strong>Metal (MSL)</strong> — 实验性但功能完整
+        <br>• <strong>Metal (MSL)</strong> — Experimental but feature-complete
         <br>• CUDA (C++) · CPU (C++) · WebGPU (WGSL)
         <br><br>
-        <strong>Metal 后端能力：</strong>
-        <br>• 生成人类可读的 MSL 代码
-        <br>• vertex/fragment/compute/mesh 着色器
-        <br>• 完整的系统语义映射（SV_* → Metal [[attribute]]）
-        <br>• 资源类型映射（ConstantBuffer→constant*, Texture2D→texture2d）
-        <br>• IR 合法化 pass 专门针对 Metal 调整
+        <strong>Metal backend capabilities:</strong>
+        <br>• Generates human-readable MSL code
+        <br>• vertex/fragment/compute/mesh Shader
+        <br>• Complete system semantic mapping (SV_* → Metal [[attribute]])
+        <br>• Resource type mapping (ConstantBuffer→constant*, Texture2D→texture2d)
+        <br>• IR legalization pass tuned specifically for Metal
       </div>
     </div>
   </div>
 
   <!-- Technical bridge diagram -->
   <div class="card" style="margin-top:16px;">
-    <div class="card-title" style="margin-bottom:12px;">🔄 着色器转换路径对比</div>
-    <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">v1.0 报告中的推荐路线 vs 引入 deko3d+Slang 后的新路线</div>
+    <div class="card-title" style="margin-bottom:12px;">🔄 Shader conversion path comparison</div>
+    <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">Recommended approach in the v1.0 report vs the new approach with deko3d+Slang</div>
 
     <div style="margin-bottom:20px;">
-      <p style="font-size:13px;font-weight:600;margin-bottom:8px;">原推荐路线 (v1.0)：</p>
+      <p style="font-size:13px;font-weight:600;margin-bottom:8px;">Originally recommended approach (v1.0):</p>
       <div class="flow-container" style="justify-content:flex-start;padding:8px 0;">
         <div class="flow-box" style="background:var(--warning-bg);color:var(--warning-fg);">Maxwell SASS</div>
         <div class="flow-arrow">→</div>
         <div class="flow-box">Ryujinx IR</div>
         <div class="flow-arrow">→</div>
-        <div class="flow-box" style="background:var(--error-bg);color:var(--error-fg);">DXBC<br>(需新建)</div>
+        <div class="flow-box" style="background:var(--error-bg);color:var(--error-fg);">DXBC<br>(to be created)</div>
         <div class="flow-arrow">→</div>
         <div class="flow-box">dxmt/airconv</div>
         <div class="flow-arrow">→</div>
@@ -240,15 +239,15 @@ tr:last-child td { border-bottom:none; }
     </div>
 
     <div>
-      <p style="font-size:13px;font-weight:600;margin-bottom:8px;">🆕 新推荐路线 (v2.0 · Slang)：</p>
+      <p style="font-size:13px;font-weight:600;margin-bottom:8px;">🆕 Newly recommended approach (v2.0 · Slang):</p>
       <div class="flow-container" style="justify-content:flex-start;padding:8px 0;">
         <div class="flow-box" style="background:var(--warning-bg);color:var(--warning-fg);">Maxwell SASS</div>
         <div class="flow-arrow">→</div>
-        <div class="flow-box">Ryujinx IR<br>(已有)</div>
+        <div class="flow-box">Ryujinx IR<br>(Existing)</div>
         <div class="flow-arrow">→</div>
-        <div class="flow-box" style="background:var(--info-bg);color:var(--info-fg);">GLSL<br>(已有)</div>
+        <div class="flow-box" style="background:var(--info-bg);color:var(--info-fg);">GLSL<br>(Existing)</div>
         <div class="flow-arrow">→</div>
-        <div class="flow-box" style="background:var(--success-bg);color:var(--success-fg);">Slang<br>编译器</div>
+        <div class="flow-box" style="background:var(--success-bg);color:var(--success-fg);">Slang<br>Compiler</div>
         <div class="flow-arrow">→</div>
         <div class="flow-box" style="background:var(--success-bg);color:var(--success-fg);">MSL</div>
         <div class="flow-arrow">→</div>
@@ -258,21 +257,21 @@ tr:last-child td { border-bottom:none; }
   </div>
 
   <div class="alert alert-success" style="margin-top:16px;">
-    <div class="alert-title">✅ 新路线的核心优势</div>
+    <div class="alert-title">✅ Key advantages of the new approach</div>
     <div class="alert-body">
-      <strong>1. 消除 DXBC 中间层的开发工作：</strong>不再需要自己实现 Maxwell IR→DXBC 转换（这是 v1.0 方案中最大的技术和时间风险）。
-      <br><strong>2. 复用已有成熟管线：</strong>Ryujinx 已有 Maxwell→GLSL 的完整代码生成路径（CodeGen/Glsl/）。
-      <br><strong>3. Slang 的 Metal 后端由 NVIDIA 维护：</strong>5,364 stars，社区活跃，Metal MSL 生成质量有保障。
-      <br><strong>4. deko3d 提供硬件参考：</strong>当需要验证 Maxwell 着色器行为时，UAM 的 nv50_ir 后端是最终权威。
-      <br><strong>5. 整体工作量大幅降低：</strong>从 v1.0 方案的 11-16 个月可降至 <strong>7-10 个月</strong>。
+      <strong>1. Eliminate development work on the DXBC intermediate layer:</strong>No need to implement Maxwell IR→DXBC conversion ourselves (the biggest technical and scheduling risk in the v1.0 plan).
+      <br><strong>2. Reuse an existing, mature pipeline:</strong>Ryujinx already has a complete Maxwell→GLSL code generation path (CodeGen/Glsl/).
+      <br><strong>3. NVIDIA maintains Slang&#39;s Metal backend:</strong>5,364 stars, active community, reliable Metal MSL code generation.
+      <br><strong>4. deko3d provides a hardware reference:</strong>UAM&#39;s nv50_ir backend is the definitive reference for verifying Maxwell shader behavior.
+      <br><strong>5. Substantially reduce overall effort:</strong>The v1.0 estimate of 11-16 months could drop to <strong>7-10 months</strong>.
     </div>
   </div>
 </div>
 
 <!-- Route comparison -->
 <div class="section-alt">
-  <h2 class="section-title">一、六条技术路线全景对比 (v2.0 更新)</h2>
-  <p class="section-subtitle">整合 deko3d 和 Slang 后的路线图谱</p>
+  <h2 class="section-title">I. Comparison of all six approaches (v2.0 update)</h2>
+  <p class="section-subtitle">Roadmap after integrating deko3d and Slang</p>
   <hr class="section-rule">
 
   <div class="chart-wrap">
@@ -282,61 +281,61 @@ tr:last-child td { border-bottom:none; }
   <div class="table-wrap" style="margin-top:20px;">
     <table>
       <thead>
-        <tr><th>路线</th><th>着色器路径</th><th>命令路径</th><th>开发量</th><th>性能</th><th>风险</th><th>推荐</th></tr>
+        <tr><th>Approach</th><th>Shader paths</th><th>Command path</th><th>Development effort</th><th>Performance</th><th>Risk</th><th>Recommended</th></tr>
       </thead>
       <tbody>
         <tr style="background:rgba(143,197,168,0.08);">
           <td><strong>🆕 1. GLSL→Slang→MSL</strong></td>
           <td>Maxwell→IR→GLSL→Slang→MSL</td>
-          <td>NVN→Metal (直连)</td>
-          <td><span class="pill pill-success">中低</span></td>
+          <td>NVN→Metal (direct)</td>
+          <td><span class="pill pill-success">Medium-low</span></td>
           <td><span class="pill pill-success">★★★★★</span></td>
-          <td><span class="pill pill-success">低</span></td>
+          <td><span class="pill pill-success">Low</span></td>
           <td><span class="pill pill-success">⭐⭐⭐⭐⭐</span></td>
         </tr>
         <tr>
           <td><strong>2. NVN→D3D11→DXMT</strong></td>
           <td>Maxwell→IR→DXBC→airconv</td>
           <td>NVN→D3D11→dxmt</td>
-          <td><span class="pill pill-warning">中等</span></td>
+          <td><span class="pill pill-warning">Medium</span></td>
           <td><span class="pill pill-success">★★★★☆</span></td>
-          <td><span class="pill pill-warning">中</span></td>
+          <td><span class="pill pill-warning">Medium</span></td>
           <td><span class="pill pill-info">⭐⭐⭐⭐</span></td>
         </tr>
         <tr>
-          <td><strong>3. airconv + 自研 Metal</strong></td>
+          <td><strong>3. airconv + custom Metal</strong></td>
           <td>Maxwell→IR→DXBC→airconv</td>
-          <td>NVN→自研Metal后端</td>
-          <td><span class="pill pill-error">高</span></td>
+          <td>NVN→custom Metal backend</td>
+          <td><span class="pill pill-error">High</span></td>
           <td><span class="pill pill-success">★★★★★</span></td>
-          <td><span class="pill pill-error">高</span></td>
+          <td><span class="pill pill-error">High</span></td>
           <td><span class="pill pill-info">⭐⭐⭐</span></td>
         </tr>
         <tr>
           <td><strong>4. SPIR-V→MSL</strong></td>
           <td>Maxwell→IR→SPIR-V→MSL</td>
           <td>NVN→Vulkan→Metal</td>
-          <td><span class="pill pill-success">低</span></td>
+          <td><span class="pill pill-success">Low</span></td>
           <td><span class="pill pill-warning">★★★☆☆</span></td>
-          <td><span class="pill pill-success">低</span></td>
+          <td><span class="pill pill-success">Low</span></td>
           <td><span class="pill pill-info">⭐⭐⭐</span></td>
         </tr>
         <tr>
-          <td><strong>5. GPTK桥接</strong></td>
-          <td>N/A（闭源）</td>
+          <td><strong>5. GPTK bridge</strong></td>
+          <td>N/A(Closed source)</td>
           <td>NVN→D3D11→D3DMetal</td>
-          <td><span class="pill pill-success">低</span></td>
+          <td><span class="pill pill-success">Low</span></td>
           <td><span class="pill pill-success">★★★★☆</span></td>
-          <td><span class="pill pill-error">高(法律)</span></td>
+          <td><span class="pill pill-error">High (legal)</span></td>
           <td><span class="pill pill-warning">⭐⭐</span></td>
         </tr>
         <tr>
-          <td><strong>6. Maxwell→MSL 直接</strong></td>
+          <td><strong>6. Direct Maxwell→MSL</strong></td>
           <td>Maxwell SASS→MSL</td>
           <td>NVN→Metal</td>
-          <td><span class="pill pill-error">极高</span></td>
+          <td><span class="pill pill-error">Very high</span></td>
           <td><span class="pill pill-success">★★★★★</span></td>
-          <td><span class="pill pill-error">极高</span></td>
+          <td><span class="pill pill-error">Very high</span></td>
           <td><span class="pill pill-error">⭐</span></td>
         </tr>
       </tbody>
@@ -346,47 +345,47 @@ tr:last-child td { border-bottom:none; }
 
 <!-- Section: Why this changes everything -->
 <div class="section">
-  <h2 class="section-title">二、为什么 deko3d + Slang 改变了游戏规则</h2>
-  <p class="section-subtitle">技术路线选择逻辑的范式转变</p>
+  <h2 class="section-title">II. Why deko3d + Slang change the game</h2>
+  <p class="section-subtitle">A fundamental shift in how we choose a technical approach</p>
   <hr class="section-rule">
 
   <div class="card-grid">
     <div class="card">
-      <div class="card-title">🔬 deko3d：从"逆向 NVN"到"理解 Maxwell"</div>
+      <div class="card-title">🔬 deko3d: From &quot;reverse-engineering NVN&quot; to &quot;understanding Maxwell&quot;</div>
       <div class="card-body">
-        <p style="margin-bottom:8px;">deko3d 的价值远超一个简单的自制软件 API。它是 <strong>fincs 一年半逆向工程 NVN 的结晶</strong>，提供了 Maxwell GPU 硬件层的完整知识映射。</p>
-        
+        <p style="margin-bottom:8px;">deko3d offers far more than a basic homebrew API. It is <strong>The result of a year and a half of NVN reverse engineering by fincs</strong>, providing a complete map of Maxwell GPU hardware.</p>
+
         <p style="font-size:13px;line-height:2;margin:8px 0;">
-        <strong>对我们的直接价值：</strong><br>
-        &nbsp;• <code>engine_3d.def</code> 中的每个寄存器定义都对应一个 NVN 函数调用 → 我们可以建立 NVN→Metal 的直接映射表<br>
-        &nbsp;• <code>gpu_3d_state.cpp</code> 展示了 Maxwell 3D 管线状态如何管理 → 可直接映射到 Metal 的 RenderPipelineDescriptor<br>
-        &nbsp;• UAM 的 nv50_ir 编译器展示了 Maxwell 指令如何编码 → 反汇编/验证参考<br>
-        &nbsp;• DKSH 格式公开了着色器二进制布局 → 验证我们的解码器正确性
+        <strong>Direct benefits for us:</strong><br>
+        &nbsp;• <code>engine_3d.def</code> Each register definition corresponds to an NVN function call → We can build a direct NVN→Metal mapping table<br>
+        &nbsp;• <code>gpu_3d_state.cpp</code> Shows how Maxwell 3D pipeline state is managed → maps directly to Metal&#39;s RenderPipelineDescriptor<br>
+        &nbsp;• UAM&#39;s nv50_ir compiler shows how Maxwell instructions are encoded → Disassembly/validation reference<br>
+        &nbsp;• The DKSH format exposes the shader binary layout → verify our decoder&#39;s correctness
         </p>
 
         <div class="alert alert-info" style="margin-top:10px;">
           <div class="alert-body" style="font-size:12px;">
-            <strong>实际案例：</strong>deko3d 的 RenderTarget 寄存器定义告诉我们：每个 RT 有 Addr、Format、TileMode、ArrayMode 等属性。这些直接对应 Metal 的 MTLRenderPassDescriptor 配置。<strong>NVN→Metal 的命令映射不再需要猜测。</strong>
+            <strong>Practical example:</strong>deko3d&#39;s RenderTarget register definitions show that each RT has properties such as Addr, Format, TileMode, and ArrayMode. These map directly to Metal&#39;s MTLRenderPassDescriptor settings.<strong>No more guesswork in NVN→Metal command mapping.</strong>
           </div>
         </div>
       </div>
     </div>
     <div class="card">
-      <div class="card-title">⚡ Slang：从"造编译器"到"用编译器"</div>
+      <div class="card-title">⚡ Slang: From &quot;building a compiler&quot; to &quot;using a compiler&quot;</div>
       <div class="card-body">
-        <p style="margin-bottom:8px;">Slang 是 NVIDIA 研究院 5+ 年持续投入的着色器编译器项目，支持 10 个目标平台。它的 Metal 后端虽然标记为"实验性"，但实际功能相当完整。</p>
+        <p style="margin-bottom:8px;">Slang is a shader compiler project backed by 5+ years of continuous investment from NVIDIA Research, supporting 10 target platforms. Its Metal backend is labeled &quot;experimental&quot; but already has fairly comprehensive functionality.</p>
 
         <p style="font-size:13px;line-height:2;margin:8px 0;">
-        <strong>对我们的直接价值：</strong><br>
-        &nbsp;• Slang 接受 GLSL 输入 → 我们不需要写自己的着色器编译器<br>
-        &nbsp;• Metal MSL 代码生成经过了系统语义映射、IR 合法化、类型展平等多个 pass<br>
-        &nbsp;• Slang 的模块系统允许我们复用已有 Shader 库<br>
-        &nbsp;• NVIDIA 持续维护 → 新 Metal 特性会被跟进
+        <strong>Direct benefits for us:</strong><br>
+        &nbsp;• Slang accepts GLSL input → We don&#39;t need to write our own shader compiler<br>
+        &nbsp;• Metal MSL code generation involves multiple passes, including system semantic mapping, IR legalization, and type flattening<br>
+        &nbsp;• Slang&#39;s module system lets us reuse existing Shader libraries<br>
+        &nbsp;• Ongoing NVIDIA maintenance → Support for new Metal features should follow
         </p>
 
         <div class="alert alert-info" style="margin-top:10px;">
           <div class="alert-body" style="font-size:12px;">
-            <strong>关键对比：</strong>写一个 Maxwell→DXBC 编译器需 4-6 个月（v1.0 方案的最大风险）。而将 Ryujinx 现有的 Maxwell→GLSL 管线（已完成）连接到 Slang 的 GLSL 输入，<strong>只需验证和适配，约 1-2 个月</strong>。
+            <strong>Key comparison:</strong>Writing a Maxwell→DXBC compiler would take 4-6 months (the biggest risk in the v1.0 plan). and instead connect Ryujinx&#39;s existing Maxwell→GLSL pipeline (already complete) to Slang&#39;s GLSL input,<strong>Only verification and adaptation required, about 1-2 months</strong>.
           </div>
         </div>
       </div>
@@ -394,16 +393,16 @@ tr:last-child td { border-bottom:none; }
   </div>
 
   <div class="card" style="margin-top:16px;">
-    <div class="card-title">💡 协同效应：1 + 1 &gt; 2</div>
+    <div class="card-title">💡 Synergy: 1 + 1 &gt; 2</div>
     <div class="card-body">
       <table>
-        <thead><tr><th>维度</th><th>仅有 dxmt (v1.0)</th><th>deko3d + Slang (v2.0)</th><th>提升</th></tr></thead>
+        <thead><tr><th>Dimension</th><th>dxmt alone (v1.0)</th><th>deko3d + Slang (v2.0)</th><th>Improvement</th></tr></thead>
         <tbody>
-          <tr><td>着色器转换开发量</td><td>4-6 月（新建 DXBC 编译器）</td><td>1-2 月（适配已有 GLSL 管线）</td><td><span class="pill pill-success">↓ 60-70%</span></td></tr>
-          <tr><td>NVN→Metal 命令映射</td><td>依赖 D3D11 中间层理解</td><td>deko3d 提供精确硬件参考</td><td><span class="pill pill-success">精度 ↑</span></td></tr>
-          <tr><td>Metal 着色器质量</td><td>airconv 输出 AIR（非人类可读）</td><td>Slang 输出人类可读 MSL</td><td><span class="pill pill-success">可调试性 ↑</span></td></tr>
-          <tr><td>长期维护</td><td>依赖 dxmt 社区（70+ 贡献者）</td><td>依赖 Slang（NVIDIA 官方）+ dxmt 双保险</td><td><span class="pill pill-success">可持续性 ↑</span></td></tr>
-          <tr><td>总体时间估算</td><td>11-16 个月</td><td>7-10 个月</td><td><span class="pill pill-success">↓ 30-40%</span></td></tr>
+          <tr><td>Shader conversion development effort</td><td>4-6 months (new DXBC compiler)</td><td>1-2 months (adapt the existing GLSL pipeline)</td><td><span class="pill pill-success">↓ 60-70%</span></td></tr>
+          <tr><td>NVN→Metal command mapping</td><td>Requires understanding the D3D11 intermediate layer</td><td>deko3d provides an accurate hardware reference</td><td><span class="pill pill-success">Accuracy ↑</span></td></tr>
+          <tr><td>Metal shader quality</td><td>airconv outputs AIR (not human-readable)</td><td>Slang outputs human-readable MSL</td><td><span class="pill pill-success">Debuggability ↑</span></td></tr>
+          <tr><td>Long-term maintenance</td><td>Depends on the dxmt community (70+ contributors)</td><td>Slang (official NVIDIA support) + dxmt provide two safeguards</td><td><span class="pill pill-success">Sustainability ↑</span></td></tr>
+          <tr><td>Overall time estimate</td><td>11-16 months</td><td>7-10 months</td><td><span class="pill pill-success">↓ 30-40%</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -412,69 +411,69 @@ tr:last-child td { border-bottom:none; }
 
 <!-- Section: New Recommended Architecture -->
 <div class="section-alt">
-  <h2 class="section-title">三、🆕 新推荐架构：GLSL-Slang-Metal 直连方案</h2>
-  <p class="section-subtitle">结合 deko3d 参考 + Slang 编译器的最优路径</p>
+  <h2 class="section-title">III. 🆕 Newly recommended architecture: Direct GLSL-Slang-Metal path</h2>
+  <p class="section-subtitle">Optimal path combining the deko3d reference + Slang compiler</p>
   <hr class="section-rule">
 
   <div class="card-grid">
     <div class="card">
-      <div class="card-title" style="color:var(--success-fg);">🎯 着色器编译管线</div>
+      <div class="card-title" style="color:var(--success-fg);">🎯 Shader compilation pipeline</div>
       <div class="card-body">
         <div style="font-size:13px;line-height:2.2;">
-          <strong>Stage 1: 解码</strong> (复用 Ryujinx)<br>
-          &nbsp;└ Maxwell SASS → 结构化 IR (Decoders/)<br>
-          <strong>Stage 2: 翻译</strong> (复用 Ryujinx · CodeGen/Glsl/)<br>
-          &nbsp;└ 结构化 IR → GLSL 源代码<br>
-          <strong>Stage 3: 编译</strong> (🆕 Slang)<br>
+          <strong>Stage 1: Decoding</strong> (reuse Ryujinx)<br>
+          &nbsp;└ Maxwell SASS → structured IR (Decoders/)<br>
+          <strong>Stage 2: Translation</strong> (Reuse Ryujinx · CodeGen/Glsl/)<br>
+          &nbsp;└ Structured IR → GLSL source code<br>
+          <strong>Stage 3: Compilation</strong> (🆕 Slang)<br>
           &nbsp;└ GLSL → Slang IR → MSL (Metal Shading Language)<br>
-          <strong>Stage 4: 二进制生成</strong> (Apple Metal Compiler)<br>
-          &nbsp;└ MSL → MetalLib → GPU 可执行代码
+          <strong>Stage 4: Binary generation</strong> (Apple Metal Compiler)<br>
+          &nbsp;└ MSL → MetalLib → GPU executable code
         </div>
       </div>
     </div>
     <div class="card">
-      <div class="card-title" style="color:var(--info-fg);">🔩 命令翻译管线</div>
+      <div class="card-title" style="color:var(--info-fg);">🔩 Command translation pipeline</div>
       <div class="card-body">
         <div style="font-size:13px;line-height:2.2;">
-          <strong>Stage 1: 解析</strong> (deko3d 参考)<br>
-          &nbsp;└ NVN 命令缓冲 → Maxwell 寄存器操作<br>
-          &nbsp;└ 参考 deko3d 的 engine_3d.def 理解每个寄存器<br>
-          <strong>Stage 2: 映射</strong> (新建 · 核心工作)<br>
-          &nbsp;└ Maxwell 寄存器语义 → Metal API 调用<br>
-          &nbsp;└ 例如：0x200 RenderTarget → MTLRenderPassDescriptor<br>
-          <strong>Stage 3: 执行</strong> (Metal Runtime)<br>
+          <strong>Stage 1: Parse</strong> (deko3d reference)<br>
+          &nbsp;└ NVN command buffers → Maxwell register operations<br>
+          &nbsp;└ Refer to deko3d&#39;s engine_3d.def to understand each register<br>
+          <strong>Stage 2: Mapping</strong> (New · Core work)<br>
+          &nbsp;└ Maxwell register semantics → Metal API calls<br>
+          &nbsp;└ Example: 0x200 RenderTarget → MTLRenderPassDescriptor<br>
+          <strong>Stage 3: Execution</strong> (Metal Runtime)<br>
           &nbsp;└ MTLCommandBuffer → MTLRenderCommandEncoder<br>
-          &nbsp;└ 复用 dxmt 的 Metal 后端基础设施（可选）
+          &nbsp;└ Reuse dxmt&#39;s Metal backend infrastructure (optional)
         </div>
       </div>
     </div>
   </div>
 
   <div class="alert alert-success" style="margin-top:16px;">
-    <div class="alert-title">🏗️ 架构分层总览</div>
+    <div class="alert-title">🏗️ Architecture overview by layer</div>
     <div class="alert-body">
       <pre style="font-size:12px;line-height:1.8;margin:8px 0 0 0;font-family:'Inter Tight',monospace;">
 ┌─────────────────────────────────────────────────────┐
-│                   Switch 游戏 ROM                      │
+│                   Switch game ROM                      │
 └────────────────────────┬────────────────────────────┘
                          │
 ┌────────────────────────▼────────────────────────────┐
-│  Layer 1: NVN 解码层（参考 deko3d engine_3d.def）     │
-│  • NVN 命令缓冲解析  • Maxwell 3D 寄存器状态机        │
+│  Layer 1: NVN decoding layer (see deko3d engine_3d.def)     │
+│  • NVN command buffer parsing  • Maxwell 3D register state machine        │
 └────────┬───────────────────────────────┬────────────┘
-         │ NVN 命令                       │ Maxwell SASS
+         │ NVN commands                       │ Maxwell SASS
 ┌────────▼──────────────┐  ┌──────────────▼───────────┐
-│  Layer 2: 命令映射层    │  │  Layer 3: 着色器翻译层     │
-│  • Maxwell寄存器→Metal │  │  • Ryujinx IR→GLSL (已有)│
-│  • 管线状态映射        │  │  • Slang: GLSL→MSL (🆕)  │
-│  • 资源格式转换        │  │  • Metal 编译器: MSL→Lib  │
+│  Layer 2: Command mapping layer    │  │  Layer 3: Shader translation layer     │
+│  • Maxwell registers→Metal │  │  • Ryujinx IR→GLSL (existing)│
+│  • Pipeline state mapping        │  │  • Slang: GLSL→MSL (🆕)  │
+│  • Resource format conversion        │  │  • Metal compiler: MSL→Lib  │
 └────────┬──────────────┘  └──────────────┬───────────┘
          │                                │
 ┌────────▼────────────────────────────────▼───────────┐
-│  Layer 4: Metal 运行时（复用 dxmt 基础设施）           │
+│  Layer 4: Metal runtime (reuse dxmt infrastructure)           │
 │  • MTLDevice/MTLCommandQueue                        │
-│  • MTLBuffer/MTLTexture 管理                        │
-│  • MetalFX 空间上采样 • HDR 呈现                      │
+│  • MTLBuffer/MTLTexture Management                        │
+│  • MetalFX spatial upscaling • HDR presentation                      │
 └────────────────────────┬────────────────────────────┘
                          │
 ┌────────────────────────▼────────────────────────────┐
@@ -487,84 +486,84 @@ tr:last-child td { border-bottom:none; }
 
 <!-- Integration details -->
 <div class="section">
-  <h2 class="section-title">四、关键技术决策点</h2>
-  <p class="section-subtitle">需要验证和权衡的核心问题</p>
+  <h2 class="section-title">IV. Key technical decisions</h2>
+  <p class="section-subtitle">Key questions to investigate and trade-offs to weigh</p>
   <hr class="section-rule">
 
   <div class="card-grid">
     <div class="card">
-      <div class="card-title">⚖️ 决策 1：GLSL vs SPIR-V 作为 Slang 输入</div>
+      <div class="card-title">⚖️ Decision 1: GLSL vs SPIR-V as Slang input</div>
       <div class="card-body" style="font-size:13px;">
-        <strong>推荐：GLSL 优先，SPIR-V 作为备选</strong>
+        <strong>Recommendation: Prefer GLSL, with SPIR-V as a fallback</strong>
         <br><br>
-        <strong>GLSL 路径优势：</strong>
-        <br>• Ryujinx 的 GLSL 代码生成器已非常成熟
-        <br>• Slang 原生支持 GLSL 语法（通过兼容模块）
-        <br>• GLSL 文本可直接调试和修改
+        <strong>Advantages of the GLSL path:</strong>
+        <br>• Ryujinx&#39;s GLSL code generator is already highly mature
+        <br>• Slang natively supports GLSL syntax (via a compatibility module)
+        <br>• GLSL text can be debugged and modified directly
         <br>
-        <strong>SPIR-V 路径优势：</strong>
-        <br>• SPIR-V 是二进制格式，无文本解析开销
-        <br>• Slang 可以通过内联 SPIR-V 支持
-        <br>• 但会失去 Slang IR 优化的机会
+        <strong>Advantages of the SPIR-V path:</strong>
+        <br>• SPIR-V is a binary format with no text parsing overhead
+        <br>• Slang can use inline SPIR-V to support
+        <br>• But this would forgo Slang IR optimizations
         <br><br>
-        <span class="pill pill-info">结论</span> Phase 1 验证两者，优选 GLSL
+        <span class="pill pill-info">Conclusion</span> Validate both in Phase 1, with GLSL preferred
       </div>
     </div>
     <div class="card">
-      <div class="card-title">⚖️ 决策 2：Metal 后端：dxmt 复用 vs 自研</div>
+      <div class="card-title">⚖️ Decision 2: Metal backend: Reuse dxmt vs build our own</div>
       <div class="card-body" style="font-size:13px;">
-        <strong>推荐：混合方案</strong>
+        <strong>Recommendation: Hybrid approach</strong>
         <br><br>
-        <strong>复用 dxmt 的部分：</strong>
-        <br>• dxmt_device：MTLDevice 创建和管理
-        <br>• dxmt_command_queue：命令队列和提交
-        <br>• dxmt_buffer/texture：资源分配和生命周期
-        <br>• dxmt_presenter：MetalLayer 呈现 + MetalFX
+        <strong>Parts of dxmt to reuse:</strong>
+        <br>• dxmt_device: MTLDevice creation and management
+        <br>• dxmt_command_queue: Command queues and submission
+        <br>• dxmt_buffer/texture: Resource allocation and lifetime
+        <br>• dxmt_presenter: MetalLayer presentation + MetalFX
         <br>
-        <strong>自研的部分：</strong>
-        <br>• NVN→Metal 命令编码器（核心差异化逻辑）
-        <br>• Maxwell 管线状态→Metal PSO 映射
-        <br>• 着色器资源绑定表管理
+        <strong>Components to develop in-house:</strong>
+        <br>• NVN→Metal command encoder (core distinguishing logic)
+        <br>• Maxwell pipeline state→Metal PSO mapping
+        <br>• Shader resource binding table management
         <br><br>
-        <span class="pill pill-info">结论</span> dxmt 提供基础设施，命令翻译自研
+        <span class="pill pill-info">Conclusion</span> Use dxmt infrastructure and develop command translation in-house
       </div>
     </div>
   </div>
 
   <div class="card-grid" style="margin-top:16px;">
     <div class="card">
-      <div class="card-title">⚖️ 决策 3：deko3d 作为参考 vs 作为代码</div>
+      <div class="card-title">⚖️ Decision 3: deko3d as a reference vs as code</div>
       <div class="card-body" style="font-size:13px;">
-        <strong>推荐：作为权威参考文档</strong>
+        <strong>Recommendation: Use as authoritative reference documentation</strong>
         <br><br>
-        deko3d 是 C++ 库（目标 Tegra X1），我们的后端是 C++/ObjC（目标 Apple Silicon）。
+        deko3d is a C++ library (targeting Tegra X1), and our backend uses C++/ObjC (targeting Apple Silicon).
         <br><br>
-        <strong>直接使用的部分：</strong>
-        <br>• engine_3d.def → 生成 Maxwell 寄存器映射表
-        <br>• image_formats.cpp → 像素格式转换参考
+        <strong>Components to use directly:</strong>
+        <br>• engine_3d.def → Generate a Maxwell register mapping table
+        <br>• image_formats.cpp → Pixel format conversion reference
         <br>
-        <strong>参考理解的部分：</strong>
-        <br>• gpu_3d_state.cpp → 理解 Maxwell 3D 管线状态模型
-        <br>• UAM 的 nv50_ir → 理解 Maxwell SASS 编码
+        <strong>Components to study for reference:</strong>
+        <br>• gpu_3d_state.cpp → Understand Maxwell 3D Pipeline state model
+        <br>• UAM&#39;s nv50_ir → Understand Maxwell SASS encoding
         <br><br>
-        <span class="pill pill-info">结论</span> 知识迁移，不直接链接
+        <span class="pill pill-info">Conclusion</span> Transfer the knowledge without linking directly
       </div>
     </div>
     <div class="card">
-      <div class="card-title">⚖️ 决策 4：Slang 集成方式</div>
+      <div class="card-title">⚖️ Decision 4: Slang integration method</div>
       <div class="card-body" style="font-size:13px;">
-        <strong>推荐：slangc 命令行 + libslang 动态库</strong>
+        <strong>Recommended: slangc command line + libslang dynamic library</strong>
         <br><br>
-        <strong>Phase 1: 命令行模式</strong>
-        <br>• 使用 <code>slangc</code> CLI 工具验证 GLSL→MSL 转换
-        <br>• 快速原型验证，无需代码集成
+        <strong>Phase 1: Command-line mode</strong>
+        <br>• Use <code>slangc</code> Verify GLSL→MSL conversion with the CLI tool
+        <br>• Rapid prototyping and validation without code integration
         <br>
-        <strong>Phase 2: 库集成模式</strong>
-        <br>• 通过 <code>libslang</code> 动态库内嵌编译器
-        <br>• 使用 <code>slang.h</code> C API
-        <br>• 支持运行时着色器编译和缓存
+        <strong>Phase 2: Library integration mode</strong>
+        <br>• Via <code>libslang</code> Compiler embedded in a dynamic library
+        <br>• Use <code>slang.h</code> C API
+        <br>• Supports runtime shader compilation and caching
         <br><br>
-        <span class="pill pill-warning">注意</span> Slang Metal 后端标记为实验性，需监控上游更新
+        <span class="pill pill-warning">Note</span> The Slang Metal backend is marked experimental. Monitor upstream updates
       </div>
     </div>
   </div>
@@ -572,47 +571,47 @@ tr:last-child td { border-bottom:none; }
 
 <!-- Risk Analysis -->
 <div class="section-alt">
-  <h2 class="section-title">五、v2.0 风险评估更新</h2>
+  <h2 class="section-title">5. Updated v2.0 risk assessment</h2>
   <hr class="section-rule">
 
   <div class="table-wrap">
     <table>
-      <thead><tr><th>风险</th><th>v1.0 评级</th><th>v2.0 评级</th><th>变化</th><th>缓解措施</th></tr></thead>
+      <thead><tr><th>Risk</th><th>v1.0 rating</th><th>v2.0 rating</th><th>Change</th><th>Mitigation</th></tr></thead>
       <tbody>
         <tr>
-          <td><strong>着色器转换技术难度</strong></td>
-          <td><span class="pill pill-error">高</span></td>
-          <td><span class="pill pill-warning">中低</span></td>
-          <td><span class="pill pill-success">↓ 显著降低</span></td>
-          <td>复用 Ryujinx GLSL 管线 + Slang，无需自建编译器</td>
+          <td><strong>Technical difficulty of shader conversion</strong></td>
+          <td><span class="pill pill-error">High</span></td>
+          <td><span class="pill pill-warning">Medium-low</span></td>
+          <td><span class="pill pill-success">↓ Significantly reduced</span></td>
+          <td>Reuse the Ryujinx GLSL pipeline + Slang without building our own compiler</td>
         </tr>
         <tr>
-          <td><strong>Slang Metal 后端稳定性</strong></td>
+          <td><strong>Slang Metal backend stability</strong></td>
           <td><span class="pill pill-neutral">N/A</span></td>
-          <td><span class="pill pill-warning">中</span></td>
-          <td><span class="pill pill-warning">🆕 新增风险</span></td>
-          <td>Phase 1 深入测试；保留 dxmt/airconv 作为 fallback</td>
+          <td><span class="pill pill-warning">Medium</span></td>
+          <td><span class="pill pill-warning">🆕 New risk</span></td>
+          <td>Extensive testing in Phase 1; retain dxmt/airconv As a fallback</td>
         </tr>
         <tr>
-          <td><strong>GLSL→MSL 语义损失</strong></td>
+          <td><strong>Loss of GLSL→MSL semantics</strong></td>
           <td><span class="pill pill-neutral">N/A</span></td>
-          <td><span class="pill pill-warning">中</span></td>
-          <td><span class="pill pill-warning">🆕 新增风险</span></td>
-          <td>部分特性可回退到 SPIR-V→SPIRV-Cross→MSL 路径</td>
+          <td><span class="pill pill-warning">Medium</span></td>
+          <td><span class="pill pill-warning">🆕 New risk</span></td>
+          <td>Some features can fall back to the SPIR-V→SPIRV-Cross→MSL path</td>
         </tr>
         <tr>
-          <td><strong>dxmt 代码解耦</strong></td>
-          <td><span class="pill pill-warning">中</span></td>
-          <td><span class="pill pill-success">低</span></td>
-          <td><span class="pill pill-success">↓ 降低</span></td>
-          <td>仅用 dxmt 基础设施层，不依赖 D3D11 语义层</td>
+          <td><strong>Decoupling dxmt code</strong></td>
+          <td><span class="pill pill-warning">Medium</span></td>
+          <td><span class="pill pill-success">Low</span></td>
+          <td><span class="pill pill-success">↓ Reduced</span></td>
+          <td>Use only the dxmt infrastructure layer, with no dependency on the D3D11 semantic layer</td>
         </tr>
         <tr>
-          <td><strong>几何着色器支持</strong></td>
-          <td><span class="pill pill-error">高</span></td>
-          <td><span class="pill pill-warning">中</span></td>
-          <td><span class="pill pill-success">↓ 降低</span></td>
-          <td>Slang 支持 Metal mesh shader；dxmt 已有 GS 模拟</td>
+          <td><strong>Geometry shader support</strong></td>
+          <td><span class="pill pill-error">High</span></td>
+          <td><span class="pill pill-warning">Medium</span></td>
+          <td><span class="pill pill-success">↓ Reduced</span></td>
+          <td>Slang supports Metal mesh shaders, and dxmt already emulates GS</td>
         </tr>
       </tbody>
     </table>
@@ -621,74 +620,74 @@ tr:last-child td { border-bottom:none; }
 
 <!-- Updated Roadmap -->
 <div class="section">
-  <h2 class="section-title">六、🆕 更新版实施路线图</h2>
-  <p class="section-subtitle">整合 deko3d + Slang 后的加速计划</p>
+  <h2 class="section-title">6. 🆕 Updated implementation roadmap</h2>
+  <p class="section-subtitle">Accelerated schedule after integrating deko3d + Slang</p>
   <hr class="section-rule">
 
   <div class="card-grid">
     <div class="card">
-      <div class="card-title"><span class="pill pill-info" style="margin-right:8px;">Phase 1</span> 概念验证 · 1-1.5 月</div>
+      <div class="card-title"><span class="pill pill-info" style="margin-right:8px;">Phase 1</span> Proof of concept · 1-1.5 months</div>
       <div class="card-body" style="font-size:13px;">
         <ul style="margin:8px 0 0 16px;line-height:2;">
-          <li>搭建 slangc CLI 工具链</li>
-          <li>从 Ryujinx 提取一个简单着色器的 GLSL 输出</li>
-          <li><strong>验证 slangc GLSL→MSL 编译成功</strong></li>
-          <li>在 Metal GPU 上运行该着色器</li>
-          <li>从 deko3d engine_3d.def 提取 Maxwell 寄存器表</li>
-          <li>验证 NVN RenderTarget 寄存器→MTLRenderPassDescriptor 映射</li>
+          <li>Set up the slangc CLI toolchain</li>
+          <li>Extract the GLSL output for a simple shader from Ryujinx</li>
+          <li><strong>Verify that slangc compiles GLSL→MSL successfully</strong></li>
+          <li>Run the shader on a Metal GPU</li>
+          <li>Extract the Maxwell register table from deko3d engine_3d.def</li>
+          <li>Validate the NVN RenderTarget register→MTLRenderPassDescriptor mapping</li>
         </ul>
-        <p style="margin-top:8px;"><span class="pill pill-neutral">里程碑</span> Slang Metal 路径可行 + deko3d 参考有价值</p>
+        <p style="margin-top:8px;"><span class="pill pill-neutral">Milestone</span> Slang Metal path viable + deko3d useful as a reference</p>
       </div>
     </div>
     <div class="card">
-      <div class="card-title"><span class="pill pill-warning" style="margin-right:8px;">Phase 2</span> 核心实现 · 3-4 月</div>
+      <div class="card-title"><span class="pill pill-warning" style="margin-right:8px;">Phase 2</span> Core implementation · 3-4 months</div>
       <div class="card-body" style="font-size:13px;">
         <ul style="margin:8px 0 0 16px;line-height:2;">
-          <li>完整集成 Slang libslang 到着色器编译管线</li>
-          <li>实现全着色器阶段支持（VS/PS/CS/GS/HS/DS）</li>
-          <li>基于 deko3d 参考实现 NVN→Metal 命令映射</li>
-          <li>集成 dxmt Metal 后端基础设施</li>
-          <li>实现着色器缓存（Slang 编译产物缓存）</li>
+          <li>Fully integrate Slang libslang into the shader compilation pipeline</li>
+          <li>Implement support for all shader stages (VS/PS/CS/GS/HS/DS)</li>
+          <li>Implement NVN→Metal command mapping using deko3d as a reference</li>
+          <li>Integrate dxmt Metal backend infrastructure</li>
+          <li>Implement a shader cache (cache Slang compilation artifacts)</li>
         </ul>
-        <p style="margin-top:8px;"><span class="pill pill-neutral">里程碑</span> 简单 2D 游戏可运行</p>
+        <p style="margin-top:8px;"><span class="pill pill-neutral">Milestone</span> Simple 2D games run</p>
       </div>
     </div>
     <div class="card">
-      <div class="card-title"><span class="pill pill-warning" style="margin-right:8px;">Phase 3</span> 完善优化 · 2-3 月</div>
+      <div class="card-title"><span class="pill pill-warning" style="margin-right:8px;">Phase 3</span> Refinement and optimization · 2-3 months</div>
       <div class="card-body" style="font-size:13px;">
         <ul style="margin:8px 0 0 16px;line-height:2;">
-          <li>边界情况 + 兼容性修复</li>
-          <li>MetalFX 上采样集成</li>
-          <li>性能 Profile + 瓶颈优化</li>
-          <li>Ryujinx/Astris 上游集成</li>
+          <li>Edge cases + compatibility fixes</li>
+          <li>MetalFX upscaling integration</li>
+          <li>Performance profiling + bottleneck optimization</li>
+          <li>Ryujinx/Astris Upstream integration</li>
         </ul>
-        <p style="margin-top:8px;"><span class="pill pill-neutral">里程碑</span> 主流 3D 游戏可运行 ≥30fps</p>
+        <p style="margin-top:8px;"><span class="pill pill-neutral">Milestone</span> Mainstream 3D games run at ≥30fps</p>
       </div>
     </div>
     <div class="card">
-      <div class="card-title"><span class="pill pill-success" style="margin-right:8px;">Phase 4</span> 发布 · 1-2 月</div>
+      <div class="card-title"><span class="pill pill-success" style="margin-right:8px;">Phase 4</span> Release · 1-2 months</div>
       <div class="card-body" style="font-size:13px;">
         <ul style="margin:8px 0 0 16px;line-height:2;">
-          <li>macOS 原生 UI</li>
-          <li>CI/CD 自动化（ARM64 + x86_64）</li>
-          <li>用户文档 + 社区 Beta</li>
+          <li>Native macOS UI</li>
+          <li>CI/CD Automation (ARM64 + x86_64)</li>
+          <li>User documentation + community Beta</li>
         </ul>
-        <p style="margin-top:8px;"><span class="pill pill-neutral">里程碑</span> 公开发布</p>
+        <p style="margin-top:8px;"><span class="pill pill-neutral">Milestone</span> Public release</p>
       </div>
     </div>
   </div>
 
   <div class="highlight-box" style="margin-top:16px;">
-    <div class="card-title">⏱️ 时间估算对比</div>
+    <div class="card-title">⏱️ Time estimate comparison</div>
     <div class="card-body">
       <table style="margin-top:8px;">
-        <thead><tr><th>阶段</th><th>v1.0 方案</th><th>v2.0 方案 (deko3d+Slang)</th><th>节省</th></tr></thead>
+        <thead><tr><th>Phase</th><th>v1.0 plan</th><th>v2.0 plan (deko3d+Slang)</th><th>Savings</th></tr></thead>
         <tbody>
-          <tr><td>Phase 1 验证</td><td>2-3 月</td><td>1-1.5 月</td><td><span class="pill pill-success">50%</span></td></tr>
-          <tr><td>Phase 2 核心</td><td>4-6 月</td><td>3-4 月</td><td><span class="pill pill-success">33%</span></td></tr>
-          <tr><td>Phase 3 优化</td><td>3-4 月</td><td>2-3 月</td><td><span class="pill pill-success">30%</span></td></tr>
-          <tr><td>Phase 4 发布</td><td>2-3 月</td><td>1-2 月</td><td><span class="pill pill-success">40%</span></td></tr>
-          <tr style="font-weight:600;"><td><strong>总计</strong></td><td><strong>11-16 月</strong></td><td><strong style="color:var(--success-fg);">7-10.5 月</strong></td><td><span class="pill pill-success">~35%</span></td></tr>
+          <tr><td>Phase 1 Verification</td><td>2-3 months</td><td>1-1.5 months</td><td><span class="pill pill-success">50%</span></td></tr>
+          <tr><td>Phase 2 core</td><td>4-6 months</td><td>3-4 months</td><td><span class="pill pill-success">33%</span></td></tr>
+          <tr><td>Phase 3 Optimization</td><td>3-4 months</td><td>2-3 months</td><td><span class="pill pill-success">30%</span></td></tr>
+          <tr><td>Phase 4 Release</td><td>2-3 months</td><td>1-2 months</td><td><span class="pill pill-success">40%</span></td></tr>
+          <tr style="font-weight:600;"><td><strong>Total</strong></td><td><strong>11-16 months</strong></td><td><strong style="color:var(--success-fg);">7-10.5 months</strong></td><td><span class="pill pill-success">~35%</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -697,82 +696,82 @@ tr:last-child td { border-bottom:none; }
 
 <!-- Key Repos -->
 <div class="section-alt">
-  <h2 class="section-title">七、关键资源索引</h2>
+  <h2 class="section-title">7. Key resource index</h2>
   <hr class="section-rule">
 
   <div class="table-wrap">
     <table>
-      <thead><tr><th>项目</th><th>角色</th><th>Stars</th><th>许可证</th></tr></thead>
+      <thead><tr><th>Project</th><th>Role</th><th>Stars</th><th>License</th></tr></thead>
       <tbody>
         <tr>
           <td><a href="https://github.com/3Shain/dxmt" target="_blank" style="color:var(--text-primary);font-weight:600;">3Shain/dxmt</a></td>
-          <td>D3D11→Metal 翻译层 · 提供 Metal 后端基础设施</td>
+          <td>D3D11→Metal translation layer · Provides Metal backend infrastructure</td>
           <td>1,087</td>
           <td>LGPL</td>
         </tr>
         <tr>
           <td><a href="https://github.com/shader-slang/slang" target="_blank" style="color:var(--text-primary);font-weight:600;">shader-slang/slang</a></td>
-          <td>🆕 多目标着色器编译器 · GLSL→MSL 直接编译</td>
+          <td>🆕 Multi-target shader compiler · Direct GLSL→MSL compilation</td>
           <td>5,364</td>
           <td>Apache 2.0</td>
         </tr>
         <tr>
           <td><a href="https://github.com/devkitPro/deko3d" target="_blank" style="color:var(--text-primary);font-weight:600;">devkitPro/deko3d</a></td>
-          <td>🆕 自制 NVN 替代 · Maxwell 3D 寄存器完整定义</td>
+          <td>🆕 Homebrew NVN alternative · Complete Maxwell 3D register definitions</td>
           <td>394</td>
           <td>Zlib</td>
         </tr>
         <tr>
           <td><a href="https://github.com/devkitPro/uam" target="_blank" style="color:var(--text-primary);font-weight:600;">devkitPro/uam</a></td>
-          <td>🆕 GLSL→Maxwell 着色器编译器 · Maxwell SASS 参考</td>
+          <td>🆕 GLSL→Maxwell shader compiler · Maxwell SASS reference</td>
           <td>25</td>
           <td>MIT</td>
         </tr>
         <tr>
           <td><a href="https://github.com/devkitPro/dekotools" target="_blank" style="color:var(--text-primary);font-weight:600;">devkitPro/dekotools</a></td>
-          <td>🆕 deko3d 构建工具 · Maxwell 命令生成</td>
+          <td>🆕 deko3d build tools · Maxwell command generation</td>
           <td>3</td>
           <td>Zlib</td>
         </tr>
         <tr>
-          <td>Ryujinx (多镜像)</td>
-          <td>Switch 模拟器 · 着色器 IR 管线 + GLSL 代码生成</td>
+          <td>Ryujinx (multiple mirrors)</td>
+          <td>Switch emulator · Shader IR pipeline + GLSL code generation</td>
           <td>3,000+</td>
           <td>MIT</td>
         </tr>
         <tr>
           <td><a href="https://github.com/V380-Ori/Astris.Binaries" target="_blank" style="color:var(--text-primary);font-weight:600;">Astris</a></td>
-          <td>macOS 专用分支 · 集成参考</td>
+          <td>macOS-specific branch · Integration reference</td>
           <td>602</td>
           <td>MIT</td>
         </tr>
         <tr>
           <td><a href="https://github.com/strato-emu/strato" target="_blank" style="color:var(--text-primary);font-weight:600;">Strato</a></td>
-          <td>Android Switch 模拟器 · NVN 参考实现</td>
+          <td>Android Switch emulator · NVN reference implementation</td>
           <td>2,335</td>
           <td>GPL</td>
         </tr>
         <tr>
           <td><a href="https://github.com/KhronosGroup/MoltenVK" target="_blank" style="color:var(--text-primary);font-weight:600;">MoltenVK</a></td>
-          <td>当前 macOS 方案 · 性能对比基线</td>
+          <td>Current macOS solution · Performance baseline</td>
           <td>5,000+</td>
           <td>Apache 2.0</td>
         </tr>
         <tr>
           <td><a href="https://github.com/KhronosGroup/SPIRV-Cross" target="_blank" style="color:var(--text-primary);font-weight:600;">SPIRV-Cross</a></td>
-          <td>SPIR-V→MSL · 备选着色器路径</td>
+          <td>SPIR-V→MSL · Alternative shader path</td>
           <td>2,000+</td>
           <td>Apache 2.0</td>
         </tr>
         <tr>
           <td><a href="https://github.com/envytools/envytools" target="_blank" style="color:var(--text-primary);font-weight:600;">envytools</a></td>
-          <td>NVIDIA GPU 逆向工程 · Maxwell ISA 文档</td>
+          <td>NVIDIA GPU reverse engineering · Maxwell ISA documentation</td>
           <td>500+</td>
           <td>MIT</td>
         </tr>
         <tr>
           <td><a href="https://gitlab.freedesktop.org/mesa/mesa" target="_blank" style="color:var(--text-primary);font-weight:600;">Mesa (KosmicKrisp)</a></td>
-          <td>替代 MoltenVK · 比较基准</td>
+          <td>MoltenVK alternative · Comparison baseline</td>
           <td>-</td>
           <td>MIT</td>
         </tr>
@@ -783,41 +782,41 @@ tr:last-child td { border-bottom:none; }
 
 <!-- Conclusion -->
 <div class="section">
-  <h2 class="section-title">八、结论</h2>
+  <h2 class="section-title">8. Conclusion</h2>
   <hr class="section-rule">
 
   <div class="highlight-box">
-    <div class="card-title" style="color:var(--success-fg);">✅ v2.0 核心结论</div>
+    <div class="card-title" style="color:var(--success-fg);">✅ v2.0 Key findings</div>
     <div class="card-body" style="margin-top:8px;">
-      <p><strong>deko3d/UAM 和 Slang 的引入显著提高了项目成功的概率。</strong></p>
+      <p><strong>deko3d/UAM and the introduction of Slang significantly improved the project&#39;s chances of success.</strong></p>
       <br>
-      <p><strong>deko3d 的核心贡献：</strong>将 NVN 命令映射从"猜测"变为"查阅文档"。engine_3d.def 提供了 Maxwell GPU 寄存器的完整定义，使 NVN→Metal 的命令翻译有了精确的参考。</p>
+      <p><strong>Key contributions of deko3d:</strong>Turn NVN command mapping from &quot;guesswork&quot; into &quot;documentation lookup&quot;. engine_3d.def provides complete Maxwell GPU register definitions, giving NVN→Metal command translation a precise reference.</p>
       <br>
-      <p><strong>Slang 的核心贡献：</strong>消除了"自建着色器编译器"这个最大的技术和时间风险。通过将 Ryujinx 已有的 GLSL 管线接入 Slang 的 Metal 后端，着色器翻译的工作量从 4-6 个月降至 1-2 个月。</p>
+      <p><strong>Slang&#39;s main contribution:</strong>Eliminates the biggest technical and scheduling risk of &quot;building our own shader compiler&quot;. Connecting Ryujinx&#39;s existing GLSL pipeline to Slang&#39;s Metal backend reduces shader translation work from 4-6 months to 1-2 months.</p>
       <br>
-      <p><strong>成功概率提升：</strong>从 v1.0 估算的 <strong style="color:var(--warning-fg);">60-70%</strong> 提升至 <strong style="color:var(--success-fg);">80-90%</strong>。项目总时间从 11-16 个月降至 7-10.5 个月。核心风险（着色器编译器开发）从"高"降为"中低"。</p>
+      <p><strong>Increase in likelihood of success:</strong>From the v1.0 estimate of <strong style="color:var(--warning-fg);">60-70%</strong> Increase to <strong style="color:var(--success-fg);">80-90%</strong>. Total project duration drops from 11-16 months to 7-10.5 months. Core risk (shader compiler development) drops from &quot;high&quot; to &quot;low-to-medium&quot;.</p>
     </div>
   </div>
 
   <div class="card-grid" style="margin-top:16px;">
     <div class="card">
-      <div class="card-title">📋 最终行动建议</div>
+      <div class="card-title">📋 Final recommendations</div>
       <div class="card-body" style="font-size:13px;line-height:2;">
-        1. <strong>立即启动 Phase 1 验证</strong>：用 slangc CLI 验证 GLSL→MSL 可行性<br>
-        2. <strong>与 dxmt 社区保持协作</strong>：复用 Metal 后端基础设施<br>
-        3. <strong>将 deko3d 作为"Maxwell 参考手册"</strong>：命令翻译的权威知识源<br>
-        4. <strong>监控 Slang Metal 后端成熟度</strong>：作为备选保留 dxmt/airconv<br>
-        5. <strong>模块化各层</strong>：着色器编译器（Slang）、命令翻译（自研）、Metal 后端（dxmt）相互独立
+        1. <strong>Start Phase 1 validation immediately</strong>: Verify GLSL→MSL feasibility with the slangc CLI<br>
+        2. <strong>Continue collaborating with the dxmt community</strong>: Reuse the Metal backend infrastructure<br>
+        3. <strong>Use deko3d as a &quot;Maxwell reference manual&quot;</strong>: Authoritative reference for command translation<br>
+        4. <strong>Monitor the maturity of the Slang Metal backend</strong>: Keep as an alternative dxmt/airconv<br>
+        5. <strong>Modularize each layer</strong>: The shader compiler (Slang), command translation (in-house), and Metal backend (dxmt) are independent
       </div>
     </div>
     <div class="card">
-      <div class="card-title">⚠️ 需要注意</div>
+      <div class="card-title">⚠️ Points to note</div>
       <div class="card-body" style="font-size:13px;line-height:2;">
-        1. Slang 的 Metal 后端仍标记为"实验性"，需在 Phase 1 充分验证<br>
-        2. UAM 是 GLSL→Maxwell，我们需要的是逆向（Maxwell→GLSL），但 Ryujinx 已解决<br>
-        3. deko3d 是 Tegra X1 的库，不能直接链接到 macOS 项目<br>
-        4. Nintendo 法律风险依然存在，仅开发翻译层<br>
-        5. 着色器缓存策略需针对 Slang 编译产物优化
+        1. Slang&#39;s Metal backend is still marked &quot;experimental&quot; and requires thorough validation in Phase 1<br>
+        2. UAM translates GLSL→Maxwell. We need the reverse (Maxwell→GLSL), which Ryujinx already handles<br>
+        3. deko3d is a Tegra X1 library and cannot link directly into a macOS project<br>
+        4. Nintendo legal risks remain, develop only the translation layer<br>
+        5. Optimize the shader caching strategy for Slang compilation artifacts
       </div>
     </div>
   </div>
@@ -828,27 +827,27 @@ tr:last-child td { border-bottom:none; }
   <div class="footer-content">
     <div class="footer-grid">
       <div>
-        <div class="footer-brand">Switch Metal Backend 调研 v2.0</div>
-        <div class="footer-label">新增 deko3d/UAM + Slang 深度分析</div>
+        <div class="footer-brand">Switch Metal Backend research v2.0</div>
+        <div class="footer-label">New deko3d/UAM + In-depth Slang analysis</div>
       </div>
       <div class="footer-links">
-        <strong>核心参考</strong><br>
+        <strong>Key reference</strong><br>
         <a href="https://github.com/3Shain/dxmt" target="_blank">dxmt</a> ·
         <a href="https://github.com/shader-slang/slang" target="_blank">Slang</a> ·
         <a href="https://github.com/devkitPro/deko3d" target="_blank">deko3d</a> ·
         <a href="https://github.com/devkitPro/uam" target="_blank">UAM</a>
       </div>
       <div class="footer-links">
-        <strong>技术参考</strong><br>
+        <strong>Technical references</strong><br>
         <a href="https://github.com/V380-Ori/Astris.Binaries" target="_blank">Astris</a> ·
         <a href="https://github.com/strato-emu/strato" target="_blank">Strato</a> ·
         <a href="https://github.com/KhronosGroup/MoltenVK" target="_blank">MoltenVK</a> ·
-        <a href="https://shader-slang.org/" target="_blank">Slang官网</a>
+        <a href="https://shader-slang.org/" target="_blank">Official Slang website</a>
       </div>
     </div>
     <hr class="footer-divider">
     <div class="footer-bottom">
-      <span>2026-06-11 · v2.0 · 包含 deko3d + Slang 深度分析</span>
+      <span>2026-06-11 · v2.0 · Includes in-depth deko3d + Slang analysis</span>
       <span>Generated by <a href="https://allyhub.com" target="_blank" style="color:var(--text-secondary);">AllyHub AI</a></span>
     </div>
   </div>
@@ -862,13 +861,13 @@ const ctx = document.getElementById('radarChart').getContext('2d');
 new Chart(ctx, {
   type: 'radar',
   data: {
-    labels: ['开发效率','性能潜力','兼容性','可维护性','社区生态','风险控制'],
+    labels: ['Development efficiency','Performance potential','Compatibility','Maintainability','Community ecosystem','Risk management'],
     datasets: [
       { label:'🆕 1. GLSL→Slang→MSL', data:[5,5,4,4.5,5,4.5], borderColor:'#5FA882', backgroundColor:'rgba(95,168,130,0.12)', borderWidth:2.5, pointRadius:4, pointBackgroundColor:'#5FA882' },
       { label:'2. NVN→D3D11→DXMT', data:[4,4,4,4,4.5,4], borderColor:'#3E54CE', backgroundColor:'rgba(62,84,206,0.08)', borderWidth:2, pointRadius:3, pointBackgroundColor:'#3E54CE' },
-      { label:'3. airconv+自研Metal', data:[2.5,5,4,3,3,3], borderColor:'#7C746F', backgroundColor:'rgba(124,116,111,0.06)', borderWidth:2, pointRadius:3, pointBackgroundColor:'#7C746F' },
+      { label:'3. airconv+In-house developmentMetal', data:[2.5,5,4,3,3,3], borderColor:'#7C746F', backgroundColor:'rgba(124,116,111,0.06)', borderWidth:2, pointRadius:3, pointBackgroundColor:'#7C746F' },
       { label:'4. SPIR-V→MSL', data:[5,3,5,5,5,4.5], borderColor:'#E47700', backgroundColor:'rgba(228,119,0,0.08)', borderWidth:2, pointRadius:3, pointBackgroundColor:'#E47700' },
-      { label:'5. GPTK桥接', data:[4,4,3,2,1,3], borderColor:'#C4433A', backgroundColor:'rgba(196,67,58,0.06)', borderWidth:2, pointRadius:3, pointBackgroundColor:'#C4433A' },
+      { label:'5. GPTKBridging', data:[4,4,3,2,1,3], borderColor:'#C4433A', backgroundColor:'rgba(196,67,58,0.06)', borderWidth:2, pointRadius:3, pointBackgroundColor:'#C4433A' },
       { label:'6. Maxwell→MSL', data:[0.5,5,2,2,1,1], borderColor:'#717171', backgroundColor:'rgba(113,113,113,0.06)', borderWidth:2, pointRadius:3, pointBackgroundColor:'#717171' }
     ]
   },

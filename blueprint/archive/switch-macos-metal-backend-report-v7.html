@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Switch Metal 后端 v7.0 — 10阶段精细实施计划 & 渐进式渲染验证</title>
+<title>Switch Metal backend v7.0 — Detailed 10-phase implementation plan &amp; progressive rendering validation</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=Noto+Serif:wght@500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -151,78 +151,78 @@ footer { background: var(--hero-bg); padding: 32px 48px; position: relative; ove
   <div class="hero-blob" style="width:140px;height:120px;top:40%;right:25%;border-radius:40% 50% 55% 45%;background:var(--hero-deco);"></div>
   <div class="hero-content">
     <div class="hero-eyebrow">Switch on Apple Silicon · v7.0</div>
-    <div class="hero-metric">10阶段精细实施计划</div>
-    <div class="hero-sub">颗粒度到周级别任务 · 8级渐进式渲染验证 · 50+具体测试用例 · 完整Ryubing集成路径</div>
+    <div class="hero-metric">Detailed 10-phase implementation plan</div>
+    <div class="hero-sub">Weekly task breakdown · 8 levels of progressive rendering validation · 50+ specific test cases · Complete Ryubing integration path</div>
     <div class="hero-divider"></div>
     <div class="hero-stats">
-      <div><div class="hero-stat-val">10</div><div class="hero-stat-lbl">实施阶段</div></div>
-      <div><div class="hero-stat-val">8</div><div class="hero-stat-lbl">渐进渲染Demo级</div></div>
-      <div><div class="hero-stat-val">50+</div><div class="hero-stat-lbl">具体测试用例</div></div>
-      <div><div class="hero-stat-val">28-41</div><div class="hero-stat-lbl">周 (7-10.5月)</div></div>
+      <div><div class="hero-stat-val">10</div><div class="hero-stat-lbl">Implementation phases</div></div>
+      <div><div class="hero-stat-val">8</div><div class="hero-stat-lbl">Progressive rendering Demo level</div></div>
+      <div><div class="hero-stat-val">50+</div><div class="hero-stat-lbl">Specific test cases</div></div>
+      <div><div class="hero-stat-val">28-41</div><div class="hero-stat-lbl">weeks (7-10.5 months)</div></div>
     </div>
   </div>
 </div>
 
 <div class="content">
 
-<!-- ===== 一、10阶段总览 ===== -->
+<!-- ===== 1.10Phase overview ===== -->
 <div class="section-header">
-  <div class="section-title">一、10阶段总体时间线</div>
-  <div class="section-sub">从环境搭建到公开发布，每个阶段有明确的入口准则、任务清单和出口准则</div>
+  <div class="section-title">I. Overall 10-phase timeline</div>
+  <div class="section-sub">From environment setup to public release, each phase has clear entry criteria, a task list, and exit criteria</div>
 </div>
 
 <div class="gantt">
 <table class="gantt-table">
-  <thead><tr><th>#</th><th>阶段</th><th>周数</th><th>月数</th><th>核心交付物</th><th>入口准则</th></tr></thead>
+  <thead><tr><th>#</th><th>Phase</th><th>Weeks</th><th>Months</th><th>Key deliverables</th><th>Entry criteria</th></tr></thead>
   <tbody>
-    <tr style="background:var(--phase-0);"><td><strong>P0</strong></td><td>🔧 开发环境与工具链搭建</td><td>1-2</td><td>0.5</td><td>全工具链可用 + Shader Playground验证通过</td><td>—</td></tr>
-    <tr style="background:var(--phase-1);"><td><strong>P1</strong></td><td>🧪 着色器管道概念验证</td><td>2-3</td><td>0.5-0.75</td><td>5条着色器路径全部验证通过</td><td>P0完成</td></tr>
-    <tr style="background:var(--phase-2);"><td><strong>P2</strong></td><td>🎨 渐进式渲染Demo (独立Metal)</td><td>5-6</td><td>1.25-1.5</td><td>8级Demo完成，复杂演示程序可运行</td><td>P1着色器路径验证</td></tr>
-    <tr style="background:var(--phase-3);"><td><strong>P3</strong></td><td>🔗 Ryubing Fork与GAL集成</td><td>2-3</td><td>0.5-0.75</td><td>Ryujinx.Graphics.Metal项目 + IRenderer骨架</td><td>P2复杂Demo可运行</td></tr>
-    <tr style="background:var(--phase-4);"><td><strong>P4</strong></td><td>🏗️ 核心Metal后端实现</td><td>5-6</td><td>1.25-1.5</td><td>IRenderer+IPipeline完整实现，2D游戏可运行</td><td>P3骨架编译通过</td></tr>
-    <tr style="background:var(--phase-5);"><td><strong>P5</strong></td><td>🎯 命令映射与状态跟踪</td><td>3-4</td><td>0.75-1</td><td>NVN→Metal完整命令映射，3D渲染通路打通</td><td>P4 2D游戏可运行</td></tr>
-    <tr style="background:var(--phase-6);"><td><strong>P6</strong></td><td>🔬 测试与验证体系</td><td>3-4</td><td>0.75-1</td><td>50+测试用例全部通过，回归测试自动化</td><td>P5 3D渲染通路</td></tr>
-    <tr style="background:var(--phase-7);"><td><strong>P7</strong></td><td>⚡ 性能优化与MetalFX集成</td><td>3-4</td><td>0.75-1</td><td>MetalFX Upscaling + Frame Interpolation，3D≥30fps</td><td>P6测试通过</td></tr>
-    <tr style="background:var(--phase-8);"><td><strong>P8</strong></td><td>🔄 兼容性修复与打磨</td><td>3-4</td><td>0.75-1</td><td>Top 20游戏兼容，已知问题清单</td><td>P7性能达标</td></tr>
-    <tr style="background:var(--phase-9);"><td><strong>P9</strong></td><td>🚀 发布准备</td><td>1-2</td><td>0.25-0.5</td><td>macOS原生UI + CI/CD + 文档 + Public Beta</td><td>P8兼容性达标</td></tr>
+    <tr style="background:var(--phase-0);"><td><strong>P0</strong></td><td>🔧 Development environment and toolchain setup</td><td>1-2</td><td>0.5</td><td>Full toolchain operational + Shader Playground validation passed</td><td>—</td></tr>
+    <tr style="background:var(--phase-1);"><td><strong>P1</strong></td><td>🧪 Shader pipeline proof of concept</td><td>2-3</td><td>0.5-0.75</td><td>All 5 shader paths pass validation</td><td>P0 complete</td></tr>
+    <tr style="background:var(--phase-2);"><td><strong>P2</strong></td><td>🎨 Progressive rendering demos (standalone Metal)</td><td>5-6</td><td>1.25-1.5</td><td>All 8 Demo levels complete, complex demo application runs</td><td>P1 shader path validation</td></tr>
+    <tr style="background:var(--phase-3);"><td><strong>P3</strong></td><td>🔗 Ryubing Fork and GAL integration</td><td>2-3</td><td>0.5-0.75</td><td>Ryujinx.Graphics.Metal project + IRenderer skeleton</td><td>P2 complex demo runs</td></tr>
+    <tr style="background:var(--phase-4);"><td><strong>P4</strong></td><td>🏗️ Core Metal backend implementation</td><td>5-6</td><td>1.25-1.5</td><td>IRenderer+IPipeline fully implemented, 2D games run</td><td>P3 skeleton compiles successfully</td></tr>
+    <tr style="background:var(--phase-5);"><td><strong>P5</strong></td><td>🎯 Command mapping and state tracking</td><td>3-4</td><td>0.75-1</td><td>Complete NVN→Metal command mapping and working 3D rendering</td><td>P4 2D games run</td></tr>
+    <tr style="background:var(--phase-6);"><td><strong>P6</strong></td><td>🔬 Testing and validation framework</td><td>3-4</td><td>0.75-1</td><td>All 50+ test cases pass, regression testing automated</td><td>P5 3D rendering path</td></tr>
+    <tr style="background:var(--phase-7);"><td><strong>P7</strong></td><td>⚡ Performance optimization and MetalFX integration</td><td>3-4</td><td>0.75-1</td><td>MetalFX Upscaling + Frame Interpolation,3D≥30fps</td><td>P6 tests pass</td></tr>
+    <tr style="background:var(--phase-8);"><td><strong>P8</strong></td><td>🔄 Compatibility fixes and polish</td><td>3-4</td><td>0.75-1</td><td>Top 20 game compatibility, known issues list</td><td>P7 performance targets met</td></tr>
+    <tr style="background:var(--phase-9);"><td><strong>P9</strong></td><td>🚀 Release preparation</td><td>1-2</td><td>0.25-0.5</td><td>Native macOS UI + CI/CD + Documentation + Public Beta</td><td>P8 compatibility targets met</td></tr>
   </tbody>
 </table>
 </div>
 
 <div class="metrics">
-  <div class="metric-card"><div class="metric-label">总阶段数</div><div class="metric-value">10</div><div class="metric-delta">P0-P9</div></div>
-  <div class="metric-card"><div class="metric-label">总周数</div><div class="metric-value">28-41</div><div class="metric-delta">7-10.5个月</div></div>
-  <div class="metric-card"><div class="metric-label">测试用例</div><div class="metric-value">50+</div><div class="metric-delta">从单元到回归</div></div>
-  <div class="metric-card"><div class="metric-label">渲染Demo级</div><div class="metric-value">8 级</div><div class="metric-delta">三角形→复杂场景</div></div>
+  <div class="metric-card"><div class="metric-label">Total phases</div><div class="metric-value">10</div><div class="metric-delta">P0-P9</div></div>
+  <div class="metric-card"><div class="metric-label">Total weeks</div><div class="metric-value">28-41</div><div class="metric-delta">7-10.5 months</div></div>
+  <div class="metric-card"><div class="metric-label">Test cases</div><div class="metric-value">50+</div><div class="metric-delta">From unit to regression testing</div></div>
+  <div class="metric-card"><div class="metric-label">Rendering Demo level</div><div class="metric-value">8 levels</div><div class="metric-delta">Triangle→complex scene</div></div>
 </div>
 
-<!-- ===== 二、Phase 0: 开发环境与工具链搭建 ===== -->
+<!-- ===== 2.Phase 0: Development environment and toolchain setup ===== -->
 <div class="section-header" style="margin-top:40px;">
-  <div class="section-title">二、Phase 0 · 开发环境与工具链搭建 <span class="tag tag-neutral">1-2 周</span></div>
-  <div class="section-sub">在写任何代码之前，确保所有工具链可用、版本兼容、管线通畅</div>
+  <div class="section-title">2. Phase 0 · Development environment and toolchain setup <span class="tag tag-neutral">1-2 weeks</span></div>
+  <div class="section-sub">Before writing any code, ensure all toolchains work, versions are compatible, and pipelines run end to end</div>
 </div>
 
 <div class="card-grid">
   <div class="card">
-    <div class="card-title">任务清单</div>
+    <div class="card-title">Task checklist</div>
     <ul class="card-list">
-      <li><strong>T0.1</strong> 验证本地工具链：devkitPro (deko3d/UAM) + Xcode + Metal tools</li>
-      <li><strong>T0.2</strong> 安装并验证 slangc 命令行工具：<code>slangc -target metal</code> 和 <code>-target dxil</code></li>
-      <li><strong>T0.3</strong> 安装 metal-shaderconverter (MSC v4.0)，验证 <code>DXIL→metallib</code></li>
-      <li><strong>T0.4</strong> 安装 SPIRV-Tools：spirv-val, spirv-opt, spirv-cross</li>
-      <li><strong>T0.5</strong> 安装 glslangValidator，验证 GLSL→SPIR-V</li>
-      <li><strong>T0.6</strong> 安装 shader-compiler-rs (Rust工具链)，验证 Maxwell→GLSL</li>
-      <li><strong>T0.7</strong> 在 Shader Playground 在线验证完整链：GLSL→SPIR-V→MSL</li>
-      <li><strong>T0.8</strong> 克隆 Ryubing 源码到本地，确认可编译 (dotnet build)</li>
-      <li><strong>T0.9</strong> 克隆 dxmt 源码，提取 Device/Queue/Buffer/Texture/Presenter 模块</li>
-      <li><strong>T0.10</strong> 配置 CMake/Meson 混合构建系统 (dxmt C++ + Ryubing C#)</li>
-      <li><strong>T0.11</strong> 编写 tools-verify.sh 一键验证脚本</li>
+      <li><strong>T0.1</strong> Verify the local toolchain: devkitPro (deko3d/UAM) + Xcode + Metal tools</li>
+      <li><strong>T0.2</strong> Install and verify the slangc command-line tool:<code>slangc -target metal</code> and <code>-target dxil</code></li>
+      <li><strong>T0.3</strong> Install metal-shaderconverter (MSC v4.0), verify <code>DXIL→metallib</code></li>
+      <li><strong>T0.4</strong> Install SPIRV-Tools: spirv-val, spirv-opt, spirv-cross</li>
+      <li><strong>T0.5</strong> Install glslangValidator and verify GLSL→SPIR-V</li>
+      <li><strong>T0.6</strong> Install shader-compiler-rs (Rust toolchain) and verify Maxwell→GLSL</li>
+      <li><strong>T0.7</strong> Validate the full chain online in Shader Playground: GLSL→SPIR-V→MSL</li>
+      <li><strong>T0.8</strong> Clone the Ryubing source locally and verify that it builds (dotnet build)</li>
+      <li><strong>T0.9</strong> Clone the dxmt source code, extract Device/Queue/Buffer/Texture/Presenter Module</li>
+      <li><strong>T0.10</strong> Configuration CMake/Meson Hybrid build system (dxmt C++ + Ryubing C#)</li>
+      <li><strong>T0.11</strong> Write tools-verify.sh for one-step verification</li>
     </ul>
-    <div class="alert alert-success" style="margin-top:8px;"><strong>出口准则：</strong>所有CLI工具返回预期结果；Ryubing可编译运行；Shader Playground上至少2条路径验证通过。</div>
+    <div class="alert alert-success" style="margin-top:8px;"><strong>Exit criteria:</strong>All CLI tools return expected results; Ryubing builds and runs; at least 2 paths pass validation on Shader Playground.</div>
   </div>
   <div class="card">
-    <div class="card-title">工具链版本锁定</div>
-    <div class="code-block"># 核心工具
+    <div class="card-title">Pin toolchain versions</div>
+    <div class="code-block"># Core tools
 slangc        ≥ 2024.14
 metal-shaderconverter  v4.0
 spirv-val     v2024.3+
@@ -230,14 +230,14 @@ spirv-cross   latest
 glslangValidator  ≥ 15.0
 shader-compiler-rs  latest
 
-# 构建工具
+# Build tools
 dotnet        ≥ 10.0
 Xcode         ≥ 16.0
 cmake         ≥ 3.27
 meson         ≥ 1.3
 rustc         ≥ 1.78
 
-# 验证脚本输出
+# Verification script output
 $ ./tools-verify.sh
 ✓ slangc GLSL→MSL: OK
 ✓ slangc GLSL→DXIL: OK
@@ -250,58 +250,58 @@ $ ./tools-verify.sh
   </div>
 </div>
 
-<!-- ===== 三、Phase 1: 着色器管道概念验证 ===== -->
+<!-- ===== 3.Phase 1: Shader pipeline proof of concept ===== -->
 <div class="section-header" style="margin-top:40px;">
-  <div class="section-title">三、Phase 1 · 着色器管道概念验证 <span class="tag tag-info">2-3 周</span></div>
-  <div class="section-sub">在独立CLI工具中验证所有5条着色器路径，确认每条路径的输入输出正确性</div>
+  <div class="section-title">3. Phase 1 · Shader pipeline proof of concept <span class="tag tag-info">2-3 weeks</span></div>
+  <div class="section-sub">Validate all 5 shader paths in a standalone CLI tool and verify each path&#39;s inputs and outputs</div>
 </div>
 
 <div class="card-grid">
   <div class="card">
-    <div class="card-title">路径验证任务</div>
+    <div class="card-title">Path validation tasks</div>
     <ul class="card-list">
-      <li><strong>T1.1</strong> 【Path A 主线】编写 test_slang_dxil.sh：手写GLSL → slangc -target dxil → MSC → metallib → xcrun metal 验证</li>
-      <li><strong>T1.2</strong> 【Path B 备选】编写 test_slang_msl.sh：手写GLSL → slangc -target metal → xcrun metal → metallib</li>
-      <li><strong>T1.3</strong> 【Path C SPIR-V桥】编写 test_spirv_cross.sh：GLSL → glslangValidator → SPIR-V → spirv-cross --msl → xcrun metal</li>
-      <li><strong>T1.4</strong> 【Path D SPIR-V→DXIL】编写 test_spirv_dxil.sh：GLSL → slangc -target spirv → spirv-opt → slangc输入SPIR-V → DXIL → MSC</li>
-      <li><strong>T1.5</strong> 【Path E 交叉验证】编写 test_cross_validate.sh：同一Maxwell shader → Ryujinx Decoder vs shader-compiler-rs → 比较GLSL输出</li>
-      <li><strong>T1.6</strong> 收集 Ryujinx Shader Cache 中10个真实游戏的 guest.data/shared.data</li>
-      <li><strong>T1.7</strong> 用真实Maxwell着色器测试路径A：Maxwell → GLSL → slangc → DXIL → MSC → metallib</li>
-      <li><strong>T1.8</strong> 对同一着色器运行Path A/C/D三条路径，用spirv-val验证中间SPIR-V合法性</li>
-      <li><strong>T1.9</strong> 编写 shader_pipeline_bench.py：测量每条路径的端到端编译时间</li>
+      <li><strong>T1.1</strong> [Path A main path] Write test_slang_dxil.sh: handwritten GLSL → slangc -target dxil → MSC → metallib → validate with xcrun metal</li>
+      <li><strong>T1.2</strong> [Path B fallback] Write test_slang_msl.sh: Handwritten GLSL → slangc -target metal → xcrun metal → metallib</li>
+      <li><strong>T1.3</strong> [Path C SPIR-V bridge] Write test_spirv_cross.sh: GLSL → glslangValidator → SPIR-V → spirv-cross --msl → xcrun metal</li>
+      <li><strong>T1.4</strong> [Path D SPIR-V→DXIL] Write test_spirv_dxil.sh: GLSL → slangc -target spirv → spirv-opt → feed SPIR-V to slangc → DXIL → MSC</li>
+      <li><strong>T1.5</strong> [Path E cross-validation] Write test_cross_validate.sh: same Maxwell shader → Ryujinx Decoder vs shader-compiler-rs → compare GLSL output</li>
+      <li><strong>T1.6</strong> Collect the following from the Ryujinx Shader Cache for 10 real games guest.data/shared.data</li>
+      <li><strong>T1.7</strong> Test Path A with real Maxwell shaders: Maxwell → GLSL → slangc → DXIL → MSC → metallib</li>
+      <li><strong>T1.8</strong> Run the same shader through Path A/C/D For all 3 paths, use spirv-val to validate intermediate SPIR-V</li>
+      <li><strong>T1.9</strong> Write shader_pipeline_bench.py: Measure end-to-end compilation time for each path</li>
     </ul>
   </div>
   <div class="card">
-    <div class="card-title">测试着色器矩阵</div>
+    <div class="card-title">Test shader matrix</div>
     <table style="font-size:11px; width:100%;">
-      <thead><tr><th>着色器类型</th><th>特征</th><th>Path A</th><th>Path C</th><th>Path E</th></tr></thead>
+      <thead><tr><th>Shader type</th><th>Characteristics</th><th>Path A</th><th>Path C</th><th>Path E</th></tr></thead>
       <tbody>
-        <tr><td>顶点着色器 (simple)</td><td>MVP变换 + 单属性</td><td>✓</td><td>✓</td><td>✓</td></tr>
-        <tr><td>片段着色器 (simple)</td><td>单纹理采样</td><td>✓</td><td>✓</td><td>✓</td></tr>
-        <tr><td>顶点着色器 (complex)</td><td>骨骼动画 + 多属性</td><td>待测</td><td>待测</td><td>待测</td></tr>
-        <tr><td>片段着色器 (complex)</td><td>多纹理 + 光照 + 法线贴图</td><td>待测</td><td>待测</td><td>待测</td></tr>
-        <tr><td>计算着色器</td><td>Shared memory + Atomics</td><td>待测</td><td>待测</td><td>待测</td></tr>
-        <tr><td>几何着色器</td><td>Geometry amplification</td><td>待测</td><td>待测</td><td>待测</td></tr>
-        <tr><td>曲面细分</td><td>Hull + Domain (Metal: compute+post-TCS)</td><td>待测</td><td>待测</td><td>待测</td></tr>
+        <tr><td>Vertex shader (simple)</td><td>MVP transform + single attribute</td><td>✓</td><td>✓</td><td>✓</td></tr>
+        <tr><td>Fragment shader (simple)</td><td>Single-texture sampling</td><td>✓</td><td>✓</td><td>✓</td></tr>
+        <tr><td>Vertex shader (complex)</td><td>Skeletal animation + multiple attributes</td><td>To be tested</td><td>To be tested</td><td>To be tested</td></tr>
+        <tr><td>Fragment shader (complex)</td><td>Multiple textures + lighting + normal mapping</td><td>To be tested</td><td>To be tested</td><td>To be tested</td></tr>
+        <tr><td>Compute shader</td><td>Shared memory + Atomics</td><td>To be tested</td><td>To be tested</td><td>To be tested</td></tr>
+        <tr><td>Geometry shader</td><td>Geometry amplification</td><td>To be tested</td><td>To be tested</td><td>To be tested</td></tr>
+        <tr><td>Tessellation</td><td>Hull + Domain (Metal: compute+post-TCS)</td><td>To be tested</td><td>To be tested</td><td>To be tested</td></tr>
       </tbody>
     </table>
-    <div class="alert alert-info" style="margin-top:8px;"><strong>P1出口准则：</strong>5条路径至少3条验证通过；≥3个真实游戏着色器可编译；Metal编译无警告；spirv-val无错误。</div>
+    <div class="alert alert-info" style="margin-top:8px;"><strong>P1 exit criteria:</strong>At least 3 of 5 paths pass validation; ≥3 real game shaders compile; Metal compilation produces no warnings; spirv-val reports no errors.</div>
   </div>
 </div>
 
-<!-- ===== 四、Phase 2: 渐进式渲染Demo ===== -->
+<!-- ===== 4.Phase 2: Progressive renderingDemo ===== -->
 <div class="section-header" style="margin-top:40px;">
-  <div class="section-title">四、Phase 2 · 渐进式渲染Demo（独立Metal程序） <span class="tag tag-warning">5-6 周</span></div>
-  <div class="section-sub">不依赖Ryubing，独立Metal程序逐步验证所有渲染特性。每个Demo都是一个可编译运行的独立项目。</div>
+  <div class="section-title">IV. Phase 2 · Incremental rendering Demos (standalone Metal programs) <span class="tag tag-warning">5-6 weeks</span></div>
+  <div class="section-sub">Verify all rendering features incrementally in standalone Metal programs independent of Ryubing. Each Demo is a standalone project that builds and runs.</div>
 </div>
 
 <div class="demo-stage">
   <div class="demo-num" style="background:#5E8F52;">D1</div>
   <div class="demo-content">
-    <div class="demo-name">Demo 1：Hello Triangle — 基础渲染管线</div>
-    <div class="demo-desc">验证最简Metal渲染管线：Device→CommandQueue→CommandBuffer→RenderEncoder→Draw→Present。使用手写MSL着色器（无翻译层）。</div>
+    <div class="demo-name">Demo 1: Hello Triangle — Basic rendering pipeline</div>
+    <div class="demo-desc">Verify the minimal Metal rendering pipeline: Device→CommandQueue→CommandBuffer→RenderEncoder→Draw→Present. Use handwritten MSL shaders (no translation layer).</div>
     <div class="demo-tech">
-      <span class="tag tag-success">MTLDevice</span><span class="tag tag-success">MTLCommandQueue</span><span class="tag tag-success">MTLRenderPipelineState</span><span class="tag tag-success">MTKView</span><span class="tag tag-success">手写MSL</span>
+      <span class="tag tag-success">MTLDevice</span><span class="tag tag-success">MTLCommandQueue</span><span class="tag tag-success">MTLRenderPipelineState</span><span class="tag tag-success">MTKView</span><span class="tag tag-success">Handwritten MSL</span>
     </div>
   </div>
 </div>
@@ -309,10 +309,10 @@ $ ./tools-verify.sh
 <div class="demo-stage">
   <div class="demo-num" style="background:#3E54CE;">D2</div>
   <div class="demo-content">
-    <div class="demo-name">Demo 2：Textured Quad — 纹理映射</div>
-    <div class="demo-desc">通过Slang→DXIL→MSC管线编译着色器。加载PNG纹理，验证纹理采样、UV坐标、MTLTexture创建、MTLSampler配置。</div>
+    <div class="demo-name">Demo 2: Textured Quad — Texture mapping</div>
+    <div class="demo-desc">Compile shaders through the Slang→DXIL→MSC pipeline. Load PNG textures and verify texture sampling, UV coordinates, MTLTexture creation, and MTLSampler configuration.</div>
     <div class="demo-tech">
-      <span class="tag tag-info">Slang→DXIL→MSC</span><span class="tag tag-info">MTLTexture</span><span class="tag tag-info">MTLSampler</span><span class="tag tag-info">纹理坐标</span><span class="tag tag-success">PNG加载</span>
+      <span class="tag tag-info">Slang→DXIL→MSC</span><span class="tag tag-info">MTLTexture</span><span class="tag tag-info">MTLSampler</span><span class="tag tag-info">Texture coordinates</span><span class="tag tag-success">PNG loading</span>
     </div>
   </div>
 </div>
@@ -320,10 +320,10 @@ $ ./tools-verify.sh
 <div class="demo-stage">
   <div class="demo-num" style="background:#E47700;">D3</div>
   <div class="demo-content">
-    <div class="demo-name">Demo 3：Multi-Texture & Sampler Modes — 纹理特效</div>
-    <div class="demo-desc">多纹理混合渲染：验证MTLTexture数组、多重采样器模式(Nearest/Linear/Mipmap)、纹理包裹模式(Repeat/Clamp/Mirror)、各向异性过滤。</div>
+    <div class="demo-name">Demo 3: Multi-Texture &amp; Sampler Modes — Texture effects</div>
+    <div class="demo-desc">Multi-texture blending: Verify MTLTexture arrays and multiple sampler modes (Nearest/Linear/Mipmap), texture wrapping modes (Repeat/Clamp/Mirror), anisotropic filtering.</div>
     <div class="demo-tech">
-      <span class="tag tag-warning">多纹理</span><span class="tag tag-warning">Mipmap</span><span class="tag tag-warning">各向异性</span><span class="tag tag-warning">SamplerAddressMode</span><span class="tag tag-warning">纹理数组</span>
+      <span class="tag tag-warning">Multiple textures</span><span class="tag tag-warning">Mipmap</span><span class="tag tag-warning">Anisotropy</span><span class="tag tag-warning">SamplerAddressMode</span><span class="tag tag-warning">Texture arrays</span>
     </div>
   </div>
 </div>
@@ -331,10 +331,10 @@ $ ./tools-verify.sh
 <div class="demo-stage">
   <div class="demo-num" style="background:#C4433A;">D4</div>
   <div class="demo-content">
-    <div class="demo-name">Demo 4：Basic Lighting — 基础光照</div>
-    <div class="demo-desc">Phong光照模型：环境光+漫反射+镜面反射。验证Uniform Buffer、法线传递、3D变换矩阵、深度测试、背面剔除。</div>
+    <div class="demo-name">Demo 4: Basic Lighting — Basic lighting</div>
+    <div class="demo-desc">Phong lighting model: Ambient+diffuse+specular. Verify Uniform Buffer, normal passing, 3D transformation matrices, depth testing, and back-face culling.</div>
     <div class="demo-tech">
-      <span class="tag tag-error">Phong光照</span><span class="tag tag-error">深度测试</span><span class="tag tag-error">Uniform Buffer</span><span class="tag tag-error">3D矩阵</span><span class="tag tag-error">背面剔除</span>
+      <span class="tag tag-error">Phong lighting</span><span class="tag tag-error">Depth testing</span><span class="tag tag-error">Uniform Buffer</span><span class="tag tag-error">3D matrices</span><span class="tag tag-error">Back-face culling</span>
     </div>
   </div>
 </div>
@@ -342,10 +342,10 @@ $ ./tools-verify.sh
 <div class="demo-stage">
   <div class="demo-num" style="background:#8F6AAF;">D5</div>
   <div class="demo-content">
-    <div class="demo-name">Demo 5：Advanced Texturing — 高级纹理技术</div>
-    <div class="demo-desc">法线贴图(Normal Mapping)、视差贴图(Parallax Mapping)、立方体贴图(Cubemap/Skybox)、渲染到纹理(Render-to-Texture)、MSAA抗锯齿。</div>
+    <div class="demo-name">Demo 5: Advanced Texturing — Advanced texture techniques</div>
+    <div class="demo-desc">Normal maps (Normal Mapping), parallax maps (Parallax Mapping), cube maps (Cubemap/Skybox), rendering to a texture (Render-to-Texture), MSAA antialiasing.</div>
     <div class="demo-tech">
-      <span class="tag tag-info">法线贴图</span><span class="tag tag-info">视差贴图</span><span class="tag tag-info">Cubemap</span><span class="tag tag-info">RTT</span><span class="tag tag-info">MSAA</span>
+      <span class="tag tag-info">Normal mapping</span><span class="tag tag-info">Parallax mapping</span><span class="tag tag-info">Cubemap</span><span class="tag tag-info">RTT</span><span class="tag tag-info">MSAA</span>
     </div>
   </div>
 </div>
@@ -353,8 +353,8 @@ $ ./tools-verify.sh
 <div class="demo-stage">
   <div class="demo-num" style="background:#6A9898;">D6</div>
   <div class="demo-content">
-    <div class="demo-name">Demo 6：Advanced Lighting — 高级光照与阴影</div>
-    <div class="demo-desc">Shadow Mapping(方向光+点光源)、PBR(金属度/粗糙度工作流)、HDR渲染+Tone Mapping、Gamma校正、Bloom后处理。</div>
+    <div class="demo-name">Demo 6: Advanced Lighting — Advanced lighting and shadows</div>
+    <div class="demo-desc">Shadow Mapping (directional+point lights), PBR (metallic/roughness workflow), HDR rendering+Tone Mapping, Gamma correction, Bloom post-processing.</div>
     <div class="demo-tech">
       <span class="tag tag-info">Shadow Map</span><span class="tag tag-info">PBR</span><span class="tag tag-info">HDR</span><span class="tag tag-info">Tone Mapping</span><span class="tag tag-info">Bloom</span>
     </div>
@@ -364,8 +364,8 @@ $ ./tools-verify.sh
 <div class="demo-stage">
   <div class="demo-num" style="background:#B87D50;">D7</div>
   <div class="demo-content">
-    <div class="demo-name">Demo 7：GPU-Driven Techniques — GPU驱动技术</div>
-    <div class="demo-desc">间接绘制(Indirect Draw)、Compute Shader粒子系统、Instance Rendering(万级instances)、Argument Buffers bindless资源绑定、Occlusion Culling。</div>
+    <div class="demo-name">Demo 7: GPU-driven Techniques — GPU-driven techniques</div>
+    <div class="demo-desc">Indirect Draw, Compute Shader particle system, Instance Rendering (tens of thousands of instances), Argument Buffers bindless resource binding, Occlusion Culling.</div>
     <div class="demo-tech">
       <span class="tag tag-info">Indirect Draw</span><span class="tag tag-info">ComputeShader</span><span class="tag tag-info">Instancing</span><span class="tag tag-info">Argument Buffer</span><span class="tag tag-info">Occlusion</span>
     </div>
@@ -375,395 +375,395 @@ $ ./tools-verify.sh
 <div class="demo-stage">
   <div class="demo-num" style="background:#A07858;">D8</div>
   <div class="demo-content">
-    <div class="demo-name">Demo 8：Complex Showcase — 复杂演示程序</div>
-    <div class="demo-desc">综合演示：PBR材质球场景 + 方向光阴影 + 天空盒 + 后处理(Bloom+Tone Mapping) + 粒子效果 + 自由摄像机 + 性能HUD。这是Metal渲染能力的全面展示。</div>
+    <div class="demo-name">Demo 8: Complex Showcase — Advanced demo program</div>
+    <div class="demo-desc">Combined demo: PBR material sphere scene + directional light shadows + skybox + post-processing (Bloom+Tone Mapping) + particle effects + free camera + performance HUD. This showcases the full range of Metal rendering capabilities.</div>
     <div class="demo-tech">
-      <span class="tag tag-success">全特性综合</span><span class="tag tag-success">PBR+Shadow</span><span class="tag tag-success">后处理链</span><span class="tag tag-success">性能HUD</span><span class="tag tag-success">自由摄像机</span>
+      <span class="tag tag-success">All features combined</span><span class="tag tag-success">PBR+Shadow</span><span class="tag tag-success">Post-processing chain</span><span class="tag tag-success">Performance HUD</span><span class="tag tag-success">Free camera</span>
     </div>
   </div>
 </div>
 
 <div class="alert alert-success" style="margin-top:16px;">
-<strong>D8 复杂演示程序 — 详细规格：</strong><br>
-· 场景：5个PBR材质球（金属/粗糙/光滑/陶瓷/天鹅绒）+ 地面平面，1个方向光源投射阴影<br>
-· 天空盒：HDR Cubemap作为环境光照 + 背景<br>
-· 后处理链：HDR渲染→Tone Mapping(ACES)→Bloom(高斯模糊+混合)→Gamma校正<br>
-· 粒子系统：1000+ GPU粒子（基于Compute Shader），螺旋上升效果<br>
-· UI Overlay：实时FPS、GPU时间、Draw Call数、三角形数<br>
-· 摄像机：WASD移动 + 鼠标旋转 + 滚轮缩放<br>
-· 构建脚本：一键编译运行 (<code>make run</code>)
+<strong>D8 complex demo — Detailed specifications:</strong><br>
+· Scene: 5 PBR material spheres (metal/rough/smooth/ceramic/velvet) + ground plane, 1 shadow-casting directional light<br>
+· Skybox: HDR Cubemap for ambient lighting + background<br>
+· Post-processing chain: HDR rendering→Tone Mapping(ACES)→Bloom(Gaussian blur+blending)→Gamma correction<br>
+· Particle system: 1000+ GPU particles (Compute Shader-based), spiraling upward<br>
+· UI Overlay: Live FPS, GPU time, Draw Call count, triangle count<br>
+· Camera: WASD movement + mouse rotation + scroll wheel zoom<br>
+· Build script: Compile and run in one click (<code>make run</code>)
 </div>
 
-<!-- ===== 五、Phase 3: Ryubing Fork与GAL集成 ===== -->
+<!-- ===== V.Phase 3: Ryubing ForkandGALIntegration ===== -->
 <div class="section-header" style="margin-top:40px;">
-  <div class="section-title">五、Phase 3 · Ryubing Fork与GAL集成 <span class="tag tag-info">2-3 周</span></div>
-  <div class="section-sub">正式Fork Ryubing，创建Ryujinx.Graphics.Metal项目，实现IRenderer+IPipeline骨架</div>
+  <div class="section-title">V. Phase 3 · Ryubing Fork and GAL integration <span class="tag tag-info">2-3 weeks</span></div>
+  <div class="section-sub">Fork Ryubing, create the Ryujinx.Graphics.Metal project, and implement the IRenderer+IPipeline skeleton</div>
 </div>
 
 <div class="card-grid">
   <div class="card">
-    <div class="card-title">Fork与项目结构</div>
+    <div class="card-title">Fork and project structure</div>
     <ul class="card-list">
-      <li><strong>T3.1</strong> Fork Ryubing到本地开发仓库，创建分支 <code>feature/native-metal-backend</code></li>
-      <li><strong>T3.2</strong> 在 <code>src/</code> 下创建 <code>Ryujinx.Graphics.Metal/</code> 项目目录</li>
-      <li><strong>T3.3</strong> 配置 .csproj：引用Ryujinx.Graphics.GAL、Ryujinx.Graphics.Shader、metal-cpp (native interop)</li>
-      <li><strong>T3.4</strong> 创建 C# → C++ P/Invoke 桥接层：<code>MetalNative.cs</code>（调用metal-cpp封装的dylib）</li>
-      <li><strong>T3.5</strong> 创建 <code>MetalRenderer.cs</code>：实现 IRenderer 接口，初始全部 throw NotImplementedException</li>
-      <li><strong>T3.6</strong> 创建 <code>MetalPipeline.cs</code>：实现 IPipeline 接口骨架</li>
-      <li><strong>T3.7</strong> 创建 <code>MetalDevice.cs</code>：封装 dxmt 的 MTLDevice 创建和管理</li>
-      <li><strong>T3.8</strong> 创建 <code>MetalShaderCompiler.cs</code>：封装 Slang + MSC 着色器编译管线</li>
-      <li><strong>T3.9</strong> 修改 Ryubing 启动代码，注册 Metal 后端选项</li>
+      <li><strong>T3.1</strong> Fork Ryubing into a local development repository and create a branch <code>feature/native-metal-backend</code></li>
+      <li><strong>T3.2</strong> In <code>src/</code> create under <code>Ryujinx.Graphics.Metal/</code> Project directory</li>
+      <li><strong>T3.3</strong> Configure .csproj: Reference Ryujinx.Graphics.GAL, Ryujinx.Graphics.Shader, metal-cpp (native interop)</li>
+      <li><strong>T3.4</strong> Create a C# → C++ P/Invoke Bridge layer:<code>MetalNative.cs</code>(Call the dylib that wraps metal-cpp)</li>
+      <li><strong>T3.5</strong> Create <code>MetalRenderer.cs</code>: Implement the IRenderer interface, initially using throw NotImplementedException in every method</li>
+      <li><strong>T3.6</strong> Create <code>MetalPipeline.cs</code>: Implement the IPipeline interface skeleton</li>
+      <li><strong>T3.7</strong> Create <code>MetalDevice.cs</code>: Wrap dxmt&#39;s MTLDevice creation and management</li>
+      <li><strong>T3.8</strong> Create <code>MetalShaderCompiler.cs</code>: Wrap the Slang + MSC shader compilation pipeline</li>
+      <li><strong>T3.9</strong> Modify Ryubing startup code to register the Metal backend option</li>
     </ul>
   </div>
   <div class="card">
-    <div class="card-title">IRenderer接口方法映射计划</div>
+    <div class="card-title">IRenderer interface method mapping plan</div>
     <table style="font-size:11px; width:100%;">
-      <thead><tr><th>IRenderer方法</th><th>Metal实现策略</th><th>复杂度</th></tr></thead>
+      <thead><tr><th>IRenderer methods</th><th>Metal implementation strategy</th><th>Complexity</th></tr></thead>
       <tbody>
-        <tr><td>CreateBuffer</td><td>MTLBuffer (dxmt Buffer)</td><td>低</td></tr>
-        <tr><td>CreateTexture</td><td>MTLTexture (dxmt Texture)</td><td>低</td></tr>
-        <tr><td>CreateSampler</td><td>MTLSamplerState</td><td>低</td></tr>
-        <tr><td>CreateProgram</td><td>MetalShaderCompiler → MTLLibrary</td><td>中</td></tr>
-        <tr><td>CreateSync / WaitSync</td><td>MTLEvent / MTLSharedEvent</td><td>中</td></tr>
-        <tr><td>GetCapabilities</td><td>查询 MTLDevice GPU Family</td><td>低</td></tr>
-        <tr><td>RunLoop</td><td>MTLCommandQueue驱动循环</td><td>中</td></tr>
-        <tr><td>BackgroundContextAction</td><td>MTLCommandQueue并发</td><td>中</td></tr>
+        <tr><td>CreateBuffer</td><td>MTLBuffer (dxmt Buffer)</td><td>Low</td></tr>
+        <tr><td>CreateTexture</td><td>MTLTexture (dxmt Texture)</td><td>Low</td></tr>
+        <tr><td>CreateSampler</td><td>MTLSamplerState</td><td>Low</td></tr>
+        <tr><td>CreateProgram</td><td>MetalShaderCompiler → MTLLibrary</td><td>Medium</td></tr>
+        <tr><td>CreateSync / WaitSync</td><td>MTLEvent / MTLSharedEvent</td><td>Medium</td></tr>
+        <tr><td>GetCapabilities</td><td>Query MTLDevice GPU Family</td><td>Low</td></tr>
+        <tr><td>RunLoop</td><td>MTLCommandQueue-driven loop</td><td>Medium</td></tr>
+        <tr><td>BackgroundContextAction</td><td>MTLCommandQueue concurrency</td><td>Medium</td></tr>
       </tbody>
     </table>
-    <div class="alert alert-info" style="margin-top:8px;"><strong>P3出口准则：</strong>Ryujinx.Graphics.Metal项目编译通过；选择Metal后端不崩溃（即使渲染空白）；IRenderer全方法stub就位。</div>
+    <div class="alert alert-info" style="margin-top:8px;"><strong>P3 exit criteria:</strong>Ryujinx.Graphics.Metal builds successfully; selecting the Metal backend does not crash (even with blank rendering); all IRenderer method stubs are in place.</div>
   </div>
 </div>
 
-<!-- ===== 六、Phase 4: 核心Metal后端实现 ===== -->
+<!-- ===== 6.Phase 4: CoreMetalBackend implementation ===== -->
 <div class="section-header" style="margin-top:40px;">
-  <div class="section-title">六、Phase 4 · 核心Metal后端实现 <span class="tag tag-warning">5-6 周</span></div>
+  <div class="section-title">6. Phase 4 · Core Metal backend implementation <span class="tag tag-warning">5-6 weeks</span></div>
 </div>
 
 <div class="card-grid">
   <div class="card">
-    <div class="card-title">4.1 设备与资源管理 (1-2周)</div>
+    <div class="card-title">4.1 Device and resource management (1-2 weeks)</div>
     <ul class="card-list">
-      <li><strong>T4.1.1</strong> 实现 MetalDevice 初始化：选择GPU、创建MTLDevice、查询GPU Family/特性</li>
-      <li><strong>T4.1.2</strong> 实现 MetalBuffer：基于dxmt Buffer模块，支持 MTLStorageModeManaged/Private/Shared</li>
-      <li><strong>T4.1.3</strong> 实现 MetalTexture：像素格式映射表(Maxwell→MTLPixelFormat)，支持1D/2D/3D/Cube</li>
-      <li><strong>T4.1.4</strong> 实现 MetalSampler：过滤模式、包裹模式、比较模式映射</li>
-      <li><strong>T4.1.5</strong> 实现稀疏缓冲区 (CreateBufferSparse)：MTLHeap + MTLBuffer组合</li>
-      <li><strong>T4.1.6</strong> 实现 GetCapabilities/HardwareInfo 查询</li>
+      <li><strong>T4.1.1</strong> Implement MetalDevice initialization: Select GPU, create MTLDevice, query GPU Family/features</li>
+      <li><strong>T4.1.2</strong> Implement MetalBuffer: Based on the dxmt Buffer module, with support for MTLStorageModeManaged/Private/Shared</li>
+      <li><strong>T4.1.3</strong> Implement MetalTexture: Pixel format mapping table (Maxwell→MTLPixelFormat), support for 1D/2D/3D/Cube</li>
+      <li><strong>T4.1.4</strong> Implement MetalSampler: Map filtering, wrapping, and comparison modes</li>
+      <li><strong>T4.1.5</strong> Implement sparse buffers (CreateBufferSparse): Combine MTLHeap + MTLBuffer</li>
+      <li><strong>T4.1.6</strong> Implementation GetCapabilities/HardwareInfo Query</li>
     </ul>
   </div>
   <div class="card">
-    <div class="card-title">4.2 着色器编译器集成 (1-2周)</div>
+    <div class="card-title">4.2 Shader compiler integration (1-2 weeks)</div>
     <ul class="card-list">
-      <li><strong>T4.2.1</strong> 实现 MetalShaderCompiler.CreateProgram：ShaderSource[] → MTLLibrary</li>
-      <li><strong>T4.2.2</strong> 集成 Slang API (libslang)：C# P/Invoke调用，GLSL→DXIL编译</li>
-      <li><strong>T4.2.3</strong> 集成 libmetalirconverter API：C# P/Invoke调用，DXIL→metallib</li>
-      <li><strong>T4.2.4</strong> 实现着色器缓存：metallib文件→磁盘缓存 (Shader Cache目录)</li>
-      <li><strong>T4.2.5</strong> 实现回退逻辑：Path A失败→自动尝试Path C (SPIRV-Cross)</li>
-      <li><strong>T4.2.6</strong> 实现 LoadProgramBinary：加载缓存的metallib</li>
+      <li><strong>T4.2.1</strong> Implementation MetalShaderCompiler.CreateProgram:ShaderSource[] → MTLLibrary</li>
+      <li><strong>T4.2.2</strong> Integrate the Slang API (libslang): C# P/Invoke Calls, GLSL→DXIL compilation</li>
+      <li><strong>T4.2.3</strong> Integrate the libmetalirconverter API: C# P/Invoke call, DXIL→metallib</li>
+      <li><strong>T4.2.4</strong> Implement shader caching: metallib files→disk cache (Shader Cache directory)</li>
+      <li><strong>T4.2.5</strong> Implement fallback logic: Path A fails→automatically try Path C (SPIRV-Cross)</li>
+      <li><strong>T4.2.6</strong> Implement LoadProgramBinary: Load cached metallib</li>
     </ul>
   </div>
   <div class="card">
-    <div class="card-title">4.3 管线状态与绘制 (2周)</div>
+    <div class="card-title">4.3 Pipeline state and drawing (2 weeks)</div>
     <ul class="card-list">
-      <li><strong>T4.3.1</strong> 实现 MetalPipeline.SetProgram：MTLRenderPipelineState创建</li>
-      <li><strong>T4.3.2</strong> 实现 MetalPipeline.SetVertexBuffers/SetVertexAttribs：顶点布局映射</li>
-      <li><strong>T4.3.3</strong> 实现 MetalPipeline.SetUniformBuffers：MTLBuffer绑定到shader slot</li>
-      <li><strong>T4.3.4</strong> 实现 MetalPipeline.SetTextureAndSampler：纹理+采样器绑定</li>
-      <li><strong>T4.3.5</strong> 实现 MetalPipeline.Draw/DrawIndexed：MTLRenderCommandEncoder绘制</li>
-      <li><strong>T4.3.6</strong> 实现 MetalPipeline.SetRenderTargets：MTLRenderPassDescriptor创建</li>
-      <li><strong>T4.3.7</strong> 实现 MetalPipeline.ClearRenderTarget*：清屏操作</li>
-      <li><strong>T4.3.8</strong> 实现 MetalPipeline.SetBlendState/SetDepthTest/SetStencilTest 等状态设置</li>
-      <li><strong>T4.3.9</strong> 实现 MetalPipeline.SetScissors/SetViewports：视口+裁剪</li>
+      <li><strong>T4.3.1</strong> Implement MetalPipeline.SetProgram: MTLRenderPipelineState creation</li>
+      <li><strong>T4.3.2</strong> Implementation MetalPipeline.SetVertexBuffers/SetVertexAttribs: Vertex layout mapping</li>
+      <li><strong>T4.3.3</strong> Implement MetalPipeline.SetUniformBuffers: Bind MTLBuffer to a shader slot</li>
+      <li><strong>T4.3.4</strong> Implement MetalPipeline.SetTextureAndSampler: Texture+sampler binding</li>
+      <li><strong>T4.3.5</strong> Implementation MetalPipeline.Draw/DrawIndexed: Draw with MTLRenderCommandEncoder</li>
+      <li><strong>T4.3.6</strong> Implement MetalPipeline.SetRenderTargets: Create MTLRenderPassDescriptor</li>
+      <li><strong>T4.3.7</strong> Implement MetalPipeline.ClearRenderTarget*: Clear operations</li>
+      <li><strong>T4.3.8</strong> Implementation MetalPipeline.SetBlendState/SetDepthTest/SetStencilTest and other state settings</li>
+      <li><strong>T4.3.9</strong> Implementation MetalPipeline.SetScissors/SetViewports: Viewport+scissor</li>
     </ul>
   </div>
   <div class="card">
-    <div class="card-title">4.4 同步与呈现 (1周)</div>
+    <div class="card-title">4.4 Synchronization and presentation (1 week)</div>
     <ul class="card-list">
-      <li><strong>T4.4.1</strong> 实现 CommandBuffer提交+等待：MTLCommandBuffer commit + waitUntilCompleted</li>
-      <li><strong>T4.4.2</strong> 实现 CreateSync/WaitSync：MTLEvent信号量模拟</li>
-      <li><strong>T4.4.3</strong> 实现 Presenter/Window：dxmt Presenter + CAMetalLayer集成</li>
-      <li><strong>T4.4.4</strong> 实现 ScreenCaptured 事件：帧缓冲→CGImage</li>
+      <li><strong>T4.4.1</strong> Implement CommandBuffer submission+wait: MTLCommandBuffer commit + waitUntilCompleted</li>
+      <li><strong>T4.4.2</strong> Implementation CreateSync/WaitSync: Semaphore emulation with MTLEvent</li>
+      <li><strong>T4.4.3</strong> Implementation Presenter/Window: dxmt Presenter + CAMetalLayer integration</li>
+      <li><strong>T4.4.4</strong> Implement the ScreenCaptured event: Framebuffer→CGImage</li>
     </ul>
-    <div class="alert alert-success" style="margin-top:8px;"><strong>P4出口准则：</strong>2D游戏（如Celeste/Shovel Knight类）可启动并渲染画面；无Metal API Validation错误。</div>
+    <div class="alert alert-success" style="margin-top:8px;"><strong>P4 exit criteria:</strong>2D games (such as Celeste/Shovel Knight and similar games) can boot and render frames; no Metal API Validation errors.</div>
   </div>
 </div>
 
-<!-- ===== 七、Phase 5: 命令映射 ===== -->
+<!-- ===== 7.Phase 5: Command mapping ===== -->
 <div class="section-header" style="margin-top:40px;">
-  <div class="section-title">七、Phase 5 · 命令映射与状态跟踪 <span class="tag tag-warning">3-4 周</span></div>
+  <div class="section-title">VII. Phase 5 · Command mapping and state tracking <span class="tag tag-warning">3-4 weeks</span></div>
 </div>
 
 <div class="card-grid">
   <div class="card">
-    <div class="card-title">5.1 Maxwell寄存器映射 (1-2周)</div>
+    <div class="card-title">5.1 Maxwell register mapping (1-2 weeks)</div>
     <ul class="card-list">
-      <li><strong>T5.1.1</strong> 基于 deko3d engine_3d.def 建立 Maxwell寄存器→Metal状态 映射表</li>
-      <li><strong>T5.1.2</strong> 用 envytools rnndb 补充 deko3d 未覆盖的寄存器</li>
-      <li><strong>T5.1.3</strong> 实现 NVN SetBlendState → Metal MTLRenderPipelineDescriptor.colorAttachments</li>
-      <li><strong>T5.1.4</strong> 实现 NVN SetDepthStencilState → Metal MTLDepthStencilState</li>
-      <li><strong>T5.1.5</strong> 实现 NVN SetRasterizerState → Metal 光栅化状态（FrontFace/CullMode/FillMode）</li>
-      <li><strong>T5.1.6</strong> 实现 NVN SetVertexArrayState → Metal MTLVertexDescriptor</li>
-      <li><strong>T5.1.7</strong> 实现 NVN SetViewport/SetScissor → Metal viewport + scissor</li>
+      <li><strong>T5.1.1</strong> Build a Maxwell register→Metal state mapping table based on deko3d engine_3d.def</li>
+      <li><strong>T5.1.2</strong> Use envytools rnndb to fill gaps in deko3d&#39;s register coverage</li>
+      <li><strong>T5.1.3</strong> Implement NVN SetBlendState → Metal MTLRenderPipelineDescriptor.colorAttachments</li>
+      <li><strong>T5.1.4</strong> Implement NVN SetDepthStencilState → Metal MTLDepthStencilState</li>
+      <li><strong>T5.1.5</strong> Implement NVN SetRasterizerState → Metal rasterization state (FrontFace/CullMode/FillMode)</li>
+      <li><strong>T5.1.6</strong> Implement NVN SetVertexArrayState → Metal MTLVertexDescriptor</li>
+      <li><strong>T5.1.7</strong> Implement NVN SetViewport/SetScissor → Metal viewport + scissor</li>
     </ul>
   </div>
   <div class="card">
-    <div class="card-title">5.2 计算着色器与数据传输 (1周)</div>
+    <div class="card-title">5.2 Compute shaders and data transfer (1 week)</div>
     <ul class="card-list">
-      <li><strong>T5.2.1</strong> 实现 MetalPipeline.DispatchCompute：MTLComputeCommandEncoder</li>
-      <li><strong>T5.2.2</strong> 实现 MetalPipeline.SetStorageBuffers：Compute Kernel资源绑定</li>
-      <li><strong>T5.2.3</strong> 实现 MetalPipeline.SetImage：Compute纹理读写绑定</li>
-      <li><strong>T5.2.4</strong> 实现 CopyBuffer：MTLBlitCommandEncoder数据拷贝</li>
-      <li><strong>T5.2.5</strong> 实现纹理数据上传/下载：Buffer→Texture, Texture→Buffer</li>
+      <li><strong>T5.2.1</strong> Implement MetalPipeline.DispatchCompute: MTLComputeCommandEncoder</li>
+      <li><strong>T5.2.2</strong> Implement MetalPipeline.SetStorageBuffers: Compute Kernel resource binding</li>
+      <li><strong>T5.2.3</strong> Implement MetalPipeline.SetImage: Compute texture read/write bindings</li>
+      <li><strong>T5.2.4</strong> Implement CopyBuffer: Copy data with MTLBlitCommandEncoder</li>
+      <li><strong>T5.2.5</strong> Implement texture data uploads/downloads: Buffer→Texture, Texture→Buffer</li>
     </ul>
   </div>
   <div class="card">
-    <div class="card-title">5.3 高级管线特性 (1周)</div>
+    <div class="card-title">5.3 Advanced pipeline features (1 week)</div>
     <ul class="card-list">
-      <li><strong>T5.3.1</strong> 实现几何着色器路径：Maxwell GS → GLSL → Slang（若支持）或 解构为Vertex+Compute</li>
-      <li><strong>T5.3.2</strong> 实现曲面细分路径：Maxwell Tess → Metal compute kernel + post-tessellation vertex</li>
-      <li><strong>T5.3.3</strong> 实现 Transform Feedback：MTLBuffer写入（或Compute Shader模拟）</li>
-      <li><strong>T5.3.4</strong> 实现 Indirect Draw：MTLIndirectCommandBuffer 或 手动indirect buffer解析</li>
-      <li><strong>T5.3.5</strong> 实现 Conditional Rendering：MTLCounterSampleBuffer条件判断</li>
+      <li><strong>T5.3.1</strong> Implement the geometry shader path: Maxwell GS → GLSL → Slang (if supported) or split into Vertex+Compute</li>
+      <li><strong>T5.3.2</strong> Implement the tessellation path: Maxwell Tess → Metal compute kernel + post-tessellation vertex</li>
+      <li><strong>T5.3.3</strong> Implement Transform Feedback: MTLBuffer writes (or Compute Shader emulation)</li>
+      <li><strong>T5.3.4</strong> Implement Indirect Draw: MTLIndirectCommandBuffer or manual indirect buffer parsing</li>
+      <li><strong>T5.3.5</strong> Implement Conditional Rendering: Evaluate conditions with MTLCounterSampleBuffer</li>
     </ul>
-    <div class="alert alert-success" style="margin-top:8px;"><strong>P5出口准则：</strong>简单的3D homebrew可以渲染（如Spacecraft demo）；所有IPipeline方法有实现（可能部分为stub）。</div>
+    <div class="alert alert-success" style="margin-top:8px;"><strong>P5 exit criteria:</strong>Simple 3D homebrew renders (e.g., Spacecraft demo); all IPipeline methods implemented (some may be stubs).</div>
   </div>
 </div>
 
-<!-- ===== 八、Phase 6: 测试体系 ===== -->
+<!-- ===== 8.Phase 6: Testing framework ===== -->
 <div class="section-header" style="margin-top:40px;">
-  <div class="section-title">八、Phase 6 · 测试与验证体系 <span class="tag tag-info">3-4 周</span></div>
-  <div class="section-sub">建立从单元到回归的完整测试金字塔，50+具体测试用例</div>
+  <div class="section-title">8. Phase 6 · Testing and validation framework <span class="tag tag-info">3-4 weeks</span></div>
+  <div class="section-sub">Build a complete test pyramid from unit to regression testing, with 50+ specific test cases</div>
 </div>
 
-<!-- 层级1: 单元测试 -->
-<p style="font-weight:600; margin:16px 0 8px; font-size:14px;">6.1 单元测试 — Maxwell指令解码 (≥20个测试)</p>
+<!-- Tier1: Unit tests -->
+<p style="font-weight:600; margin:16px 0 8px; font-size:14px;">6.1 Unit tests — Maxwell instruction decoding (≥20 tests)</p>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">UT-SHADER-001: 简单顶点着色器解码</div><div class="test-case-id">Maxwell → GLSL</div></div>
-  <div class="test-case-steps">输入:guest.data中提取的单一Maxwell顶点着色器（MVP×Position）。用Ryujinx Decoder解码→GLSL。用shader-compiler-rs独立解码→GLSL'。</div>
-  <div class="test-case-criteria">通过条件：两个解码器产生的GLSL语义等价（手动审查+glslangValidator验证）。</div>
-</div>
-
-<div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">UT-SHADER-002: 简单片段着色器解码</div><div class="test-case-id">Maxwell → GLSL</div></div>
-  <div class="test-case-steps">输入:单纹理采样片段着色器（tex+UV）。双路径解码验证。</div>
-  <div class="test-case-criteria">通过条件：GLSL语法正确；spirv-val通过。</div>
+  <div class="test-case-header"><div class="test-case-name">UT-SHADER-001: Simple vertex shader decoding</div><div class="test-case-id">Maxwell → GLSL</div></div>
+  <div class="test-case-steps">Input: A single Maxwell vertex shader extracted from guest.data (MVP×Position). Decode with the Ryujinx Decoder→GLSL. Decode independently with shader-compiler-rs→GLSL&#39;.</div>
+  <div class="test-case-criteria">Pass criteria: Both decoders produce semantically equivalent GLSL (manual review+glslangValidator validation).</div>
 </div>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">UT-SHADER-003: 含分支的着色器</div><div class="test-case-id">Maxwell → GLSL</div></div>
-  <div class="test-case-steps">测试if/else、switch、循环等控制流的解码准确性。</div>
-  <div class="test-case-criteria">控制流结构在GLSL中正确表达；分支条件保留。</div>
+  <div class="test-case-header"><div class="test-case-name">UT-SHADER-002: Simple fragment shader decoding</div><div class="test-case-id">Maxwell → GLSL</div></div>
+  <div class="test-case-steps">Input: Single-texture sampling fragment shader (tex+UV). Dual-path decoding validation.</div>
+  <div class="test-case-criteria">Pass criteria: Valid GLSL syntax; spirv-val passes.</div>
 </div>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">UT-SHADER-004: 多渲染目标(MRT)着色器</div><div class="test-case-id">Maxwell → GLSL</div></div>
-  <div class="test-case-steps">片段着色器输出到多个颜色附件。验证GLSL中layout(location=N)正确。</div>
-  <div class="test-case-criteria">MRT输出location映射正确。</div>
+  <div class="test-case-header"><div class="test-case-name">UT-SHADER-003: Shader with branches</div><div class="test-case-id">Maxwell → GLSL</div></div>
+  <div class="test-case-steps">Tests if/else, switch, loops, and other control flow constructs are decoded correctly.</div>
+  <div class="test-case-criteria">GLSL correctly represents control flow structures and preserves branch conditions.</div>
 </div>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">UT-SHADER-005: Compute Shader解码</div><div class="test-case-id">Maxwell Compute → GLSL</div></div>
-  <div class="test-case-steps">含shared memory和atomics的计算着色器。验证工作组大小、内存屏障。</div>
-  <div class="test-case-criteria">工作组大小保留；barrier()语义正确；atomics操作保留。</div>
+  <div class="test-case-header"><div class="test-case-name">UT-SHADER-004: Multiple render target (MRT) shader</div><div class="test-case-id">Maxwell → GLSL</div></div>
+  <div class="test-case-steps">Fragment shader output to multiple color attachments. Verify that layout(location=N) is correct in GLSL.</div>
+  <div class="test-case-criteria">Correct MRT output location mapping.</div>
 </div>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">UT-ISA-001~015: 逐指令解码测试</div><div class="test-case-id">Maxwell指令 → 结构化IR</div></div>
-  <div class="test-case-steps">测试15个常见Maxwell指令的解码：FADD, FMUL, FFMA, IADD, IMUL, SHL, SHR, LDG, STG, LDS, STS, ATOM, BAR, BRA, EXIT。</div>
-  <div class="test-case-criteria">每个指令的解码IR与envydis反汇编结果一致。</div>
-</div>
-
-<!-- 层级2: 着色器编译测试 -->
-<p style="font-weight:600; margin:16px 0 8px; font-size:14px;">6.2 着色器编译集成测试 (≥10个测试)</p>
-
-<div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">IT-COMPILE-001: Path A端到端编译</div><div class="test-case-id">GLSL → Slang → DXIL → MSC → metallib</div></div>
-  <div class="test-case-steps">10个真实游戏顶点着色器通过Path A编译。验证metallib可被MTLLibrary加载。</div>
-  <div class="test-case-criteria">≥8/10着色器编译成功；MTLLibrary加载无错误。</div>
+  <div class="test-case-header"><div class="test-case-name">UT-SHADER-005: Compute Shader decoding</div><div class="test-case-id">Maxwell Compute → GLSL</div></div>
+  <div class="test-case-steps">Compute shader with shared memory and atomics. Verify workgroup size and memory barriers.</div>
+  <div class="test-case-criteria">Workgroup size preserved;barrier()Correct semantics;atomicsOperation preserved.</div>
 </div>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">IT-COMPILE-002: Path C端到端编译</div><div class="test-case-id">GLSL → SPIR-V → SPIRV-Cross → MSL → metallib</div></div>
-  <div class="test-case-steps">同10个着色器通过Path C编译。</div>
-  <div class="test-case-criteria">≥9/10着色器编译成功（SPIRV-Cross更成熟）。</div>
+  <div class="test-case-header"><div class="test-case-name">UT-ISA-001~015: Per-instruction decoding tests</div><div class="test-case-id">Maxwell instructions → Structured IR</div></div>
+  <div class="test-case-steps">Test decoding of 15 common Maxwell instructions: FADD, FMUL, FFMA, IADD, IMUL, SHL, SHR, LDG, STG, LDS, STS, ATOM, BAR, BRA, EXIT.</div>
+  <div class="test-case-criteria">The decoded IR for each instruction matches the envydis disassembly.</div>
+</div>
+
+<!-- Tier2: Shader compilation tests -->
+<p style="font-weight:600; margin:16px 0 8px; font-size:14px;">6.2 Shader compilation integration tests (≥10 tests)</p>
+
+<div class="test-case">
+  <div class="test-case-header"><div class="test-case-name">IT-COMPILE-001: Path A end-to-end compilation</div><div class="test-case-id">GLSL → Slang → DXIL → MSC → metallib</div></div>
+  <div class="test-case-steps">10 vertex shaders from real games compile via Path A. Verify that MTLLibrary can load metallib.</div>
+  <div class="test-case-criteria">≥8/10 Shader compiles successfully; MTLLibrary loads without errors.</div>
 </div>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">IT-COMPILE-003: 回退逻辑验证</div><div class="test-case-id">Path A失败→自动Path C</div></div>
-  <div class="test-case-steps">故意构造Path A失败的场景（如unsupported DXIL intrinsic），验证自动回退到Path C。</div>
-  <div class="test-case-criteria">回退在100ms内完成；最终metallib可用。</div>
+  <div class="test-case-header"><div class="test-case-name">IT-COMPILE-002: Path C end-to-end compilation</div><div class="test-case-id">GLSL → SPIR-V → SPIRV-Cross → MSL → metallib</div></div>
+  <div class="test-case-steps">Compile the same 10 shaders through Path C.</div>
+  <div class="test-case-criteria">≥9/10 Shader compiles successfully (SPIRV-Cross is more mature).</div>
 </div>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">IT-COMPILE-004: 着色器缓存命中</div><div class="test-case-id">磁盘缓存→加载</div></div>
-  <div class="test-case-steps">首次编译后缓存metallib；第二次直接加载缓存；比较加载时间。</div>
-  <div class="test-case-criteria">缓存加载时间 ＜ 首次编译时间的10%。</div>
+  <div class="test-case-header"><div class="test-case-name">IT-COMPILE-003: Fallback logic validation</div><div class="test-case-id">Path A fails→automatically switch to Path C</div></div>
+  <div class="test-case-steps">Deliberately trigger a Path A failure (e.g., unsupported DXIL intrinsic) and verify automatic fallback to Path C.</div>
+  <div class="test-case-criteria">Fallback completes within 100ms; the resulting metallib is usable.</div>
 </div>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">IT-COMPILE-005: 跨阶段着色器优化验证</div><div class="test-case-id">spirv-opt → DXIL</div></div>
-  <div class="test-case-steps">Path D：GLSL→SPIR-V→spirv-opt (EliminateDeadInputComponents)→DXIL→MSC。验证优化后功能不变。</div>
-  <div class="test-case-criteria">优化后渲染结果与未优化一致；编译后二进制更小。</div>
-</div>
-
-<!-- 层级3: Metal管线测试 -->
-<p style="font-weight:600; margin:16px 0 8px; font-size:14px;">6.3 Metal管线集成测试 (≥10个测试)</p>
-
-<div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">IT-PIPE-001: 基础Draw调用</div><div class="test-case-id">MetalPipeline.Draw</div></div>
-  <div class="test-case-steps">创建三角形顶点缓冲+着色器→SetVertexBuffers→SetProgram→Draw(3)→Present。用Metal Debugger验证draw call。</div>
-  <div class="test-case-criteria">Metal Debugger捕获到1个draw call；帧缓冲非空；无Validation错误。</div>
+  <div class="test-case-header"><div class="test-case-name">IT-COMPILE-004: Shader cache hit</div><div class="test-case-id">Disk cache→load</div></div>
+  <div class="test-case-steps">Cache metallib after the first compilation, load directly from the cache on the second run, and compare load times.</div>
+  <div class="test-case-criteria">Cache load time &lt; 10% of initial compilation time.</div>
 </div>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">IT-PIPE-002: 纹理Draw调用</div><div class="test-case-id">MetalPipeline.DrawIndexed</div></div>
-  <div class="test-case-steps">四边形+纹理→SetTextureAndSampler→DrawIndexed。验证纹理渲染。</div>
-  <div class="test-case-criteria">渲染结果与参考PNG逐像素差异 ＜ 1%。</div>
+  <div class="test-case-header"><div class="test-case-name">IT-COMPILE-005: Cross-stage shader optimization validation</div><div class="test-case-id">spirv-opt → DXIL</div></div>
+  <div class="test-case-steps">Path D:GLSL→SPIR-V→spirv-opt (EliminateDeadInputComponents)→DXIL→MSC. Verify that optimization preserves behavior.</div>
+  <div class="test-case-criteria">Optimized rendering matches unoptimized output; smaller compiled binary.</div>
+</div>
+
+<!-- Tier3: MetalPipeline tests -->
+<p style="font-weight:600; margin:16px 0 8px; font-size:14px;">6.3 Metal pipeline integration tests (≥10 tests)</p>
+
+<div class="test-case">
+  <div class="test-case-header"><div class="test-case-name">IT-PIPE-001: Basic Draw call</div><div class="test-case-id">MetalPipeline.Draw</div></div>
+  <div class="test-case-steps">Create a triangle vertex buffer+Shader→SetVertexBuffers→SetProgram→Draw(3)→Present. Verify the draw call with Metal Debugger.</div>
+  <div class="test-case-criteria">Metal Debugger captures 1 draw call; framebuffer is nonempty; no Validation errors.</div>
 </div>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">IT-PIPE-003: MRT渲染</div><div class="test-case-id">多Render Target</div></div>
-  <div class="test-case-steps">片段着色器输出到3个颜色附件。验证每个附件内容正确。</div>
-  <div class="test-case-criteria">3个附件内容均与预期匹配。</div>
+  <div class="test-case-header"><div class="test-case-name">IT-PIPE-002: Textured Draw call</div><div class="test-case-id">MetalPipeline.DrawIndexed</div></div>
+  <div class="test-case-steps">Quad+texture→SetTextureAndSampler→DrawIndexed. Verify texture rendering.</div>
+  <div class="test-case-criteria">Pixel-by-pixel difference between the rendered output and reference PNG &lt; 1%.</div>
+</div>
+
+<div class="test-case">
+  <div class="test-case-header"><div class="test-case-name">IT-PIPE-003: MRT rendering</div><div class="test-case-id">Multiple Render Targets</div></div>
+  <div class="test-case-steps">Fragment shader outputs to 3 color attachments. Verify the contents of each attachment.</div>
+  <div class="test-case-criteria">Contents of all 3 attachments match expectations.</div>
 </div>
 
 <div class="test-case">
   <div class="test-case-header"><div class="test-case-name">IT-PIPE-004: Compute Dispatch</div><div class="test-case-id">MetalPipeline.DispatchCompute</div></div>
-  <div class="test-case-steps">计算着色器填充缓冲区→读回验证。验证threadgroup大小、内存屏障。</div>
-  <div class="test-case-criteria">缓冲区每个元素值符合预期。</div>
+  <div class="test-case-steps">Fill a buffer with a compute shader→read back and verify. Verify threadgroup size and memory barriers.</div>
+  <div class="test-case-criteria">Each buffer element has the expected value.</div>
 </div>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">IT-PIPE-005: 同步正确性</div><div class="test-case-id">WaitSync + Fence</div></div>
-  <div class="test-case-steps">A→Sync→B→WaitSync→C。验证C仅在A和B完成后执行。</div>
-  <div class="test-case-criteria">GPU时间线验证操作顺序正确。</div>
+  <div class="test-case-header"><div class="test-case-name">IT-PIPE-005: Synchronization correctness</div><div class="test-case-id">WaitSync + Fence</div></div>
+  <div class="test-case-steps">A→Sync→B→WaitSync→C. Verify that C runs only after A and B complete.</div>
+  <div class="test-case-criteria">Verify correct operation order on the GPU timeline.</div>
 </div>
 
-<!-- 层级4: 回归测试 -->
-<p style="font-weight:600; margin:16px 0 8px; font-size:14px;">6.4 回归测试与自动化 (≥10个测试)</p>
+<!-- Tier4: Regression testing -->
+<p style="font-weight:600; margin:16px 0 8px; font-size:14px;">6.4 Regression testing and automation (≥10 tests)</p>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">REG-001~005: Demo回归</div><div class="test-case-id">Demo D1-D5逐帧对比</div></div>
-  <div class="test-case-steps">每次代码提交后自动运行D1-D5 Demo，捕获帧缓冲，与上一次提交的帧缓冲做像素差异。</div>
-  <div class="test-case-criteria">差异像素数 ＜ 0.1%；CI自动报告差异。</div>
-</div>
-
-<div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">REG-006~010: Game Shader回归</div><div class="test-case-id">真实游戏着色器编译</div></div>
-  <div class="test-case-steps">从20个游戏各取1个代表性着色器。提交后自动编译所有20个，验证metallib可加载。</div>
-  <div class="test-case-criteria">≥90%着色器编译成功；回归时成功率不下降。</div>
+  <div class="test-case-header"><div class="test-case-name">REG-001~005: Demo regression tests</div><div class="test-case-id">Frame-by-frame comparison of Demo D1-D5</div></div>
+  <div class="test-case-steps">After each code commit, automatically run D1-D5 Demos, capture the framebuffer, and compare pixels against the previous commit&#39;s framebuffer.</div>
+  <div class="test-case-criteria">Differing pixels &lt; 0.1%, with CI automatically reporting differences.</div>
 </div>
 
 <div class="test-case">
-  <div class="test-case-header"><div class="test-case-name">REG-011: 性能回归</div><div class="test-case-id">Benchmark Suite</div></div>
-  <div class="test-case-steps">Demo D8复杂场景帧时间基准：GPU时间≤16ms（60fps）、编译时间≤50ms/着色器。</div>
-  <div class="test-case-criteria">帧时间和编译时间不超过基准的110%。</div>
+  <div class="test-case-header"><div class="test-case-name">REG-006~010: Game Shader regression tests</div><div class="test-case-id">Real game shader compilation</div></div>
+  <div class="test-case-steps">Select 1 representative shader from each of 20 games. Automatically compile all 20 after each commit and verify that metallib loads.</div>
+  <div class="test-case-criteria">≥90% of shaders compile successfully. The success rate must hold during regression testing.</div>
 </div>
 
-<!-- ===== 九、Phase 7-9 ===== -->
+<div class="test-case">
+  <div class="test-case-header"><div class="test-case-name">REG-011: Performance regression</div><div class="test-case-id">Benchmark Suite</div></div>
+  <div class="test-case-steps">Demo D8 complex scene frame time benchmark: GPU time≤16ms (60fps), compilation time≤50ms/shader.</div>
+  <div class="test-case-criteria">Frame time and compilation time must not exceed 110% of the baseline.</div>
+</div>
+
+<!-- ===== 9.Phase 7-9 ===== -->
 <div class="section-header" style="margin-top:40px;">
-  <div class="section-title">九、Phase 7–9 · 优化、兼容、发布</div>
+  <div class="section-title">9. Phase 7–9 · Optimization, compatibility, release</div>
 </div>
 
 <div class="card-grid">
   <div class="card">
-    <div class="card-title">Phase 7: 性能优化与MetalFX <span class="tag tag-warning">3-4周</span></div>
+    <div class="card-title">Phase 7: Performance optimization and MetalFX <span class="tag tag-warning">3-4 weeks</span></div>
     <ul class="card-list">
-      <li>T7.1 集成 MetalFX Upscaling：720p内部分辨率→1440p/4K输出</li>
-      <li>T7.2 集成 MetalFX Frame Interpolation：原生30fps→感知60fps</li>
-      <li>T7.3 GPU Trace 性能剖析：定位瓶颈（ALU/带宽/同步）</li>
-      <li>T7.4 Argument Buffers优化：批量资源绑定，减少CPU开销</li>
-      <li>T7.5 着色器编译预热：游戏启动时预编译已知着色器</li>
-      <li>T7.6 异步编译管线：借鉴DXVK模式，后台线程编译</li>
-      <li>T7.7 内存优化：MTLStorageModeShared vs Managed 策略</li>
-      <li><strong>出口准则：</strong>D8 Demo ≥60fps；3D游戏 ≥30fps (M1)</li>
+      <li>T7.1 Integrate MetalFX Upscaling: 720p internal resolution→1440p/4K Output</li>
+      <li>T7.2 Integrate MetalFX Frame Interpolation: Native 30fps→perceived 60fps</li>
+      <li>T7.3 GPU Trace performance profiling: Identify bottlenecks (ALU/bandwidth/synchronization)</li>
+      <li>T7.4 Argument Buffers optimization: Bind resources in batches to reduce CPU overhead</li>
+      <li>T7.5 Shader compilation warm-up: Precompile known shaders at game startup</li>
+      <li>T7.6 Asynchronous compilation pipeline: Follow the DXVK model and compile on background threads</li>
+      <li>T7.7 Memory optimization: MTLStorageModeShared vs Managed strategy</li>
+      <li><strong>Exit criteria:</strong>D8 Demo ≥60fps; 3D games ≥30fps (M1)</li>
     </ul>
   </div>
   <div class="card">
-    <div class="card-title">Phase 8: 兼容性修复 <span class="tag tag-warning">3-4周</span></div>
+    <div class="card-title">Phase 8: Compatibility fixes <span class="tag tag-warning">3-4 weeks</span></div>
     <ul class="card-list">
-      <li>T8.1 建立Game Compatibility Tracker：20款游戏清单</li>
-      <li>T8.2 逐游戏测试：可启动→可渲染→可玩→完美</li>
-      <li>T8.3 按优先级修复：崩溃＞渲染错误＞性能问题＞小瑕疵</li>
-      <li>T8.4 几何/曲面细分着色器兼容修复</li>
-      <li>T8.5 像素格式兼容修复（Maxwell→MTLPixelFormat边缘情况）</li>
-      <li>T8.6 纹理压缩格式支持：ASTC/BCn/ETC2映射</li>
-      <li><strong>出口准则：</strong>Top 20游戏中≥15可玩</li>
+      <li>T8.1 Set up Game Compatibility Tracker: List of 20 games</li>
+      <li>T8.2 Per-game testing: Boots→Renders→Playable→Perfect</li>
+      <li>T8.3 Fix in priority order: crashes &gt; rendering errors &gt; performance issues &gt; minor glitches</li>
+      <li>T8.4 Geometry/tessellation shader compatibility fixes</li>
+      <li>T8.5 Pixel format compatibility fixes (Maxwell→MTLPixelFormat edge cases)</li>
+      <li>T8.6 Texture compression format support: ASTC/BCn/ETC2 Mapping</li>
+      <li><strong>Exit criteria:</strong>≥15 of the Top 20 games playable</li>
     </ul>
   </div>
   <div class="card">
-    <div class="card-title">Phase 9: 发布准备 <span class="tag tag-info">1-2周</span></div>
+    <div class="card-title">Phase 9: Release preparation <span class="tag tag-info">1-2 weeks</span></div>
     <ul class="card-list">
-      <li>T9.1 macOS原生启动器：SwiftUI窗口 + Metal后端选择</li>
-      <li>T9.2 CI/CD流水线：自动构建+自动测试+自动发布</li>
-      <li>T9.3 用户文档：安装指南、游戏兼容列表、FAQ</li>
-      <li>T9.4 开发者文档：架构说明、贡献指南、API文档</li>
-      <li>T9.5 libmetalirconverter 许可确认：可否随发行版分发</li>
-      <li>T9.6 Public Beta发布 + 反馈收集渠道</li>
+      <li>T9.1 Native macOS launcher: SwiftUI window + Metal backend selection</li>
+      <li>T9.2 CI/CD Pipeline: Automated builds+automated tests+automated releases</li>
+      <li>T9.3 User documentation: Installation guide, game compatibility list, FAQ</li>
+      <li>T9.4 Developer documentation: Architecture overview, contribution guide, API documentation</li>
+      <li>T9.5 Verify the libmetalirconverter license: Can it be bundled with the release?</li>
+      <li>T9.6 Public Beta release + feedback channels</li>
     </ul>
   </div>
 </div>
 
-<!-- ===== 十、测试金字塔总览 ===== -->
+<!-- ===== X. Test pyramid overview ===== -->
 <div class="section-header" style="margin-top:40px;">
-  <div class="section-title">十、测试金字塔总览</div>
+  <div class="section-title">X. Test pyramid overview</div>
 </div>
 
 <div class="card-grid">
   <div class="card">
-    <div class="card-title">L1: 单元测试 (≥25个)</div>
+    <div class="card-title">L1: Unit tests (≥25)</div>
     <table style="font-size:11px; width:100%;">
-      <thead><tr><th>类别</th><th>数量</th><th>工具</th></tr></thead>
+      <thead><tr><th>Category</th><th>Count</th><th>Tools</th></tr></thead>
       <tbody>
-        <tr><td>Maxwell指令解码</td><td>15</td><td>envydis交叉验证</td></tr>
-        <tr><td>Maxwell着色器解码</td><td>5</td><td>shader-compiler-rs交叉验证</td></tr>
-        <tr><td>像素格式映射</td><td>5</td><td>单元测试枚举所有格式</td></tr>
+        <tr><td>Maxwell instruction decoding</td><td>15</td><td>Cross-validation with envydis</td></tr>
+        <tr><td>Maxwell shader decoding</td><td>5</td><td>shader-compiler-rs cross-validation</td></tr>
+        <tr><td>Pixel format mapping</td><td>5</td><td>Unit tests enumerate all formats</td></tr>
       </tbody>
     </table>
   </div>
   <div class="card">
-    <div class="card-title">L2: 着色器编译测试 (≥10个)</div>
+    <div class="card-title">L2: Shader compilation tests (≥10)</div>
     <table style="font-size:11px; width:100%;">
-      <thead><tr><th>类别</th><th>数量</th><th>工具</th></tr></thead>
+      <thead><tr><th>Category</th><th>Count</th><th>Tools</th></tr></thead>
       <tbody>
-        <tr><td>Path A/B/C/D端到端</td><td>4</td><td>spirv-val + xcrun metal</td></tr>
-        <tr><td>回退逻辑</td><td>2</td><td>模拟失败场景</td></tr>
-        <tr><td>缓存/优化</td><td>4</td><td>spirv-opt + 时间测量</td></tr>
+        <tr><td>Path A/B/C/D End-to-end</td><td>4</td><td>spirv-val + xcrun metal</td></tr>
+        <tr><td>Fallback logic</td><td>2</td><td>Simulate failure scenarios</td></tr>
+        <tr><td>Caching/optimization</td><td>4</td><td>spirv-opt + timing</td></tr>
       </tbody>
     </table>
   </div>
   <div class="card">
-    <div class="card-title">L3: Metal管线测试 (≥10个)</div>
+    <div class="card-title">L3: Metal pipeline tests (≥10)</div>
     <table style="font-size:11px; width:100%;">
-      <thead><tr><th>类别</th><th>数量</th><th>工具</th></tr></thead>
+      <thead><tr><th>Category</th><th>Count</th><th>Tools</th></tr></thead>
       <tbody>
-        <tr><td>基础Draw/MRT/Compute</td><td>5</td><td>Metal Debugger</td></tr>
-        <tr><td>同步/资源管理</td><td>3</td><td>GPU Trace Timeline</td></tr>
+        <tr><td>Basic Draw/MRT/Compute</td><td>5</td><td>Metal Debugger</td></tr>
+        <tr><td>Synchronization/resource management</td><td>3</td><td>GPU Trace Timeline</td></tr>
         <tr><td>Indirect/Conditional</td><td>2</td><td>MTLValidation</td></tr>
       </tbody>
     </table>
   </div>
   <div class="card">
-    <div class="card-title">L4: 回归测试 (≥10个)</div>
+    <div class="card-title">L4: Regression tests (≥10)</div>
     <table style="font-size:11px; width:100%;">
-      <thead><tr><th>类别</th><th>数量</th><th>工具</th></tr></thead>
+      <thead><tr><th>Category</th><th>Count</th><th>Tools</th></tr></thead>
       <tbody>
-        <tr><td>Demo帧缓冲对比</td><td>5</td><td>pixel-diff</td></tr>
-        <tr><td>Game Shader编译</td><td>3</td><td>CI自动化</td></tr>
-        <tr><td>性能基准</td><td>2</td><td>GFXReconstruct</td></tr>
+        <tr><td>Demo framebuffer comparison</td><td>5</td><td>pixel-diff</td></tr>
+        <tr><td>Game Shader compilation</td><td>3</td><td>CI automation</td></tr>
+        <tr><td>Performance benchmarks</td><td>2</td><td>GFXReconstruct</td></tr>
       </tbody>
     </table>
   </div>
 </div>
 
-<!-- ===== 十一、完整项目结构 ===== -->
+<!-- ===== 11. Complete project structure ===== -->
 <div class="section-header" style="margin-top:40px;">
-  <div class="section-title">十一、最终项目目录结构</div>
+  <div class="section-title">XI. Final project directory structure</div>
 </div>
 
 <div class="code-block">switch-metal-backend/
-├── demos/                          ← Phase 2: 8个渐进式Demo
+├── demos/                          ← Phase 2: 8 progressive Demos
 │   ├── d1_hello_triangle/
 │   ├── d2_textured_quad/
 │   ├── d3_multi_texture/
@@ -773,7 +773,7 @@ $ ./tools-verify.sh
 │   ├── d7_gpu_driven/
 │   └── d8_complex_showcase/
 │
-├── tools/                          ← Phase 0-1: 验证脚本
+├── tools/                          ← Phase 0-1: Verification scripts
 │   ├── tools-verify.sh
 │   ├── test_slang_dxil.sh
 │   ├── test_slang_msl.sh
@@ -784,11 +784,11 @@ $ ./tools-verify.sh
 │
 ├── ryubing/                        ← Phase 3: Forked Ryubing
 │   └── src/
-│       └── Ryujinx.Graphics.Metal/ ← 我们的Metal后端
-│           ├── MetalRenderer.cs       (IRenderer实现)
-│           ├── MetalPipeline.cs       (IPipeline实现)
-│           ├── MetalDevice.cs         (MTLDevice封装)
-│           ├── MetalShaderCompiler.cs (Slang+MSC集成)
+│       └── Ryujinx.Graphics.Metal/ ← Our Metal backend
+│           ├── MetalRenderer.cs       (IRenderer implementation)
+│           ├── MetalPipeline.cs       (IPipeline implementation)
+│           ├── MetalDevice.cs         (MTLDevice wrapper)
+│           ├── MetalShaderCompiler.cs (Slang+MSCIntegration)
 │           ├── MetalBuffer.cs
 │           ├── MetalTexture.cs
 │           ├── MetalSampler.cs
@@ -796,9 +796,9 @@ $ ./tools-verify.sh
 │           ├── MetalFormatTable.cs    (Maxwell↔MTLPixelFormat)
 │           └── Native/
 │               ├── MetalNative.cs     (C# P/Invoke)
-│               └── libmetal_bridge/   (metal-cpp C++层)
+│               └── libmetal_bridge/   (metal-cpp C++ layer)
 │
-├── dxmt/                           ← Phase 4: 提取的dxmt模块
+├── dxmt/                           ← Phase 4: Extracted dxmt modules
 │   └── metal/
 │       ├── Device.cpp
 │       ├── Queue.cpp
@@ -806,7 +806,7 @@ $ ./tools-verify.sh
 │       ├── Texture.cpp
 │       └── Presenter.cpp
 │
-├── tests/                          ← Phase 6: 测试套件
+├── tests/                          ← Phase 6: Test suite
 │   ├── unit/
 │   │   ├── test_maxwell_decode.py
 │   │   └── test_pixel_format.py
@@ -826,27 +826,27 @@ $ ./tools-verify.sh
 │   ├── build.yml
 │   └── test.yml
 │
-└── Makefile                       ← 顶层构建入口</div>
+└── Makefile                       ← Top-level build entry point</div>
 
-<!-- ===== 十二、总结 ===== -->
+<!-- ===== XII. Summary ===== -->
 <div class="section-header" style="margin-top:40px;">
-  <div class="section-title">十二、总结：v7.0 关键改进</div>
+  <div class="section-title">12. Summary: Key improvements in v7.0</div>
 </div>
 
 <div class="metrics">
-  <div class="metric-card"><div class="metric-label">实施阶段</div><div class="metric-value">4→10</div><div class="metric-delta">颗粒度从粗到细</div></div>
-  <div class="metric-card"><div class="metric-label">渲染验证</div><div class="metric-value">0→8级</div><div class="metric-delta">三角形→复杂演示</div></div>
-  <div class="metric-card"><div class="metric-label">测试用例</div><div class="metric-value">≈5→50+</div><div class="metric-delta">抽象→具体可执行</div></div>
-  <div class="metric-card"><div class="metric-label">Ryubing集成</div><div class="metric-value">Phase 3</div><div class="metric-delta">从缺席→核心阶段</div></div>
+  <div class="metric-card"><div class="metric-label">Implementation phases</div><div class="metric-value">4→10</div><div class="metric-delta">From coarse to fine granularity</div></div>
+  <div class="metric-card"><div class="metric-label">Rendering validation</div><div class="metric-value">Levels 0→8</div><div class="metric-delta">Triangle→complex demos</div></div>
+  <div class="metric-card"><div class="metric-label">Test cases</div><div class="metric-value">≈5→50+</div><div class="metric-delta">Abstract→concrete and actionable</div></div>
+  <div class="metric-card"><div class="metric-label">Ryubing integration</div><div class="metric-value">Phase 3</div><div class="metric-delta">Absent→core phase</div></div>
 </div>
 
 <div class="alert alert-success" style="margin-top:20px;">
-  <strong>v7.0 核心改进总结</strong><br><br>
-  ① <strong>阶段从4个扩展到10个</strong>——P0(环境)→P1(着色器验证)→P2(渐进Demo)→P3(Ryubing集成)→P4(核心后端)→P5(命令映射)→P6(测试体系)→P7(性能优化)→P8(兼容性)→P9(发布)，每个阶段有入口准则、任务清单和出口准则。<br><br>
-  ② <strong>新增8级渐进式渲染Demo</strong>——从Hello Triangle开始，逐步叠加纹理(3级)、光照(2级)、高级技术(GPU驱动/后处理)，最终到D8复杂演示程序(PBR+阴影+粒子+后处理)。每个Demo独立可运行，是Metal能力的线性验证。<br><br>
-  ③ <strong>50+具体测试用例</strong>——分为4层金字塔：L1单元(指令解码/格式映射)、L2着色器编译(5条路径/回退/缓存)、L3管线集成(Draw/MRT/Compute/Sync)、L4回归(帧缓冲对比/性能基准)。每个用例有明确的输入、步骤和通过条件。<br><br>
-  ④ <strong>Ryubing集成路径明确</strong>——Phase 3专门用于Fork、创建Ryujinx.Graphics.Metal项目、实现IRenderer+IPipeline骨架。基于真实源码分析的接口映射表。<br><br>
-  ⑤ <strong>完整项目目录结构</strong>——demos/ + tools/ + ryubing/ + dxmt/ + tests/ + docs/ + ci/，可直接用作仓库初始化模板。
+  <strong>Summary of key v7.0 improvements</strong><br><br>
+  ① <strong>Expanded from 4 phases to 10</strong>——P0 (environment)→P1 (shader verification)→P2 (progressive Demos)→P3 (Ryubing integration)→P4 (core backend)→P5 (command mapping)→P6 (test infrastructure)→P7 (performance optimization)→P8 (compatibility)→P9 (release), each phase with entry criteria, a task list, and exit criteria.<br><br>
+  ② <strong>Added 8 levels of incremental rendering Demos</strong>—Start with Hello Triangle, progressively add textures (3 levels), lighting (2 levels), and advanced techniques (GPU-driven rendering/post-processing), culminating in the D8 complex demo (PBR+shadows+particles+post-processing). Each demo runs independently and verifies Metal capabilities step by step.<br><br>
+  ③ <strong>50+ specific test cases</strong>—organized as a 4-tier pyramid: L1 unit tests (instruction decoding/format mapping), L2 shader compilation (5 paths/fallback/caching), L3 pipeline integration (Draw/MRT/Compute/Sync), L4 regression (framebuffer comparison/performance benchmarks). Each test case has explicit inputs, steps, and pass criteria.<br><br>
+  ④ <strong>Clear Ryubing integration path</strong>—Phase 3 is dedicated to the Fork, creating the Ryujinx.Graphics.Metal project, and implementing the IRenderer+IPipeline skeleton. Interface mapping table based on actual source code analysis.<br><br>
+  ⑤ <strong>Complete project directory structure</strong>——demos/ + tools/ + ryubing/ + dxmt/ + tests/ + docs/ + ci/, ready to use as a repository initialization template.
 </div>
 
 </div>
@@ -861,13 +861,13 @@ $ ./tools-verify.sh
       <div class="footer-sublabel">Native Metal Backend for Nintendo Switch Emulators · v7.0 · 10-Phase Execution Plan</div>
     </div>
     <div class="footer-meta">
-      <div><div style="font-weight:600;font-size:13px;">阶段</div><div style="font-size:12px;color:var(--text-secondary);">10阶段 / 28-41周</div></div>
-      <div><div style="font-weight:600;font-size:13px;">测试</div><div style="font-size:12px;color:var(--text-secondary);">4层 50+用例</div></div>
+      <div><div style="font-weight:600;font-size:13px;">Phase</div><div style="font-size:12px;color:var(--text-secondary);">10 phases / 28-41 weeks</div></div>
+      <div><div style="font-weight:600;font-size:13px;">Tests</div><div style="font-size:12px;color:var(--text-secondary);">4 layers, 50+ cases</div></div>
     </div>
   </div>
   <div class="footer-divider"></div>
   <div class="footer-bottom">
-    <div>生成日期：2026-06-11 · 基于Ryubing源码分析 · 颗粒度到周级别</div>
+    <div>Generated: 2026-06-11 · Based on Ryubing source analysis · Weekly granularity</div>
     <div>Generated by <a href="https://allyhub.com" target="_blank" style="color:var(--text-secondary);">AllyHub AI</a></div>
   </div>
 </footer>

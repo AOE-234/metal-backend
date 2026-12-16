@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Switch Metal 后端 v5.0 — Metal Shader Converter 整合分析</title>
+<title>Switch Metal backend v5.0 — Metal Shader Converter integration analysis</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=Noto+Serif:wght@500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -144,85 +144,85 @@ tr.row-highlight { background:rgba(143,106,175,0.05); }
 <!-- Hero -->
 <div class="hero">
   <div class="hero-content">
-    <p class="hero-eyebrow">技术调研报告 v5.0 · 2026 年 6 月 · 🆕 Metal Shader Converter 整合</p>
-    <h1 class="hero-title">Apple Metal Shader Converter<br>对项目的提升与嵌入方案</h1>
+    <p class="hero-eyebrow">Technical research report v5.0 · June 2026 · 🆕 Metal Shader Converter integration</p>
+    <h1 class="hero-title">Apple Metal Shader Converter<br>Project benefits and integration plan</h1>
     <p class="hero-subtitle">
-      Metal Shader Converter（已安装）是 Apple 官方的 DXIL→Metal IR 转换器。它与 Slang 配合形成"双保险"着色器翻译管线，显著降低 Slang 实验性 Metal 后端的风险。
+      Metal Shader Converter (installed) is Apple&#39;s official DXIL→Metal IR converter. Together with Slang, it provides a redundant shader translation pipeline that substantially reduces the risks of Slang&#39;s experimental Metal backend.
     </p>
     <hr class="hero-divider">
     <div class="hero-stats">
-      <div><div class="hero-stat-value">v4.0</div><div class="hero-stat-label">MSC 当前版本</div></div>
-      <div><div class="hero-stat-value">SM 6.6</div><div class="hero-stat-label">支持的最高 Shader Model</div></div>
-      <div><div class="hero-stat-value">85→95%</div><div class="hero-stat-label">成功率提升</div></div>
+      <div><div class="hero-stat-value">v4.0</div><div class="hero-stat-label">Current MSC version</div></div>
+      <div><div class="hero-stat-value">SM 6.6</div><div class="hero-stat-label">Highest supported Shader Model</div></div>
+      <div><div class="hero-stat-value">85→95%</div><div class="hero-stat-label">Higher success rate</div></div>
     </div>
   </div>
 </div>
 
 <!-- Section 1: What is MSC -->
 <div class="section-apple">
-  <h2 class="section-title">一、Metal Shader Converter 是什么</h2>
-  <p class="section-subtitle"><a href="https://developer.apple.com/metal/shader-converter/" target="_blank">developer.apple.com/metal/shader-converter/</a> · 已安装在本地</p>
+  <h2 class="section-title">1. What is Metal Shader Converter</h2>
+  <p class="section-subtitle"><a href="https://developer.apple.com/metal/shader-converter/" target="_blank">developer.apple.com/metal/shader-converter/</a> · Installed locally</p>
   <hr class="section-rule">
 
   <div class="card-grid">
     <div class="card">
-      <div class="card-title"><span class="pill pill-apple">Apple</span> 核心能力</div>
+      <div class="card-title"><span class="pill pill-apple">Apple</span> Core capabilities</div>
       <div class="card-body" style="font-size:13px;">
-        <strong>Metal Shader Converter (MSC)</strong> 是 Apple 官方的着色器中间表示转换器。
+        <strong>Metal Shader Converter (MSC)</strong> is Apple&#39;s official shader intermediate representation converter.
         <br><br>
-        <strong>输入：</strong>DXIL（DirectX Intermediate Language，基于 LLVM IR 字节码）
-        <br><strong>输出：</strong>Metal IR → <code>.metallib</code>（可直接加载到 Metal GPU）
+        <strong>Input:</strong>DXIL (DirectX Intermediate Language, based on LLVM IR bytecode)
+        <br><strong>Output:</strong>Metal IR → <code>.metallib</code>(can be loaded directly onto a Metal GPU)
         <br><br>
-        <strong>支持范围：</strong>SM 6.0-6.6（Wave Intrinsics、64-bit Integer、Ray Tracing、Mesh/Amplification Shader、Dynamic Resources）
+        <strong>Scope of support:</strong>SM 6.0-6.6(Wave Intrinsics,64-bit Integer,Ray Tracing, Mesh/Amplification Shader,Dynamic Resources)
         <br><br>
-        <strong>提供形式：</strong>
-        <br>• CLI 工具：<code>metal-shaderconverter</code>
-        <br>• C 动态库：<code>libmetalirconverter</code>（可嵌入 C/C++/ObjC/Swift 代码）
+        <strong>Available as:</strong>
+        <br>• CLI tool:<code>metal-shaderconverter</code>
+        <br>• C dynamic library:<code>libmetalirconverter</code>(Can be embedded in C/C++/ObjC/Swift code)
       </div>
     </div>
     <div class="card">
-      <div class="card-title">📋 版本演进</div>
+      <div class="card-title">📋 Version history</div>
       <div class="card-body" style="font-size:13px;">
         <table>
-          <tr><td><strong>v1.0</strong></td><td>初始发布，基础 DXIL→Metal 转换</td></tr>
-          <tr><td><strong>v1.1</strong></td><td>光线追踪着色器支持</td></tr>
-          <tr><td><strong>v2.0</strong></td><td>着色器调试信息、全局一致性内存</td></tr>
-          <tr><td><strong>v3.0</strong></td><td>函数常量、framebuffer fetch、Metal 交叉函数缓冲</td></tr>
-          <tr><td><strong>v3.1</strong></td><td>libmetalirconverter 支持 iOS</td></tr>
-          <tr style="background:rgba(143,106,175,0.06);"><td><strong>v4.0</strong></td><td><strong>2D 计算导数、NaN/Inf 优化默认开启</strong> ← 当前版本</td></tr>
+          <tr><td><strong>v1.0</strong></td><td>Initial release, basic DXIL→Metal conversion</td></tr>
+          <tr><td><strong>v1.1</strong></td><td>Ray tracing shader support</td></tr>
+          <tr><td><strong>v2.0</strong></td><td>Shader debug information, globally coherent memory</td></tr>
+          <tr><td><strong>v3.0</strong></td><td>Function constants, framebuffer fetch, Metal intersection function buffers</td></tr>
+          <tr><td><strong>v3.1</strong></td><td>libmetalirconverter supports iOS</td></tr>
+          <tr style="background:rgba(143,106,175,0.06);"><td><strong>v4.0</strong></td><td><strong>2D compute derivatives, NaN/Inf Optimizations enabled by default</strong> ← Current version</td></tr>
         </table>
       </div>
     </div>
   </div>
 
   <div class="card" style="margin-top:16px;">
-    <div class="card-title">🔌 API 接口（libmetalirconverter）</div>
+    <div class="card-title">🔌 API interface (libmetalirconverter)</div>
     <div class="card-body">
-      <div class="api-block">// 创建编译器实例
+      <div class="api-block">// Create a compiler instance
 IRCompiler* compiler = IRCompilerCreate();
 IRCompilerSetEntryPointName(compiler, "MainVS");
 
-// 从 DXIL 字节码创建 IR 对象
+// Create an IR object from DXIL bytecode
 IRObject* dxil = IRObjectCreateFromDXIL(bytecode, size, IRBytecodeOwnershipNone);
 
-// 编译并链接 → 输出 Metal IR
+// Compile and link → output Metal IR
 IRError* error = nullptr;
 IRObject* outIR = IRCompilerAllocCompileAndLink(compiler, NULL, dxil, &error);
 
-// 提取 metallib 字节码
+// Extract metallib bytecode
 IRMetalLibBinary* metallib = IRMetalLibBinaryCreate();
 IRObjectGetMetalLibBinary(outIR, stage, metallib);
 size_t metallibSize = IRMetalLibGetBytecodeSize(metallib);
 uint8_t* metallibBytes = new uint8_t[metallibSize];
 IRMetalLibGetBytecode(metallib, metallibBytes);
 
-// 清理
+// Cleanup
 IRMetalLibBinaryDestroy(metallib);
 IRObjectDestroy(outIR);
 IRObjectDestroy(dxil);
 IRCompilerDestroy(compiler);</div>
       <p style="font-size:12px;color:var(--text-secondary);margin-top:8px;">
-        <strong>关键接口：</strong><code>IRObjectCreateFromDXIL</code> ← <strong>仅接受 DXIL</strong>，不接受 SPIR-V。这意味着 MSC 不能直接替代 Slang，而是作为 Slang 输出 DXIL 后的第二步。
+        <strong>Key interfaces:</strong><code>IRObjectCreateFromDXIL</code> ← <strong>Accepts only DXIL</strong>, does not accept SPIR-V. This means MSC cannot replace Slang directly and instead runs as a second step after Slang outputs DXIL.
       </p>
     </div>
   </div>
@@ -230,21 +230,20 @@ IRCompilerDestroy(compiler);</div>
 
 <!-- Section 2: How MSC fits in our pipeline -->
 <div class="section">
-  <h2 class="section-title">二、MSC 如何嵌入我们的着色器管线</h2>
-  <p class="section-subtitle">关键洞察：Slang 可以输出 DXIL，MSC 将 DXIL 转为 metallib</p>
+  <h2 class="section-title">II. How MSC fits into our shader pipeline</h2>
+  <p class="section-subtitle">Key insight: Slang can emit DXIL, and MSC converts DXIL to metallib</p>
   <hr class="section-rule">
 
   <div class="highlight-box">
-    <div class="card-title">🔑 核心对接点：Slang → DXIL → MSC → metallib</div>
+    <div class="card-title">🔑 Key integration point: Slang → DXIL → MSC → metallib</div>
     <div class="card-body" style="font-size:13px;">
-      <strong>MSC 只接受 DXIL 输入。</strong>但我们不需要自己生成 DXIL——<strong>Slang 编译器原生支持 <code>-target dxil</code> 输出</strong>。
-      这就形成了一个完美的接力：Ryujinx 生成 GLSL → Slang 编译为 DXIL → MSC 转换为 metallib。
+      <strong>MSC accepts only DXIL input.</strong>But we don&#39;t need to generate DXIL ourselves—<strong>The Slang compiler natively supports <code>-target dxil</code> Output</strong>. This creates a seamless handoff: Ryujinx generates GLSL → Slang compiles it to DXIL → MSC converts it to metallib.
     </div>
   </div>
 
   <div class="card-grid" style="margin-top:16px;">
     <div class="card">
-      <div class="card-title" style="color:var(--info-fg);">路径 A（v4.0 原推荐）：直接 MSL</div>
+      <div class="card-title" style="color:var(--info-fg);">Path A (original v4.0 recommendation): Direct MSL</div>
       <div class="card-body">
         <div class="num-flow">
           <div class="num-step"><div class="num-circle" style="background:#5FA882;">1</div><div class="num-label">Maxwell SASS</div></div>
@@ -260,13 +259,13 @@ IRCompilerDestroy(compiler);</div>
           <div class="num-step"><div class="num-circle" style="background:#5FA882;">6</div><div class="num-label">Metal GPU</div></div>
         </div>
         <p style="font-size:12px;color:var(--text-secondary);margin-top:8px;">
-          <strong>风险点：</strong>步骤④ Slang Metal 后端是实验性的。步骤⑤ 需要额外调用 xcrun。<br>
-          <strong>优势：</strong>MSL 人类可读，便于调试。
+          <strong>Risks:</strong>Step ④ Slang&#39;s Metal backend is experimental. Step ⑤ requires an additional xcrun invocation.<br>
+          <strong>Advantages:</strong>Human-readable MSL simplifies debugging.
         </p>
       </div>
     </div>
     <div class="card" style="border:1px solid rgba(143,106,175,0.3);">
-      <div class="card-title" style="color:#8F6AAF;">🆕 路径 B（v5.0 新增）：Slang→DXIL→MSC</div>
+      <div class="card-title" style="color:#8F6AAF;">🆕 Path B (added in v5.0): Slang→DXIL→MSC</div>
       <div class="card-body">
         <div class="num-flow">
           <div class="num-step"><div class="num-circle" style="background:#5FA882;">1</div><div class="num-label">Maxwell SASS</div></div>
@@ -282,80 +281,80 @@ IRCompilerDestroy(compiler);</div>
           <div class="num-step"><div class="num-circle" style="background:#5FA882;">6</div><div class="num-label">Metal GPU</div></div>
         </div>
         <p style="font-size:12px;color:var(--text-secondary);margin-top:8px;">
-          <strong>风险降低：</strong>步骤④ Slang 的 DXIL 后端是成熟稳定的（D3D12 主要目标）。步骤⑤ MSC 是 Apple 官方工具。<br>
-          <strong>额外收益：</strong>MSC 直接输出 metallib，跳过 xcrun 步骤。
+          <strong>Risk reduction:</strong>Step ④ Slang&#39;s DXIL backend is mature and stable (D3D12 is a primary target). Step ⑤ MSC is an official Apple tool.<br>
+          <strong>Additional benefits:</strong>MSC outputs metallib directly, skipping the xcrun step.
         </p>
       </div>
     </div>
   </div>
 
   <div class="alert alert-success" style="margin-top:16px;">
-    <div class="alert-title">💡 最佳策略：双路径并行（A+B），互为 fallback</div>
+    <div class="alert-title">💡 Best strategy: Run both paths in parallel (A+B), each serving as the other&#39;s fallback</div>
     <div class="alert-body">
-      <strong>首选路径 B</strong>（Slang→DXIL→MSC），因为两个环节都是成熟工具。<br>
-      <strong>路径 A 作为 fallback</strong>（Slang→MSL），当 MSC 输出有问题时回退。<br>
-      两条路径可以在同一 CI 流水线中同时运行，对比渲染结果。
+      <strong>Prefer Path B</strong>(Slang→DXIL→MSC), because both stages use mature tools.<br>
+      <strong>Path A as a fallback</strong>(Slang→MSL), used as a fallback if MSC output is faulty.<br>
+      Both paths can run concurrently in the same CI pipeline to compare rendering results.
     </div>
   </div>
 </div>
 
 <!-- Section 3: Impact Analysis -->
 <div class="section-alt">
-  <h2 class="section-title">三、对成功率的量化影响</h2>
+  <h2 class="section-title">III. Quantitative impact on success rates</h2>
   <hr class="section-rule">
 
   <div class="card-grid-3">
     <div class="card">
-      <div class="card-title">v4.0 (无 MSC)</div>
+      <div class="card-title">v4.0 (without MSC)</div>
       <div class="card-body" style="text-align:center;">
         <div style="font-size:48px;font-weight:700;color:var(--warning-fg);margin-bottom:8px;">80-90%</div>
-        <div style="font-size:13px;color:var(--text-secondary);">预估成功率</div>
+        <div style="font-size:13px;color:var(--text-secondary);">Estimated success rate</div>
         <hr style="border:none;border-top:0.5px solid var(--border);margin:12px 0;">
         <p style="font-size:12px;text-align:left;line-height:1.8;">
-          单一着色器路径（Slang→MSL）<br>
-          Slang Metal 后端实验性<br>
-          依赖社区维护的 MSL 生成
+          Single shader path (Slang→MSL)<br>
+          Slang Metal backend is experimental<br>
+          Relies on community-maintained MSL generation
         </p>
       </div>
     </div>
     <div class="card" style="border:1px solid rgba(143,106,175,0.3);">
-      <div class="card-title"><span class="pill pill-apple">🆕</span> v5.0 (含 MSC)</div>
+      <div class="card-title"><span class="pill pill-apple">🆕</span> v5.0 (with MSC)</div>
       <div class="card-body" style="text-align:center;">
         <div style="font-size:48px;font-weight:700;color:var(--success-fg);margin-bottom:8px;">85-95%</div>
-        <div style="font-size:13px;color:var(--text-secondary);">预估成功率</div>
+        <div style="font-size:13px;color:var(--text-secondary);">Estimated success rate</div>
         <hr style="border:none;border-top:0.5px solid var(--border);margin:12px 0;">
         <p style="font-size:12px;text-align:left;line-height:1.8;">
-          双着色器路径（DXIL+MSL）<br>
-          MSC 由 Apple 官方维护<br>
-          Slang DXIL 后端成熟稳定
+          Dual shader paths (DXIL+MSL)<br>
+          Apple officially maintains MSC<br>
+          Slang&#39;s DXIL backend is mature and stable
         </p>
       </div>
     </div>
     <div class="card">
-      <div class="card-title">提升分析</div>
+      <div class="card-title">Analysis of improvements</div>
       <div class="card-body" style="font-size:13px;line-height:2;">
-        <strong>核心提升来源：</strong><br>
-        • Slang DXIL 后端比 Metal 后端成熟 → <span class="pill pill-success">风险↓</span><br>
-        • Apple 官方 MSC vs 社区 Slang MSL → <span class="pill pill-success">质量↑</span><br>
-        • 双路径 fallback 机制 → <span class="pill pill-success">容错↑</span><br>
-        • metallib 直接输出 → <span class="pill pill-success">跳过 xcrun</span><br><br>
-        <strong>提升幅度：+5~10%</strong>
+        <strong>Key sources of improvement:</strong><br>
+        • Slang&#39;s DXIL backend is more mature than its Metal backend → <span class="pill pill-success">Risk↓</span><br>
+        • Official Apple MSC vs community Slang MSL → <span class="pill pill-success">Quality↑</span><br>
+        • Dual-path fallback mechanism → <span class="pill pill-success">Fault tolerance↑</span><br>
+        • Direct metallib output → <span class="pill pill-success">Skip xcrun</span><br><br>
+        <strong>Improvement: +5~10%</strong>
       </div>
     </div>
   </div>
 
   <div class="table-wrap" style="margin-top:16px;">
     <table class="compare-table">
-      <thead><tr><th>维度</th><th>v4.0 (Slang→MSL)</th><th>v5.0 (+MSC)</th><th>变化</th></tr></thead>
+      <thead><tr><th>Dimension</th><th>v4.0 (Slang→MSL)</th><th>v5.0 (+MSC)</th><th>Change</th></tr></thead>
       <tbody>
-        <tr><td>着色器编译器成熟度</td><td>Slang Metal 后端（实验性）</td><td>Slang DXIL 后端（成熟） + Apple MSC</td><td><span class="pill pill-success">↑ 显著提升</span></td></tr>
-        <tr><td>Metal 输出质量</td><td>Slang 生成 MSL 文本</td><td>Apple 官方优化 + metallib 二进制</td><td><span class="pill pill-success">↑ 提升</span></td></tr>
-        <tr><td>运行时编译步骤</td><td>MSL → xcrun → metallib</td><td>DXIL → MSC → metallib（一步）</td><td><span class="pill pill-success">简化</span></td></tr>
-        <tr><td>Mesh Shader 支持</td><td>Slang 有限支持</td><td>MSC SM 6.5 完整支持</td><td><span class="pill pill-success">↑ 提升</span></td></tr>
-        <tr><td>Ray Tracing 支持</td><td>Slang 不支持</td><td>MSC SM 6.3 支持</td><td><span class="pill pill-success">🆕 新增能力</span></td></tr>
-        <tr><td>调试信息</td><td>MSL 文本可读</td><td>V2.0+ 支持着色器调试信息</td><td><span class="pill pill-info">互补</span></td></tr>
-        <tr><td>嵌入难度</td><td>调用 slangc/链接 libslang</td><td>额外链接 libmetalirconverter</td><td><span class="pill pill-warning">轻微增加</span></td></tr>
-        <tr><td>许可证</td><td>Slang: Apache 2.0</td><td>MSC: Apple EULA（可分发产物）</td><td><span class="pill pill-warning">需注意</span></td></tr>
+        <tr><td>Shader compiler maturity</td><td>Slang Metal backend (experimental)</td><td>Slang DXIL backend (mature) + Apple MSC</td><td><span class="pill pill-success">↑ Significant improvement</span></td></tr>
+        <tr><td>Metal output quality</td><td>Slang generates MSL text</td><td>Official Apple optimizations + metallib binaries</td><td><span class="pill pill-success">↑ Improved</span></td></tr>
+        <tr><td>Runtime compilation steps</td><td>MSL → xcrun → metallib</td><td>DXIL → MSC → metallib (one step)</td><td><span class="pill pill-success">Simplification</span></td></tr>
+        <tr><td>Mesh Shader support</td><td>Limited Slang support</td><td>Full MSC support for SM 6.5</td><td><span class="pill pill-success">↑ Improved</span></td></tr>
+        <tr><td>Ray Tracing support</td><td>Unsupported by Slang</td><td>MSC SM 6.3 support</td><td><span class="pill pill-success">🆕 New capabilities</span></td></tr>
+        <tr><td>Debug information</td><td>Readable MSL text</td><td>V2.0+ supports shader debug information</td><td><span class="pill pill-info">Complementary</span></td></tr>
+        <tr><td>Integration difficulty</td><td>Invoke slangc/link libslang</td><td>Also link libmetalirconverter</td><td><span class="pill pill-warning">Slight increase</span></td></tr>
+        <tr><td>License</td><td>Slang: Apache 2.0</td><td>MSC: Apple EULA (outputs may be distributed)</td><td><span class="pill pill-warning">Points to consider</span></td></tr>
       </tbody>
     </table>
   </div>
@@ -363,12 +362,12 @@ IRCompilerDestroy(compiler);</div>
 
 <!-- Section 4: Embedding Architecture -->
 <div class="section">
-  <h2 class="section-title">四、MSC 在运行时架构中的嵌入位置</h2>
+  <h2 class="section-title">4. Where MSC fits in the runtime architecture</h2>
   <hr class="section-rule">
 
   <div class="card-grid">
     <div class="card">
-      <div class="card-title">🔄 着色器编译流水线（v5.0）</div>
+      <div class="card-title">🔄 Shader compilation pipeline (v5.0)</div>
       <div class="card-body">
         <pre style="font-size:11px;line-height:2;font-family:'JetBrains Mono',monospace;">
 ┌─────────────────────────────────────────────┐
@@ -381,9 +380,9 @@ IRCompilerDestroy(compiler);</div>
 │  │  2. IR → GLSL (Ryujinx CodeGen)      │    │
 │  │  3. GLSL → Slang IR (libslang)       │    │
 │  │                                      │    │
-│  │  ┌──── 双路径 ────┐                  │    │
+│  │  ┌──── Dual paths ────┐                  │    │
 │  │  │                 │                  │    │
-│  │  │ 路径 A:          │ 路径 B: 🆕       │    │
+│  │  │ Path A:          │ Path B: 🆕       │    │
 │  │  │ Slang→MSL text  │ Slang→DXIL bin  │    │
 │  │  │     ↓           │     ↓           │    │
 │  │  │ xcrun metal     │ libmetalir-     │    │
@@ -396,22 +395,22 @@ IRCompilerDestroy(compiler);</div>
 │  │  5. newLibrary + newFunction         │    │
 │  └─────────────────────────────────────┘    │
 │                                              │
-│  依赖: libslang + libmetalirconverter 🆕     │
+│  Dependencies: libslang + libmetalirconverter 🆕     │
 └─────────────────────────────────────────────┘
         </pre>
       </div>
     </div>
     <div class="card">
-      <div class="card-title">📝 伪代码：运行时着色器编译</div>
+      <div class="card-title">📝 Pseudocode: Runtime shader compilation</div>
       <div class="card-body">
-        <div class="api-block">// === 着色器编译函数（简化） ===
+        <div class="api-block">// === Shader compilation function (simplified) ===
 
 MetalLibrary compile_maxwell_shader(
     const uint8_t* maxwell_binary,
     size_t size,
     ShaderStage stage)
 {
-    // 1. Maxwell → GLSL (Ryujinx 管线)
+    // 1. Maxwell → GLSL (Ryujinx pipeline)
     std::string glsl = decode_maxwell_to_glsl(
         maxwell_binary, size, stage);
 
@@ -419,7 +418,7 @@ MetalLibrary compile_maxwell_shader(
     slang::Session* session = get_slang_session();
     slang::IModule* module = session->loadModuleFromSource(
         glsl.c_str(), "shader");
-    
+
     std::vector<uint8_t> dxil;
     module->getEntryPoint(0)
         ->compileToTarget(dxil, "dxil");
@@ -427,37 +426,37 @@ MetalLibrary compile_maxwell_shader(
     // 3. DXIL → metallib (MSC) 🆕
     IRCompiler* compiler = IRCompilerCreate();
     IRCompilerSetEntryPointName(compiler, "main");
-    
+
     IRObject* dxilObj = IRObjectCreateFromDXIL(
-        dxil.data(), dxil.size(), 
+        dxil.data(), dxil.size(),
         IRBytecodeOwnershipNone);
-    
+
     IRError* error = nullptr;
     IRObject* metalIR = IRCompilerAllocCompileAndLink(
         compiler, NULL, dxilObj, &error);
-    
+
     IRMetalLibBinary* metallib = IRMetalLibBinaryCreate();
     IRObjectGetMetalLibBinary(metalIR, stage, metallib);
-    
-    // 4. 加载到 Metal Device
+
+    // 4. Load into Metal Device
     size_t libSize = IRMetalLibGetBytecodeSize(metallib);
     std::vector<uint8_t> libBytes(libSize);
     IRMetalLibGetBytecode(metallib, libBytes.data());
-    
+
     dispatch_data_t data = dispatch_data_create(
-        libBytes.data(), libSize, 
+        libBytes.data(), libSize,
         dispatch_get_main_queue(), ^{});
-    
+
     NSError* nsError = nil;
-    id&lt;MTLLibrary&gt; library = [device 
+    id&lt;MTLLibrary&gt; library = [device
         newLibraryWithData:data error:&nsError];
-    
-    // 5. 清理
+
+    // 5. Cleanup
     IRMetalLibBinaryDestroy(metallib);
     IRObjectDestroy(metalIR);
     IRObjectDestroy(dxilObj);
     IRCompilerDestroy(compiler);
-    
+
     return library;
 }</div>
       </div>
@@ -465,19 +464,19 @@ MetalLibrary compile_maxwell_shader(
   </div>
 
   <div class="alert alert-warning" style="margin-top:16px;">
-    <div class="alert-title">⚠️ 构建依赖新增</div>
+    <div class="alert-title">⚠️ New build dependency</div>
     <div class="alert-body">
-      v5.0 方案在 v4.0 基础上新增一个编译时依赖：<strong>libmetalirconverter</strong>（来自 Metal Shader Converter）。
-      <br>• <strong>编译时：</strong>链接 <code>libmetalirconverter.dylib</code> + 包含 <code>metal_irconverter.h</code>
-      <br>• <strong>运行时：</strong>需要 Metal Shader Converter 安装在目标 Mac 上（或随 App Bundle 分发 dylib）
-      <br>• <strong>路径 B 为可选：</strong>如果 MSC 不可用，自动回退到路径 A（Slang→MSL→xcrun）
+      The v5.0 proposal adds one compile-time dependency to v4.0:<strong>libmetalirconverter</strong>(from Metal Shader Converter).
+      <br>• <strong>At compile time:</strong>Link <code>libmetalirconverter.dylib</code> + includes <code>metal_irconverter.h</code>
+      <br>• <strong>Runtime:</strong>Requires Metal Shader Converter on the target Mac (or the dylib distributed in the App Bundle)
+      <br>• <strong>Path B is optional:</strong>If MSC is unavailable, automatically fall back to Path A (Slang→MSL→xcrun)
     </div>
   </div>
 </div>
 
 <!-- Section 5: Updated Toolset -->
 <div class="section-apple">
-  <h2 class="section-title">五、🆕 更新后的工具集（新增 T22）</h2>
+  <h2 class="section-title">5. 🆕 Updated toolset (T22 added)</h2>
   <hr class="section-rule">
 
   <div class="tool-card" style="background:var(--surface); border:1px solid rgba(143,106,175,0.3); padding:20px 24px; border-radius:12px;">
@@ -485,65 +484,64 @@ MetalLibrary compile_maxwell_shader(
       <span style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--apple-bg);color:var(--apple-accent);">T22</span>
       <span style="font-size:14px;font-weight:600;font-family:'JetBrains Mono',monospace;">metal-shaderconverter</span>
       <div style="display:flex;gap:6px;">
-        <span class="pill pill-apple">Apple 官方</span>
-        <span class="pill pill-success">核心 🆕</span>
+        <span class="pill pill-apple">Official Apple</span>
+        <span class="pill pill-success">Core 🆕</span>
         <span class="pill pill-neutral">DXIL→Metal IR</span>
-        <span class="pill pill-neutral">已安装</span>
+        <span class="pill pill-neutral">Installed</span>
       </div>
     </div>
     <div style="font-size:13px;color:var(--text-body);line-height:1.5;margin-bottom:12px;">
-      Apple 官方的着色器中间表示转换器。将 DXIL（SM 6.0-6.6）转换为 Metal IR 并输出 <code>.metallib</code>。
-      支持顶点、片段、计算、几何、曲面细分、光线追踪、Mesh/Amplification 全管线阶段。
+      Apple&#39;s official shader intermediate representation converter. Convert DXIL (SM 6.0-6.6) to Metal IR and output <code>.metallib</code>. Supports vertex, fragment, compute, geometry, tessellation, ray tracing, Mesh/Amplification All pipeline stages.
     </div>
     <div style="font-size:12px;font-family:'JetBrains Mono',monospace;background:var(--code-bg);padding:10px 14px;border-radius:6px;overflow-x:auto;margin-bottom:8px;">
-# CLI：DXIL → metallib
+# CLI:DXIL → metallib
 metal-shaderconverter shader.dxil -o shader.metallib
 
-# 指定入口点和着色器阶段
+# Specify the entry point and shader stage
 metal-shaderconverter shader.dxil -e MainVS -s vertex -o shader.metallib
 
-# 生成人类可读的 MSL（调试用）
+# Generate human-readable MSL (for debugging)
 metal-shaderconverter shader.dxil -o shader.metallib --emit-msl shader.metal</div>
     <div style="font-size:12px;color:var(--text-secondary);line-height:1.8;">
-      <strong>API 接口：</strong><code>IRCompilerCreate</code> <code>IRObjectCreateFromDXIL</code> <code>IRCompilerAllocCompileAndLink</code> <code>IRObjectGetMetalLibBinary</code> 等 C API。<br>
-      <strong>在项目中的角色：</strong><span class="pill pill-success">核心</span> 着色器翻译管线第二步（Slang→DXIL→MSC→metallib）。与 Slang→MSL 路径形成双保险。<br>
-      <strong>Agent 调用建议：</strong>每次 Slang 输出 DXIL 后立即调用 MSC 转换为 metallib。若 MSC 失败，回退到 Slang MSL 路径。
+      <strong>API interfaces:</strong><code>IRCompilerCreate</code> <code>IRObjectCreateFromDXIL</code> <code>IRCompilerAllocCompileAndLink</code> <code>IRObjectGetMetalLibBinary</code> and other C APIs.<br>
+      <strong>Project role:</strong><span class="pill pill-success">Core</span> Second step in the shader translation pipeline (Slang→DXIL→MSC→metallib). Provides redundancy alongside the Slang→MSL path.<br>
+      <strong>Recommended Agent usage:</strong>Call MSC to convert DXIL to metallib immediately after each Slang compilation. If MSC fails, fall back to the Slang MSL path.
     </div>
   </div>
 
   <div class="highlight-box" style="margin-top:16px;">
-    <div class="card-title">📊 更新后的工具数量：22 个（8 大类）</div>
+    <div class="card-title">📊 Updated tool count: 22 (8 categories)</div>
     <div class="card-body" style="font-size:13px;">
       <table>
-        <tr><td style="width:180px;"><strong>9.2 着色器编译/转换</strong></td><td>T4 uam · T5 slangc · T6 glslangValidator · T7 spirv-cross · <strong>🆕 T22 metal-shaderconverter</strong></td></tr>
+        <tr><td style="width:180px;"><strong>9.2 Shader compilation/conversion</strong></td><td>T4 uam · T5 slangc · T6 glslangValidator · T7 spirv-cross · <strong>🆕 T22 metal-shaderconverter</strong></td></tr>
       </table>
-      <p style="margin-top:8px;font-size:12px;color:var(--text-secondary);">MSC 归入"着色器编译/转换"分类，因为它是 DXIL→Metal IR 的编译器级转换工具。</p>
+      <p style="margin-top:8px;font-size:12px;color:var(--text-secondary);">MSC belongs in the &quot;Shader compilation/conversion&quot; category because it performs compiler-level DXIL→Metal IR conversion.</p>
     </div>
   </div>
 </div>
 
 <!-- Section 6: Updated Agent Quick Reference -->
 <div class="section">
-  <h2 class="section-title">六、🆕 更新后的 Agent 工具调用速查表（含 MSC）</h2>
+  <h2 class="section-title">6. 🆕 Updated Agent tool invocation quick reference (including MSC)</h2>
   <hr class="section-rule">
 
   <div class="table-wrap">
     <table>
-      <thead><tr><th>场景</th><th>调用工具</th><th>命令</th></tr></thead>
+      <thead><tr><th>Scenario</th><th>Invoke tools</th><th>Command</th></tr></thead>
       <tbody>
-        <tr><td>验证 Maxwell 解码</td><td>T1 envydis</td><td><code>envydis -V gm107 shader.bin</code></td></tr>
-        <tr><td>生成已知测试用例</td><td>T4 uam</td><td><code>uam --stage=vert -o out.dksh --raw=raw.bin test.glsl</code></td></tr>
-        <tr><td>验证 GLSL 合法性</td><td>T6 glslangValidator</td><td><code>glslangValidator shader.glsl</code></td></tr>
+        <tr><td>Validate Maxwell decoding</td><td>T1 envydis</td><td><code>envydis -V gm107 shader.bin</code></td></tr>
+        <tr><td>Generate known test cases</td><td>T4 uam</td><td><code>uam --stage=vert -o out.dksh --raw=raw.bin test.glsl</code></td></tr>
+        <tr><td>Validate GLSL</td><td>T6 glslangValidator</td><td><code>glslangValidator shader.glsl</code></td></tr>
         <tr><td>GLSL→SPIR-V</td><td>T6 glslangValidator</td><td><code>glslangValidator -V shader.glsl -o shader.spv</code></td></tr>
-        <tr><td>验证 SPIR-V 合法性</td><td>T8 spirv-val</td><td><code>spirv-val shader.spv</code></td></tr>
-        <tr><td>GLSL→MSL (路径A)</td><td>T5 slangc</td><td><code>slangc shader.glsl -target metal -entry main -stage vertex -o shader.metal</code></td></tr>
-        <tr style="background:rgba(143,106,175,0.06);"><td><strong>🆕 GLSL→DXIL (路径B-1)</strong></td><td><strong>T5 slangc</strong></td><td><strong><code>slangc shader.glsl -target dxil -entry main -stage vertex -o shader.dxil</code></strong></td></tr>
-        <tr style="background:rgba(143,106,175,0.06);"><td><strong>🆕 DXIL→metallib (路径B-2)</strong></td><td><strong>T22 metal-shaderconverter</strong></td><td><strong><code>metal-shaderconverter shader.dxil -o shader.metallib</code></strong></td></tr>
-        <tr><td>交叉验证 MSL</td><td>T7 spirv-cross</td><td><code>spirv-cross shader.spv --msl --output ref.metal</code></td></tr>
-        <tr><td>编译 Metal 着色器</td><td>T18 xcrun metal</td><td><code>xcrun -sdk macosx metal -c shader.metal -o shader.air</code></td></tr>
-        <tr><td>GPU 帧捕获</td><td>T12 Xcode</td><td>Xcode → GPU Frame Capture 按钮</td></tr>
-        <tr><td>Metal 运行时验证</td><td>T9+T10 env</td><td><code>MTL_SHADER_VALIDATION=1 MTL_DEBUG_LAYER=1 ./app</code></td></tr>
-        <tr><td>性能 Profiling</td><td>T13 Instruments</td><td><code>instruments -t "Metal System Trace" ./app</code></td></tr>
+        <tr><td>Validate SPIR-V</td><td>T8 spirv-val</td><td><code>spirv-val shader.spv</code></td></tr>
+        <tr><td>GLSL→MSL (Path A)</td><td>T5 slangc</td><td><code>slangc shader.glsl -target metal -entry main -stage vertex -o shader.metal</code></td></tr>
+        <tr style="background:rgba(143,106,175,0.06);"><td><strong>🆕 GLSL→DXIL (Path B-1)</strong></td><td><strong>T5 slangc</strong></td><td><strong><code>slangc shader.glsl -target dxil -entry main -stage vertex -o shader.dxil</code></strong></td></tr>
+        <tr style="background:rgba(143,106,175,0.06);"><td><strong>🆕 DXIL→metallib (Path B-2)</strong></td><td><strong>T22 metal-shaderconverter</strong></td><td><strong><code>metal-shaderconverter shader.dxil -o shader.metallib</code></strong></td></tr>
+        <tr><td>Cross-validate MSL</td><td>T7 spirv-cross</td><td><code>spirv-cross shader.spv --msl --output ref.metal</code></td></tr>
+        <tr><td>Compile Metal shaders</td><td>T18 xcrun metal</td><td><code>xcrun -sdk macosx metal -c shader.metal -o shader.air</code></td></tr>
+        <tr><td>GPU frame capture</td><td>T12 Xcode</td><td>Xcode → GPU Frame Capture button</td></tr>
+        <tr><td>Metal runtime validation</td><td>T9+T10 env</td><td><code>MTL_SHADER_VALIDATION=1 MTL_DEBUG_LAYER=1 ./app</code></td></tr>
+        <tr><td>Performance Profiling</td><td>T13 Instruments</td><td><code>instruments -t "Metal System Trace" ./app</code></td></tr>
       </tbody>
     </table>
   </div>
@@ -551,39 +549,39 @@ metal-shaderconverter shader.dxil -o shader.metallib --emit-msl shader.metal</di
 
 <!-- Section 7: Conclusion -->
 <div class="section-alt">
-  <h2 class="section-title">七、结论</h2>
+  <h2 class="section-title">7. Conclusion</h2>
   <hr class="section-rule">
 
   <div class="card-grid">
     <div class="card">
-      <div class="card-title" style="color:#8F6AAF;">🆕 MSC 对方案的核心提升</div>
+      <div class="card-title" style="color:#8F6AAF;">🆕 Key improvements MSC brings to the design</div>
       <div class="card-body" style="font-size:13px;line-height:2;">
-        <strong>1. 成功率：</strong>80-90% → <strong>85-95%</strong>（+5~10%）<br>
-        <strong>2. 着色器质量：</strong>Apple 官方优化 vs 社区 Slang 实验性后端<br>
-        <strong>3. 双保险机制：</strong>Slang→DXIL→MSC（主力）+ Slang→MSL（备用）<br>
-        <strong>4. 新能力：</strong>光线追踪着色器、Mesh Shader 完整支持<br>
-        <strong>5. 运行时简化：</strong>跳过 xcrun 步骤，直接输出 metallib
+        <strong>1. Success rate:</strong>80-90% → <strong>85-95%</strong>(+5~10%)<br>
+        <strong>2. Shader quality:</strong>Official Apple optimizations vs Slang&#39;s experimental community backend<br>
+        <strong>3. Dual safeguards:</strong>Slang→DXIL→MSC (primary) + Slang→MSL (fallback)<br>
+        <strong>4. New capabilities:</strong>Full support for ray tracing shaders and Mesh Shader<br>
+        <strong>5. Runtime simplification:</strong>Skip the xcrun step and output metallib directly
       </div>
     </div>
     <div class="card">
-      <div class="card-title" style="color:var(--warning-fg);">需要注意</div>
+      <div class="card-title" style="color:var(--warning-fg);">Note</div>
       <div class="card-body" style="font-size:13px;line-height:2;">
-        <strong>1. 新增依赖：</strong>libmetalirconverter（需随 App 分发或要求用户安装）<br>
-        <strong>2. 许可证：</strong>MSC 为 Apple EULA，产物 metallib 可自由分发<br>
-        <strong>3. 仅 macOS 14+：</strong>完整功能需要 Sonoma 或更新系统<br>
-        <strong>4. 不替换 Slang：</strong>MSC 不能替代 Slang（GLSL→DXIL 仍需 Slang）<br>
-        <strong>5. 两条路径都保留：</strong>不删除路径 A，仅增加路径 B
+        <strong>1. New dependency:</strong>libmetalirconverter (bundle with the App or require users to install it)<br>
+        <strong>2. License:</strong>MSC is covered by the Apple EULA, and the resulting metallib can be freely distributed<br>
+        <strong>3. macOS 14+ only:</strong>Full functionality requires Sonoma or later<br>
+        <strong>4. Keep Slang:</strong>MSC cannot replace Slang (GLSL→DXIL still requires Slang)<br>
+        <strong>5. Keep both paths:</strong>Keep Path A and add Path B
       </div>
     </div>
   </div>
 
   <div class="alert alert-success" style="margin-top:16px;">
-    <div class="alert-title">✅ 最终结论</div>
+    <div class="alert-title">✅ Final conclusion</div>
     <div class="alert-body">
-      <strong>Metal Shader Converter 能显著提升项目成功率（+5~10%），但它是增强性而非颠覆性的。</strong>
-      <br>• 它不改变着色器翻译的核心路径（Maxwell→GLSL→Slang），而是在 Slang 输出后增加了一个更可靠的 Metal 转换步骤。
-      <br>• 它最大的价值在于提供双保险：当 Slang 的实验性 Metal 后端遇到问题时，可以切换到 Slang（成熟的 DXIL 后端）+ MSC（Apple 官方转换器）。
-      <br>• 强烈建议在 Phase 1 就验证 MSC 路径的可行性。
+      <strong>Metal Shader Converter can significantly improve the project&#39;s chances of success (+5~10%), though its impact is incremental.</strong>
+      <br>• It preserves the core shader translation path (Maxwell→GLSL→Slang) and adds a more reliable Metal conversion step after Slang output.
+      <br>• Its main benefit is redundancy: if Slang&#39;s experimental Metal backend fails, switch to Slang (mature DXIL backend) + MSC (Apple&#39;s official converter).
+      <br>• Strongly recommended to verify the feasibility of the MSC path as early as Phase 1.
     </div>
   </div>
 </div>
@@ -593,16 +591,16 @@ metal-shaderconverter shader.dxil -o shader.metallib --emit-msl shader.metal</di
   <div class="footer-content">
     <div class="footer-grid">
       <div>
-        <div class="footer-brand">Switch Metal Backend 调研 v5.0</div>
-        <div class="footer-label">🆕 新增：Metal Shader Converter 整合分析</div>
+        <div class="footer-brand">Switch Metal Backend research v5.0</div>
+        <div class="footer-label">🆕 Added: Metal Shader Converter integration analysis</div>
       </div>
       <div class="footer-links">
-        <strong>新增工具</strong><br>
+        <strong>New tools</strong><br>
         <a href="https://developer.apple.com/metal/shader-converter/" target="_blank">Metal Shader Converter</a> ·
-        <a href="https://developer.apple.com/download/all/?q=metal%20shader%20converter" target="_blank">MSC 下载</a>
+        <a href="https://developer.apple.com/download/all/?q=metal%20shader%20converter" target="_blank">MSC download</a>
       </div>
       <div class="footer-links">
-        <strong>核心项目</strong><br>
+        <strong>Core projects</strong><br>
         <a href="https://github.com/shader-slang/slang" target="_blank">Slang</a> ·
         <a href="https://github.com/3Shain/dxmt" target="_blank">dxmt</a> ·
         <a href="https://github.com/devkitPro/deko3d" target="_blank">deko3d</a>
@@ -610,7 +608,7 @@ metal-shaderconverter shader.dxil -o shader.metallib --emit-msl shader.metal</di
     </div>
     <hr class="footer-divider">
     <div class="footer-bottom">
-      <span>2026-06-11 · v5.0 · Metal Shader Converter 整合</span>
+      <span>2026-06-11 · v5.0 · Metal Shader Converter integration</span>
       <span>Generated by <a href="https://allyhub.com" target="_blank" style="color:var(--text-secondary);">AllyHub AI</a></span>
     </div>
   </div>

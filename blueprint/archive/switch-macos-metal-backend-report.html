@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Switch 模拟器 Metal 后端 — 技术方案与路线调研</title>
+<title>Switch emulator Metal backend — Technical proposals and implementation research</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=Noto+Serif:wght@500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
@@ -332,16 +332,16 @@ tr:last-child td { border-bottom: none; }
 <div class="hero">
   <div class="hero-blob-3"></div>
   <div class="hero-content">
-    <p class="hero-eyebrow">技术调研报告 · 2026 年 6 月</p>
-    <h1 class="hero-title">Switch 模拟器原生 Metal 后端<br>技术路线与实现方案</h1>
+    <p class="hero-eyebrow">Technical research report · June 2026</p>
+    <h1 class="hero-title">Native Metal backend for a Switch emulator<br>Technical approach and implementation plan</h1>
     <p class="hero-subtitle">
-      基于 dxmt (D3D11→Metal 翻译层) 及其他开源方案，探索 Nintendo Switch 模拟器在 Apple Silicon 上实现原生 Metal 图形后端的可行路径。
+      Explore feasible approaches to a native Metal graphics backend for Nintendo Switch emulators on Apple Silicon using dxmt (D3D11→Metal translation layer) and other open-source solutions.
     </p>
     <hr class="hero-divider">
     <div class="hero-stats">
       <div>
         <div class="hero-stat-value">5</div>
-        <div class="hero-stat-label">候选技术路线</div>
+        <div class="hero-stat-label">Candidate technical approaches</div>
       </div>
       <div>
         <div class="hero-stat-value">1,087</div>
@@ -349,7 +349,7 @@ tr:last-child td { border-bottom: none; }
       </div>
       <div>
         <div class="hero-stat-value">v0.80</div>
-        <div class="hero-stat-label">dxmt 最新版本</div>
+        <div class="hero-stat-label">Latest dxmt version</div>
       </div>
     </div>
   </div>
@@ -357,116 +357,111 @@ tr:last-child td { border-bottom: none; }
 
 <!-- Section 1: Background -->
 <div class="section">
-  <h2 class="section-title">一、背景：Switch 模拟器图形栈全景</h2>
-  <p class="section-subtitle">理解 Nintendo Switch 的 GPU 架构与当前模拟方案</p>
+  <h2 class="section-title">1. Background: Overview of the Switch emulator graphics stack</h2>
+  <p class="section-subtitle">Understand the Nintendo Switch GPU architecture and current emulation approaches</p>
   <hr class="section-rule">
 
   <div class="card-grid" style="margin-bottom: 16px;">
     <div class="card">
-      <div class="card-title">Switch GPU 硬件</div>
-      <div class="card-meta">NVIDIA Tegra X1 SoC · Maxwell 架构</div>
+      <div class="card-title">Switch GPU hardware</div>
+      <div class="card-meta">NVIDIA Tegra X1 SoC · Maxwell architecture</div>
       <div class="card-body">
-        Nintendo Switch 搭载 NVIDIA Tegra X1 芯片，GPU 基于 Maxwell 架构（GM20B）。
-        支持 256 个 CUDA Core、16 个 TMU、16 个 ROP，理论性能约 0.5 TFLOPS (FP32)。
-        原生图形 API 为 <strong>NVN</strong>（Nintendo 专有低级 API），同时兼容 OpenGL 4.5 和 Vulkan 1.0。
+        Nintendo Switch uses an NVIDIA Tegra X1 chip with a Maxwell-based GPU (GM20B). Supports 256 CUDA Cores, 16 TMUs, and 16 ROPs, with theoretical performance of about 0.5 TFLOPS (FP32). The native graphics API is <strong>NVN</strong>(Nintendo&#39;s proprietary low-level API), also compatible with OpenGL 4.5 and Vulkan 1.0.
       </div>
     </div>
     <div class="card">
-      <div class="card-title">NVN 图形 API</div>
-      <div class="card-meta">低级命令缓冲 API · 类似 Vulkan/D3D12</div>
+      <div class="card-title">NVN graphics API</div>
+      <div class="card-meta">Low-level command buffer API · Similar to Vulkan/D3D12</div>
       <div class="card-body">
-        NVN 是一个轻量级、低开销的图形 API，提供对 GPU 命令缓冲的直接控制。
-        它包括命令列表提交、资源绑定、着色器程序管理等功能。
-        由于 NVN 不公开文档，模拟器需要逆向工程其行为。Switch 着色器使用 Maxwell 原生 SASS 机器码。
+        NVN is a lightweight, low-overhead graphics API that provides direct control over GPU command buffers. Features include command list submission, resource binding, and shader program management. Since NVN has no public documentation, emulators must reverse-engineer its behavior. Switch shaders use native Maxwell SASS machine code.
       </div>
     </div>
   </div>
 
   <div class="card-grid">
     <div class="card">
-      <div class="card-title">当前模拟方案</div>
-      <div class="card-meta">Ryujinx / Yuzu 分支 · 双后端架构</div>
+      <div class="card-title">Current emulation approach</div>
+      <div class="card-meta">Ryujinx / Yuzu fork · Dual-backend architecture</div>
       <div class="card-body">
-        主流 Switch 模拟器（Ryujinx、Sudachi、Citron）采用 <strong>GAL（Graphics Abstraction Layer）</strong> 设计：
-        <br>• Maxwell 着色器 → 解码 → IR → GLSL 或 SPIR-V
-        <br>• GPU 命令通过 GAL 后端分发给 Vulkan 或 OpenGL
-        <br>• macOS 上通过 MoltenVK 将 Vulkan 转为 Metal，存在双翻译开销
+        Mainstream Switch emulators (Ryujinx, Sudachi, Citron) use <strong>GAL(Graphics Abstraction Layer)</strong> Design:
+        <br>• Maxwell shader → Decode → IR → GLSL or SPIR-V
+        <br>• GPU commands are dispatched to Vulkan or OpenGL through the GAL backend
+        <br>• On macOS, MoltenVK converts Vulkan to Metal, incurring double translation overhead
       </div>
     </div>
     <div class="card">
-      <div class="card-title">macOS 痛点</div>
-      <div class="card-meta">双翻译损耗 · 着色器卡顿 · 几何着色器缺失</div>
+      <div class="card-title">macOS pain points</div>
+      <div class="card-meta">Double translation overhead · Shader stutter · Missing geometry shaders</div>
       <div class="card-body">
-        <strong>MoltenVK 瓶颈：</strong>Vulkan → Metal 的翻译带来额外 CPU 开销和着色器编译卡顿。
-        <br><strong>几何着色器问题：</strong>MoltenVK 长期不支持几何着色器（Metal 无原生 GS），需要复杂模拟。
-        <br><strong>Astris 项目：</strong>macOS 原生分支，使用 KosmicKrisp（Mesa Vulkan-Metal 驱动）替代 MoltenVK，但仍为 Vulkan→Metal 翻译。
+        <strong>MoltenVK bottleneck:</strong>Vulkan → Metal translation adds CPU overhead and shader compilation stutter.
+        <br><strong>Geometry shader issues:</strong>MoltenVK has long lacked geometry shader support (Metal has no native GS), requiring complex emulation.
+        <br><strong>Astris project:</strong>Native macOS branch using KosmicKrisp (Mesa Vulkan-Metal driver) instead of MoltenVK, still translating Vulkan→Metal.
       </div>
     </div>
   </div>
 
   <!-- Flow diagram -->
   <div class="flow-container">
-    <div class="flow-box" style="background:var(--info-bg);color:var(--info-fg);">Switch<br>NVN 命令</div>
+    <div class="flow-box" style="background:var(--info-bg);color:var(--info-fg);">Switch<br>NVN commands</div>
     <div class="flow-arrow">→</div>
-    <div class="flow-box">GAL<br>抽象层</div>
+    <div class="flow-box">GAL<br>Abstraction layer</div>
     <div class="flow-arrow">→</div>
-    <div class="flow-box" style="background:var(--warning-bg);color:var(--warning-fg);">Vulkan<br>后端</div>
+    <div class="flow-box" style="background:var(--warning-bg);color:var(--warning-fg);">Vulkan<br>Backend</div>
     <div class="flow-arrow">→</div>
     <div class="flow-box" style="background:var(--error-bg);color:var(--error-fg);">MoltenVK<br>(Vulkan→Metal)</div>
     <div class="flow-arrow">→</div>
     <div class="flow-box">Metal<br>GPU</div>
   </div>
   <p style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px;">
-    ▲ 当前 macOS 路径：双重翻译带来显著性能损耗
+    ▲ Current macOS path: Double translation incurs significant performance overhead
   </p>
 </div>
 
 <!-- Section 2: DXMT Deep Dive -->
 <div class="section" style="background:var(--hero-bg);">
-  <h2 class="section-title">二、DXMT 深度解析</h2>
-  <p class="section-subtitle">核心可复用组件的技术剖析</p>
+  <h2 class="section-title">II. In-depth DXMT analysis</h2>
+  <p class="section-subtitle">Technical analysis of key reusable components</p>
   <hr class="section-rule">
 
   <div class="card-grid">
     <div class="card">
-      <div class="card-title">🏗️ 整体架构</div>
+      <div class="card-title">🏗️ Overall architecture</div>
       <div class="card-body">
-        DXMT 是一个 D3D11→Metal 的直接翻译层，替代 DXVK+MoltenVK 的双翻译路径。
-        主要组件：
-        <br>• <strong>dxgi / d3d11 / d3d10：</strong>DXGI 交换链和 D3D11/10 API 实现
-        <br>• <strong>dxmt：</strong>Metal 后端核心，设备/命令队列/缓冲/纹理管理
-        <br>• <strong>airconv：</strong>DXBC→Metal AIR 着色器编译器（最关键的复用组件）
-        <br>• <strong>winemetal：</strong>Wine 集成层
+        DXMT is a direct D3D11→Metal translation layer that replaces the two-stage DXVK+MoltenVK path. Main components:
+        <br>• <strong>dxgi / d3d11 / d3d10:</strong>DXGI swap chain and D3D11/10 API implementation
+        <br>• <strong>dxmt:</strong>Metal backend core, device/command queue/buffer/texture management
+        <br>• <strong>airconv:</strong>DXBC→Metal AIR shader compiler (most critical reusable component)
+        <br>• <strong>winemetal:</strong>Wine integration layer
       </div>
     </div>
     <div class="card">
-      <div class="card-title">⭐ airconv 着色器编译器</div>
+      <div class="card-title">⭐ airconv shader compiler</div>
       <div class="card-body">
-        airconv 是 DXMT 的核心技术资产。它将 DXBC（DirectX 字节码）直接编译为 Metal AIR（Apple Intermediate Representation，基于 LLVM IR）。
-        <br>• 支持 SM 5.0 全套指令：VS、PS、CS、HS、DS、GS
-        <br>• 通过 LLVM 15 进行优化 Pass
-        <br>• 曲面细分（Tessellation）通过 Mesh Pipeline 模拟
-        <br>• 几何着色器通过专门的转换管线处理
-        <br>• 支持独立命令行工具离线编译 HLSL→MetalLib
+        airconv is DXMT&#39;s core technical asset. It compiles DXBC (DirectX bytecode) directly to Metal AIR (Apple Intermediate Representation, based on LLVM IR).
+        <br>• Supports the full SM 5.0 instruction set: VS, PS, CS, HS, DS, GS
+        <br>• Run optimization passes through LLVM 15
+        <br>• Tessellation is emulated via the Mesh Pipeline
+        <br>• Geometry shaders are handled by a dedicated conversion pipeline
+        <br>• Supports offline HLSL→MetalLib compilation with a standalone command-line tool
       </div>
     </div>
   </div>
 
   <div class="card-grid" style="margin-top:16px;">
     <div class="card">
-      <div class="card-title">🔧 Metal 后端 (dxmt 模块)</div>
+      <div class="card-title">🔧 Metal backend (dxmt module)</div>
       <div class="card-body">
-        dxmt 模块封装了完整的 Metal API 抽象：
-        <br>• <strong>Device/CommandQueue：</strong>设备管理与命令提交
-        <br>• <strong>Buffer/Texture：</strong>缓冲区和纹理生命周期
-        <br>• <strong>Sampler/Format：</strong>采样器与像素格式映射
-        <br>• <strong>Pipeline Cache：</strong>管线状态对象缓存
-        <br>• <strong>Presenter：</strong>MetalLayer 呈现（HDR/Gamma/MetalFX 上采样）
-        <br>• <strong>Fence/Resource Sync：</strong>基于 MTLFence 的资源同步
+        The dxmt module provides a complete Metal API abstraction:
+        <br>• <strong>Device/CommandQueue:</strong>Device management and command submission
+        <br>• <strong>Buffer/Texture:</strong>Buffer and texture lifecycles
+        <br>• <strong>Sampler/Format:</strong>Sampler and pixel format mapping
+        <br>• <strong>Pipeline Cache:</strong>Pipeline state object cache
+        <br>• <strong>Presenter:</strong>MetalLayer presentation (HDR/Gamma/MetalFX upscaling)
+        <br>• <strong>Fence/Resource Sync:</strong>MTLFence-based resource synchronization
       </div>
     </div>
     <div class="card">
-      <div class="card-title">📊 关键指标</div>
+      <div class="card-title">📊 Key metrics</div>
       <div class="card-body">
         <div class="kpi-grid" style="margin-bottom:0;">
           <div class="kpi">
@@ -478,16 +473,16 @@ tr:last-child td { border-bottom: none; }
             <div class="kpi-value">71</div>
           </div>
           <div class="kpi">
-            <div class="kpi-label">最新版本</div>
+            <div class="kpi-label">Latest version</div>
             <div class="kpi-value">0.80</div>
           </div>
           <div class="kpi">
-            <div class="kpi-label">语言</div>
+            <div class="kpi-label">Language</div>
             <div class="kpi-value">C++</div>
           </div>
         </div>
         <p style="font-size:12px;color:var(--text-secondary);margin-top:4px;">
-          构建依赖：LLVM 15、Meson、Xcode 16+、Metal Toolchain
+          Build dependencies: LLVM 15, Meson, Xcode 16+, Metal Toolchain
         </p>
       </div>
     </div>
@@ -496,69 +491,67 @@ tr:last-child td { border-bottom: none; }
 
 <!-- Section 3: Current Metal-based Emulation -->
 <div class="section">
-  <h2 class="section-title">三、现有 Metal 模拟方案盘点</h2>
-  <p class="section-subtitle">macOS 上 Switch 模拟的现状与技术栈</p>
+  <h2 class="section-title">III. Overview of existing Metal emulation approaches</h2>
+  <p class="section-subtitle">Current state and technology stack of Switch emulation on macOS</p>
   <hr class="section-rule">
 
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>方案</th><th>图形路径</th><th>着色器翻译</th><th>状态</th><th>性能</th></tr>
+        <tr><th>Approach</th><th>Graphics path</th><th>Shader translation</th><th>Status</th><th>Performance</th></tr>
       </thead>
       <tbody>
         <tr>
           <td><strong>Ryujinx (Vulkan via MoltenVK)</strong></td>
           <td>NVN→Vulkan→MoltenVK→Metal</td>
           <td>Maxwell→IR→SPIR-V→(SPIRV-Cross)→MSL</td>
-          <td><span class="pill pill-success">活跃</span></td>
-          <td>中等，双翻译有损耗</td>
+          <td><span class="pill pill-success">Active</span></td>
+          <td>Moderate, with double translation overhead</td>
         </tr>
         <tr>
           <td><strong>Astris (KosmicKrisp)</strong></td>
           <td>NVN→Vulkan→KosmicKrisp→Metal</td>
           <td>Maxwell→IR→SPIR-V→(NIR)→MSL</td>
-          <td><span class="pill pill-success">活跃</span></td>
-          <td>略优于 MoltenVK</td>
+          <td><span class="pill pill-success">Active</span></td>
+          <td>Slightly better than MoltenVK</td>
         </tr>
         <tr>
-          <td><strong>Ryujinx Metal 实验后端</strong></td>
-          <td>NVN→GAL→Metal（直接）</td>
-          <td>Maxwell→IR→MSL（直接）</td>
-          <td><span class="pill pill-error">已废弃</span></td>
-          <td>未完成，大量 bug</td>
+          <td><strong>Experimental Ryujinx Metal backend</strong></td>
+          <td>NVN→GAL→Metal (direct)</td>
+          <td>Maxwell→IR→MSL (direct)</td>
+          <td><span class="pill pill-error">Deprecated</span></td>
+          <td>Incomplete, many bugs</td>
         </tr>
         <tr>
           <td><strong>Apple GPTK (D3DMetal)</strong></td>
           <td>D3D11/12→Metal</td>
           <td>DXIL→MetalLib</td>
-          <td><span class="pill pill-neutral">闭源</span></td>
-          <td>优秀，但仅限 D3D</td>
+          <td><span class="pill pill-neutral">Closed-source</span></td>
+          <td>Excellent, but limited to D3D</td>
         </tr>
         <tr>
-          <td><strong>DXMT (Wine 集成)</strong></td>
+          <td><strong>DXMT (Wine integration)</strong></td>
           <td>D3D11→Metal</td>
           <td>DXBC→AIR (via airconv)</td>
-          <td><span class="pill pill-success">活跃</span></td>
-          <td>优秀，直接翻译</td>
+          <td><span class="pill pill-success">Active</span></td>
+          <td>Excellent, direct translation</td>
         </tr>
       </tbody>
     </table>
   </div>
 
   <div class="alert alert-info">
-    <div class="alert-title">💡 关键洞察</div>
+    <div class="alert-title">💡 Key insight</div>
     <div class="alert-body">
-      现有所有可用的 macOS Switch 模拟方案都依赖 <strong>Vulkan→Metal 翻译层</strong>（MoltenVK 或 KosmicKrisp）。
-      Ryujinx 的实验性直接 Metal 后端因开发者在 C&D 后退出而未完成。
-      这意味着 <strong>成熟的直接 Metal 后端在当前生态中是空白的</strong>。
+      All currently available macOS Switch emulation solutions rely on <strong>Vulkan→Metal translation layer</strong>(MoltenVK or KosmicKrisp). Ryujinx&#39;s experimental direct Metal backend remained unfinished after the developer left following the C&amp;D. This means <strong>The current ecosystem lacks a mature direct Metal backend</strong>.
     </div>
   </div>
 </div>
 
 <!-- Section 4: Technical Routes -->
 <div class="section" style="background:var(--hero-bg);">
-  <h2 class="section-title">四、五条候选技术路线</h2>
-  <p class="section-subtitle">从不同角度切入，各有优劣</p>
+  <h2 class="section-title">4. Five candidate technical approaches</h2>
+  <p class="section-subtitle">Each takes a different approach, with its own strengths and weaknesses</p>
   <hr class="section-rule">
 
   <!-- Route 1: Recommended -->
@@ -566,42 +559,42 @@ tr:last-child td { border-bottom: none; }
     <div class="route-header">
       <div class="route-number recommended">1</div>
       <div class="route-title-group">
-        <div class="route-title">路线一：NVN → D3D11 语义映射 → DXMT → Metal <span class="pill pill-success">推荐</span></div>
-        <div class="route-subtitle">最大程度复用 dxmt 的成熟 Metal 后端和 airconv 着色器编译器</div>
+        <div class="route-title">Approach 1: NVN → D3D11 semantic mapping → DXMT → Metal <span class="pill pill-success">Recommended</span></div>
+        <div class="route-subtitle">Maximize reuse of dxmt&#39;s mature Metal backend and airconv shader compiler</div>
       </div>
     </div>
-    
+
     <div class="flow-container" style="padding:12px 0;">
-      <div class="flow-box">Maxwell<br>着色器</div><div class="flow-arrow">→</div>
-      <div class="flow-box">反编译为<br>DXBC IR</div><div class="flow-arrow">→</div>
+      <div class="flow-box">Maxwell<br>Shader</div><div class="flow-arrow">→</div>
+      <div class="flow-box">Decompile to<br>DXBC IR</div><div class="flow-arrow">→</div>
       <div class="flow-box" style="background:var(--success-bg);color:var(--success-fg);">airconv<br>DXBC→AIR</div><div class="flow-arrow">→</div>
       <div class="flow-box">Metal<br>GPU</div>
     </div>
     <div class="flow-container" style="padding:4px 0 12px;">
-      <div class="flow-box">NVN<br>命令</div><div class="flow-arrow">→</div>
-      <div class="flow-box">映射为<br>D3D11 语义</div><div class="flow-arrow">→</div>
+      <div class="flow-box">NVN<br>Command</div><div class="flow-arrow">→</div>
+      <div class="flow-box">maps to<br>D3D11 semantics</div><div class="flow-arrow">→</div>
       <div class="flow-box" style="background:var(--success-bg);color:var(--success-fg);">dxmt<br>D3D11→Metal</div><div class="flow-arrow">→</div>
       <div class="flow-box">Metal<br>GPU</div>
     </div>
 
     <div class="card-grid" style="margin-top:12px;">
       <div style="font-size:13px;">
-        <strong>✅ 优势：</strong>
+        <strong>✅ Advantages:</strong>
         <ul style="margin:8px 0 0 16px;line-height:1.8;">
-          <li>airconv 已是成熟的 DXBC→Metal AIR 编译器</li>
-          <li>dxmt 的 Metal 后端完整实现设备/资源/管线管理</li>
-          <li>D3D11 语义与 NVN 高度相似（同为低级命令缓冲 API）</li>
-          <li>可复用 dxmt 的 MetalFX 上采样、HDR 支持</li>
-          <li>社区活跃，持续维护中</li>
+          <li>airconv is already a mature DXBC→Metal AIR compiler</li>
+          <li>dxmt&#39;s Metal backend fully implements device/resource/pipeline management</li>
+          <li>D3D11 and NVN have very similar semantics (both are low-level command buffer APIs)</li>
+          <li>Can reuse dxmt&#39;s MetalFX upscaling and HDR support</li>
+          <li>Active community, ongoing maintenance</li>
         </ul>
       </div>
       <div style="font-size:13px;">
-        <strong>⚠️ 挑战：</strong>
+        <strong>⚠️ Challenges:</strong>
         <ul style="margin:8px 0 0 16px;line-height:1.8;">
-          <li>Maxwell SASS→DXBC IR 的转换需要新建</li>
-          <li>NVN 的某些特性 D3D11 无直接对应（如某些纹理格式）</li>
-          <li>需要适配 dxmt 的 Wine 集成代码为独立库</li>
-          <li>D3D11 的 DeferredContext 模型与 NVN 有差异</li>
+          <li>Maxwell SASS→DXBC IR conversion must be built from scratch</li>
+          <li>Some NVN features have no direct D3D11 equivalent (e.g., certain texture formats)</li>
+          <li>Requires adapting dxmt&#39;s Wine integration code into a standalone library</li>
+          <li>D3D11&#39;s DeferredContext model differs from NVN&#39;s</li>
         </ul>
       </div>
     </div>
@@ -612,25 +605,25 @@ tr:last-child td { border-bottom: none; }
     <div class="route-header">
       <div class="route-number viable">2</div>
       <div class="route-title-group">
-        <div class="route-title">路线二：复用 airconv + 自研 Metal 后端 <span class="pill pill-info">可行</span></div>
-        <div class="route-subtitle">仅复用 dxmt 的着色器编译器，自研完整 Metal 命令翻译后端</div>
+        <div class="route-title">Approach 2: Reuse airconv + build our own Metal backend <span class="pill pill-info">Feasible</span></div>
+        <div class="route-subtitle">Reuse only dxmt&#39;s shader compiler and develop a complete Metal command translation backend in-house</div>
       </div>
     </div>
     <div class="card-grid">
       <div style="font-size:13px;">
-        <strong>✅ 优势：</strong>
+        <strong>✅ Advantages:</strong>
         <ul style="margin:8px 0 0 16px;line-height:1.8;">
-          <li>airconv 可独立使用，无需绑定整个 dxmt</li>
-          <li>Metal 后端可完全按 NVN 语义设计，无需 D3D11 中间层</li>
-          <li>管线状态可针对 Switch 游戏优化</li>
+          <li>airconv can run independently without linking all of dxmt</li>
+          <li>The Metal backend can follow NVN semantics directly without a D3D11 intermediate layer</li>
+          <li>Pipeline state can be optimized for Switch games</li>
         </ul>
       </div>
       <div style="font-size:13px;">
-        <strong>⚠️ 挑战：</strong>
+        <strong>⚠️ Challenges:</strong>
         <ul style="margin:8px 0 0 16px;line-height:1.8;">
-          <li>需要从零实现金属设备/命令/资源管理（工作量巨大）</li>
-          <li>需要独立处理呈现、HDR、缩放等</li>
-          <li>重复造轮子，dxmt 已有的成熟代码无法直接复用</li>
+          <li>Requires implementing Metal device/command/resource management from scratch (substantial effort)</li>
+          <li>Requires separate handling of presentation, HDR, scaling, etc.</li>
+          <li>Duplicates existing work because mature dxmt code cannot be reused directly</li>
         </ul>
       </div>
     </div>
@@ -641,25 +634,25 @@ tr:last-child td { border-bottom: none; }
     <div class="route-header">
       <div class="route-number experimental">3</div>
       <div class="route-title-group">
-        <div class="route-title">路线三：Maxwell→SPIR-V→SPIRV-Cross→MSL <span class="pill pill-warning">实验性</span></div>
-        <div class="route-subtitle">延续现有 Ryujinx 的 SPIR-V 路径，优化 Metal 翻译</div>
+        <div class="route-title">Approach 3: Maxwell→SPIR-V→SPIRV-Cross→MSL <span class="pill pill-warning">Experimental</span></div>
+        <div class="route-subtitle">Retain Ryujinx&#39;s existing SPIR-V path and optimize Metal translation</div>
       </div>
     </div>
     <div class="card-grid">
       <div style="font-size:13px;">
-        <strong>✅ 优势：</strong>
+        <strong>✅ Advantages:</strong>
         <ul style="margin:8px 0 0 16px;line-height:1.8;">
-          <li>Ryujinx 已有成熟的 Maxwell→SPIR-V 管线</li>
-          <li>SPIRV-Cross 成熟稳定，被 MoltenVK 广泛验证</li>
-          <li>KosmicKrisp（Mesa NIR）提供了另一条 SPIR-V→MSL 路径</li>
+          <li>Ryujinx already has a mature Maxwell→SPIR-V pipeline</li>
+          <li>SPIRV-Cross is mature, stable, and extensively tested in MoltenVK</li>
+          <li>KosmicKrisp (Mesa NIR) provides another SPIR-V→MSL path</li>
         </ul>
       </div>
       <div style="font-size:13px;">
-        <strong>⚠️ 挑战：</strong>
+        <strong>⚠️ Challenges:</strong>
         <ul style="margin:8px 0 0 16px;line-height:1.8;">
-          <li>仍然是 Vulkan→Metal 翻译路径，无法消除双翻译开销</li>
-          <li>SPIR-V 与 MSL 语义差异大，部分特性翻译质量不佳</li>
-          <li>几何着色器在 SPIRV-Cross 中需模拟实现</li>
+          <li>Still uses Vulkan→Metal translation and cannot eliminate double translation overhead</li>
+          <li>SPIR-V and MSL differ substantially in semantics, and some features translate poorly</li>
+          <li>Geometry shaders require emulation in SPIRV-Cross</li>
         </ul>
       </div>
     </div>
@@ -670,24 +663,24 @@ tr:last-child td { border-bottom: none; }
     <div class="route-header">
       <div class="route-number experimental">4</div>
       <div class="route-title-group">
-        <div class="route-title">路线四：基于 Apple GPTK/D3DMetal 的桥接 <span class="pill pill-warning">受限</span></div>
-        <div class="route-subtitle">利用 Apple 闭源 D3DMetal 翻译层作为后端</div>
+        <div class="route-title">Approach 4: Based on Apple GPTK/D3DMetal bridge for <span class="pill pill-warning">Limited</span></div>
+        <div class="route-subtitle">Use Apple&#39;s closed-source D3DMetal translation layer as the backend</div>
       </div>
     </div>
     <div class="card-grid">
       <div style="font-size:13px;">
-        <strong>✅ 优势：</strong>
+        <strong>✅ Advantages:</strong>
         <ul style="margin:8px 0 0 16px;line-height:1.8;">
-          <li>Apple 官方优化，性能卓越</li>
-          <li>D3D11/12 支持完善</li>
+          <li>Official Apple optimizations, excellent performance</li>
+          <li>D3D11/12 Comprehensive support</li>
         </ul>
       </div>
       <div style="font-size:13px;">
-        <strong>⚠️ 挑战：</strong>
+        <strong>⚠️ Challenges:</strong>
         <ul style="margin:8px 0 0 16px;line-height:1.8;">
-          <li>闭源，无法定制或调试</li>
-          <li>不提供独立 API，深度绑定 Game Porting Toolkit</li>
-          <li>法律风险：模拟器通常不能依赖 Apple 专有组件</li>
+          <li>Closed source, cannot be customized or debugged</li>
+          <li>Provides no standalone API and is tightly coupled to Game Porting Toolkit</li>
+          <li>Legal risk: Emulators generally cannot depend on proprietary Apple components</li>
         </ul>
       </div>
     </div>
@@ -698,26 +691,26 @@ tr:last-child td { border-bottom: none; }
     <div class="route-header">
       <div class="route-number experimental">5</div>
       <div class="route-title-group">
-        <div class="route-title">路线五：Maxwell→MSL 直接编译器 <span class="pill pill-warning">前沿研究</span></div>
-        <div class="route-subtitle">新建从 Maxwell SASS 到 Metal Shading Language 的直接编译器</div>
+        <div class="route-title">Approach 5: Direct Maxwell→MSL compiler <span class="pill pill-warning">Cutting-edge research</span></div>
+        <div class="route-subtitle">Build a new compiler that translates Maxwell SASS directly to Metal Shading Language</div>
       </div>
     </div>
     <div class="card-grid">
       <div style="font-size:13px;">
-        <strong>✅ 优势：</strong>
+        <strong>✅ Advantages:</strong>
         <ul style="margin:8px 0 0 16px;line-height:1.8;">
-          <li>最短路径，零中间IR损耗</li>
-          <li>可完全针对 Metal 优化输出</li>
-          <li>不受中间表示语义限制</li>
+          <li>Shortest path, zero loss from intermediate IR</li>
+          <li>Output can be fully optimized for Metal</li>
+          <li>Unconstrained by intermediate representation semantics</li>
         </ul>
       </div>
       <div style="font-size:13px;">
-        <strong>⚠️ 挑战：</strong>
+        <strong>⚠️ Challenges:</strong>
         <ul style="margin:8px 0 0 16px;line-height:1.8;">
-          <li>Maxwell SASS 未公开文档，需大量逆向工程</li>
-          <li>工作量极大，需要同时精通 Maxwell ISA 和 Metal</li>
-          <li>Ryujinx 的 Isaac Metal 后端（类似路线）已证明难度极高</li>
-          <li>envytools 仅提供反汇编，不提供编译能力</li>
+          <li>Maxwell SASS lacks public documentation and requires extensive reverse engineering</li>
+          <li>Extremely labor-intensive, requiring expertise in both Maxwell ISA and Metal</li>
+          <li>Ryujinx&#39;s Isaac Metal backend (a similar approach) has already demonstrated the extreme difficulty</li>
+          <li>envytools provides disassembly only, with no compilation support</li>
         </ul>
       </div>
     </div>
@@ -726,8 +719,8 @@ tr:last-child td { border-bottom: none; }
 
 <!-- Section 5: Comparison -->
 <div class="section">
-  <h2 class="section-title">五、路线对比分析</h2>
-  <p class="section-subtitle">多维度量化评估</p>
+  <h2 class="section-title">V. Comparative analysis of approaches</h2>
+  <p class="section-subtitle">Multidimensional quantitative assessment</p>
   <hr class="section-rule">
 
   <div class="chart-wrap">
@@ -738,20 +731,20 @@ tr:last-child td { border-bottom: none; }
     <table>
       <thead>
         <tr>
-          <th>维度</th><th>路线一<br>NVN→D3D11→DXMT</th><th>路线二<br>airconv+自研Metal</th><th>路线三<br>SPIR-V→MSL</th><th>路线四<br>GPTK桥接</th><th>路线五<br>Maxwell→MSL</th>
+          <th>Dimension</th><th>Approach 1<br>NVN→D3D11→DXMT</th><th>Approach 2<br>airconv+in-house Metal backend</th><th>Approach 3<br>SPIR-V→MSL</th><th>Approach 4<br>GPTK bridge</th><th>Approach 5<br>Maxwell→MSL</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td><strong>开发工作量</strong></td>
-          <td><span class="pill pill-success">中等</span></td>
-          <td><span class="pill pill-warning">高</span></td>
-          <td><span class="pill pill-success">低</span></td>
-          <td><span class="pill pill-success">低</span></td>
-          <td><span class="pill pill-error">极高</span></td>
+          <td><strong>Development effort</strong></td>
+          <td><span class="pill pill-success">Medium</span></td>
+          <td><span class="pill pill-warning">High</span></td>
+          <td><span class="pill pill-success">Low</span></td>
+          <td><span class="pill pill-success">Low</span></td>
+          <td><span class="pill pill-error">Very high</span></td>
         </tr>
         <tr>
-          <td><strong>性能潜力</strong></td>
+          <td><strong>Performance potential</strong></td>
           <td><span class="pill pill-success">★★★★☆</span></td>
           <td><span class="pill pill-success">★★★★★</span></td>
           <td><span class="pill pill-warning">★★★☆☆</span></td>
@@ -759,7 +752,7 @@ tr:last-child td { border-bottom: none; }
           <td><span class="pill pill-success">★★★★★</span></td>
         </tr>
         <tr>
-          <td><strong>兼容性</strong></td>
+          <td><strong>Compatibility</strong></td>
           <td><span class="pill pill-success">★★★★☆</span></td>
           <td><span class="pill pill-success">★★★★☆</span></td>
           <td><span class="pill pill-success">★★★★★</span></td>
@@ -767,7 +760,7 @@ tr:last-child td { border-bottom: none; }
           <td><span class="pill pill-warning">★★☆☆☆</span></td>
         </tr>
         <tr>
-          <td><strong>可维护性</strong></td>
+          <td><strong>Maintainability</strong></td>
           <td><span class="pill pill-success">★★★★☆</span></td>
           <td><span class="pill pill-warning">★★★☆☆</span></td>
           <td><span class="pill pill-success">★★★★★</span></td>
@@ -775,15 +768,15 @@ tr:last-child td { border-bottom: none; }
           <td><span class="pill pill-error">★★☆☆☆</span></td>
         </tr>
         <tr>
-          <td><strong>开源生态</strong></td>
-          <td><span class="pill pill-success">优秀</span></td>
-          <td><span class="pill pill-warning">一般</span></td>
-          <td><span class="pill pill-success">优秀</span></td>
-          <td><span class="pill pill-error">闭源</span></td>
-          <td><span class="pill pill-error">无</span></td>
+          <td><strong>Open-source ecosystem</strong></td>
+          <td><span class="pill pill-success">Excellent</span></td>
+          <td><span class="pill pill-warning">Average</span></td>
+          <td><span class="pill pill-success">Excellent</span></td>
+          <td><span class="pill pill-error">Closed-source</span></td>
+          <td><span class="pill pill-error">None</span></td>
         </tr>
         <tr>
-          <td><strong>综合推荐</strong></td>
+          <td><strong>Overall recommendation</strong></td>
           <td><span class="pill pill-success">⭐⭐⭐⭐⭐</span></td>
           <td><span class="pill pill-info">⭐⭐⭐⭐</span></td>
           <td><span class="pill pill-info">⭐⭐⭐</span></td>
@@ -797,129 +790,128 @@ tr:last-child td { border-bottom: none; }
 
 <!-- Section 6: Recommended Architecture -->
 <div class="section" style="background:var(--hero-bg);">
-  <h2 class="section-title">六、推荐路线：NVN→D3D11→DXMT 架构设计</h2>
-  <p class="section-subtitle">路线一的详细技术架构与实现计划</p>
+  <h2 class="section-title">6. Recommended approach: NVN→D3D11→DXMT architecture design</h2>
+  <p class="section-subtitle">Detailed technical architecture and implementation plan for Approach 1</p>
   <hr class="section-rule">
 
   <div class="card-grid">
     <div class="card">
-      <div class="card-title">🎯 核心理念</div>
+      <div class="card-title">🎯 Core idea</div>
       <div class="card-body">
-        将 NVN 图形命令映射为 D3D11 语义调用，着色器通过 airconv 编译为 Metal AIR，
-        利用 dxmt 的完整 Metal 后端实现渲染。
+        Map NVN graphics commands to calls with D3D11 semantics and compile shaders to Metal AIR via airconv,
+        Use the complete dxmt Metal backend for rendering.
         <br><br>
-        <strong>为什么选择 D3D11 作为中间层：</strong>
-        <br>• NVN 和 D3D11 都是基于命令缓冲的低级 API
-        <br>• 两者共享相似的管线阶段模型（IA/VS/HS/DS/GS/PS/OM）
-        <br>• 着色器模型接近（SM5.0 / Maxwell）
-        <br>• 资源绑定模型可映射（Constant Buffer / SRV / UAV）
+        <strong>Why choose D3D11 as the intermediate layer:</strong>
+        <br>• NVN and D3D11 are both low-level APIs based on command buffers
+        <br>• Both use similar pipeline stage models (IA/VS/HS/DS/GS/PS/OM)
+        <br>• Similar shader models (SM5.0 / Maxwell)
+        <br>• Resource binding models can be mapped (Constant Buffer / SRV / UAV)
       </div>
     </div>
     <div class="card">
-      <div class="card-title">📐 架构分层</div>
+      <div class="card-title">📐 Architecture layers</div>
       <div class="card-body" style="font-size:13px;line-height:2;">
-        <strong>Layer 1：NVN 解码层</strong>
-        <br>├─ NVN 命令缓冲解析器
-        <br>├─ Maxwell 着色器二进制解码器（复用 Ryujinx Decoders）
-        <br>├─ GPU 状态追踪器
+        <strong>Layer 1: NVN decoding layer</strong>
+        <br>├─ NVN command buffer parser
+        <br>├─ Maxwell shader binary decoder (reuse Ryujinx Decoders)
+        <br>├─ GPU state tracker
         <br>
-        <strong>Layer 2：D3D11 语义映射层</strong>
-        <br>├─ NVN→D3D11 管线状态映射
-        <br>├─ Maxwell IR→DXBC IR 着色器转换
-        <br>├─ 资源格式/绑定模型适配
+        <strong>Layer 2: D3D11 semantic mapping layer</strong>
+        <br>├─ NVN→D3D11 pipeline state mapping
+        <br>├─ Maxwell IR→DXBC IR shader conversion
+        <br>├─ Resource format/binding model adaptation
         <br>
-        <strong>Layer 3：DXMT 翻译层（直接复用）</strong>
-        <br>├─ airconv：DXBC→Metal AIR 编译
-        <br>├─ dxmt：Metal 设备/命令/资源管理
-        <br>├─ Presenter：MetalLayer 呈现
+        <strong>Layer 3: DXMT translation layer (direct reuse)</strong>
+        <br>├─ airconv: DXBC→Metal AIR compilation
+        <br>├─ dxmt: Metal device/command/resource management
+        <br>├─ Presenter: MetalLayer presentation
       </div>
     </div>
   </div>
 
   <div class="alert alert-success" style="margin-top:16px;">
-    <div class="alert-title">🔑 关键突破点：着色器转换路径</div>
+    <div class="alert-title">🔑 Key breakthrough: Shader conversion path</div>
     <div class="alert-body">
-      现有的 Ryujinx 着色器管线已经完成了 <strong>Maxwell SASS → 结构化 IR</strong> 的解码。
-      我们需要新增的是一步 <strong>结构化 IR → DXBC IR（或 airconv 可接受的格式）</strong> 的转换。
+      The existing Ryujinx shader pipeline already handles <strong>Maxwell SASS → Structured IR</strong> decoding. We need to add one step <strong>Structured IR → DXBC IR (or a format accepted by airconv)</strong> conversion of.
       <br><br>
-      这个转换可以有两种策略：
-      <br><strong>策略 A：</strong>从 Ryujinx IR 直接生成 DXBC 字节码 → 输入 airconv
-      <br><strong>策略 B：</strong>在 airconv 中新增一个前端，直接接受 Maxwell IR（更高效但工作量更大）
+      There are 2 possible conversion strategies:
+      <br><strong>Strategy A:</strong>Generate DXBC bytecode directly from Ryujinx IR → feed it to airconv
+      <br><strong>Strategy B:</strong>Add a frontend to airconv that accepts Maxwell IR directly (more efficient but more work)
       <br><br>
-      推荐从策略 A 开始，降低风险，后续可优化为策略 B。
+      Start with strategy A to reduce risk, then optimize toward strategy B later.
     </div>
   </div>
 </div>
 
 <!-- Section 7: Implementation Roadmap -->
 <div class="section">
-  <h2 class="section-title">七、实施路线图</h2>
-  <p class="section-subtitle">分阶段推进计划</p>
+  <h2 class="section-title">7. Implementation roadmap</h2>
+  <p class="section-subtitle">Phased implementation plan</p>
   <hr class="section-rule">
 
   <div class="card-grid">
     <div class="card">
       <div class="card-title">
         <span class="pill pill-info" style="margin-right:8px;">Phase 1</span>
-        基础验证 · 2-3 个月
+        Basic validation · 2-3 months
       </div>
       <div class="card-body" style="font-size:13px;">
         <ul style="margin:8px 0 0 16px;line-height:2;">
-          <li>搭建独立构建环境（dxmt 去除 Wine 依赖）</li>
-          <li>从 Ryujinx 提取 Maxwell→IR 管线</li>
-          <li>实现一个简单着色器的 IR→DXBC 转换原型</li>
-          <li>验证 airconv 可编译该 DXBC 到 Metal</li>
-          <li>在 Metal GPU 上运行单个三角形渲染</li>
+          <li>Set up a standalone build environment (remove dxmt&#39;s Wine dependency)</li>
+          <li>Extract the Maxwell→IR pipeline from Ryujinx</li>
+          <li>Prototype IR→DXBC conversion for a simple shader</li>
+          <li>Verify that airconv can compile this DXBC to Metal</li>
+          <li>Render a single triangle on a Metal GPU</li>
         </ul>
-        <p style="margin-top:8px;"><span class="pill pill-neutral">目标</span> 证明技术可行性</p>
+        <p style="margin-top:8px;"><span class="pill pill-neutral">Goal</span> Demonstrate technical feasibility</p>
       </div>
     </div>
     <div class="card">
       <div class="card-title">
         <span class="pill pill-warning" style="margin-right:8px;">Phase 2</span>
-        核心实现 · 4-6 个月
+        Core implementation · 4-6 months
       </div>
       <div class="card-body" style="font-size:13px;">
         <ul style="margin:8px 0 0 16px;line-height:2;">
-          <li>实现完整的 Maxwell IR→DXBC IR 着色器编译器</li>
-          <li>支持所有着色器阶段（VS/PS/CS/GS/HS/DS）</li>
-          <li>实现 NVN→D3D11 管线状态映射层</li>
-          <li>集成 dxmt 的 Metal 后端设备管理</li>
-          <li>实现 NVN 命令缓冲→D3D11 设备上下文映射</li>
+          <li>Implement a complete Maxwell IR→DXBC IR shader compiler</li>
+          <li>Support all shader stages (VS/PS/CS/GS/HS/DS)</li>
+          <li>Implement the NVN→D3D11 pipeline state mapping layer</li>
+          <li>Integrate device management from dxmt&#39;s Metal backend</li>
+          <li>Implement NVN command buffer→D3D11 device context mapping</li>
         </ul>
-        <p style="margin-top:8px;"><span class="pill pill-neutral">目标</span> 运行简单 2D 游戏</p>
+        <p style="margin-top:8px;"><span class="pill pill-neutral">Goal</span> Run simple 2D games</p>
       </div>
     </div>
     <div class="card">
       <div class="card-title">
         <span class="pill pill-warning" style="margin-right:8px;">Phase 3</span>
-        完善与优化 · 3-4 个月
+        Refinement and optimization · 3-4 months
       </div>
       <div class="card-body" style="font-size:13px;">
         <ul style="margin:8px 0 0 16px;line-height:2;">
-          <li>处理边界情况与兼容性修复</li>
-          <li>几何着色器与曲面细分管线完善</li>
-          <li>MetalFX 上采样集成</li>
-          <li>着色器缓存机制</li>
-          <li>性能分析与瓶颈优化</li>
+          <li>Handle edge cases and fix compatibility issues</li>
+          <li>Refine the geometry shader and tessellation pipelines</li>
+          <li>MetalFX upscaling integration</li>
+          <li>Shader caching mechanism</li>
+          <li>Performance profiling and bottleneck optimization</li>
         </ul>
-        <p style="margin-top:8px;"><span class="pill pill-neutral">目标</span> 运行主流 3D 游戏</p>
+        <p style="margin-top:8px;"><span class="pill pill-neutral">Goal</span> Run mainstream 3D games</p>
       </div>
     </div>
     <div class="card">
       <div class="card-title">
         <span class="pill pill-success" style="margin-right:8px;">Phase 4</span>
-        集成与发布 · 2-3 个月
+        Integration and release · 2-3 months
       </div>
       <div class="card-body" style="font-size:13px;">
         <ul style="margin:8px 0 0 16px;line-height:2;">
-          <li>与 Ryujinx/Astris 上游集成 Gallery 后端</li>
-          <li>macOS 原生 UI 适配</li>
-          <li>自动化 CI/CD 构建（ARM64/x86_64）</li>
-          <li>用户文档与开发文档</li>
-          <li>Beta 测试与社区反馈</li>
+          <li>and Ryujinx/Astris Integrate the Gallery backend upstream</li>
+          <li>Native macOS UI adaptation</li>
+          <li>Automation CI/CD Build (ARM64/x86_64)</li>
+          <li>User and developer documentation</li>
+          <li>Beta testing and community feedback</li>
         </ul>
-        <p style="margin-top:8px;"><span class="pill pill-neutral">目标</span> 公开发布可用版本</p>
+        <p style="margin-top:8px;"><span class="pill pill-neutral">Goal</span> Publicly release a usable version</p>
       </div>
     </div>
   </div>
@@ -927,44 +919,44 @@ tr:last-child td { border-bottom: none; }
 
 <!-- Section 8: Risk Analysis -->
 <div class="section" style="background:var(--hero-bg);">
-  <h2 class="section-title">八、风险评估与缓解</h2>
+  <h2 class="section-title">8. Risk assessment and mitigation</h2>
   <hr class="section-rule">
 
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>风险</th><th>影响</th><th>概率</th><th>缓解措施</th></tr>
+        <tr><th>Risk</th><th>Impact</th><th>Probability</th><th>Mitigation</th></tr>
       </thead>
       <tbody>
         <tr>
-          <td><strong>Maxwell IR→DXBC 语义损失</strong></td>
-          <td><span class="pill pill-error">高</span></td>
-          <td><span class="pill pill-warning">中</span></td>
-          <td>在 airconv 中新增 Maxwell 前端作为备选（策略 B）</td>
+          <td><strong>Semantic loss in Maxwell IR→DXBC</strong></td>
+          <td><span class="pill pill-error">High</span></td>
+          <td><span class="pill pill-warning">Medium</span></td>
+          <td>Add a Maxwell frontend to airconv as an alternative (Strategy B)</td>
         </tr>
         <tr>
-          <td><strong>dxmt 依赖 Wine 代码解耦困难</strong></td>
-          <td><span class="pill pill-warning">中</span></td>
-          <td><span class="pill pill-warning">中</span></td>
-          <td>dxmt 已有 Native Build 模式（Mach-O .dylib），可在此基础改造</td>
+          <td><strong>Decoupling dxmt from Wine code is difficult</strong></td>
+          <td><span class="pill pill-warning">Medium</span></td>
+          <td><span class="pill pill-warning">Medium</span></td>
+          <td>dxmt already has a Native Build mode (Mach-O .dylib) that can be adapted</td>
         </tr>
         <tr>
-          <td><strong>几何着色器支持不完善</strong></td>
-          <td><span class="pill pill-error">高</span></td>
-          <td><span class="pill pill-error">高</span></td>
-          <td>dxmt 已实现 GS 模拟，Metal 3.0+ 支持 mesh shader 可辅助</td>
+          <td><strong>Incomplete geometry shader support</strong></td>
+          <td><span class="pill pill-error">High</span></td>
+          <td><span class="pill pill-error">High</span></td>
+          <td>dxmt already emulates GS, and mesh shader support in Metal 3.0+ can help</td>
         </tr>
         <tr>
-          <td><strong>Nintendo 法律风险</strong></td>
-          <td><span class="pill pill-error">高</span></td>
-          <td><span class="pill pill-warning">中</span></td>
-          <td>仅开发翻译层/后端，不分发密钥、固件或游戏代码</td>
+          <td><strong>Nintendo legal risk</strong></td>
+          <td><span class="pill pill-error">High</span></td>
+          <td><span class="pill pill-warning">Medium</span></td>
+          <td>Develop only the translation layer/backend, without distributing keys, firmware, or game code</td>
         </tr>
         <tr>
-          <td><strong>社区维护可持续性</strong></td>
-          <td><span class="pill pill-warning">中</span></td>
-          <td><span class="pill pill-warning">中</span></td>
-          <td>模块化设计，各层独立维护；dxmt 社区已有 70+ 贡献者</td>
+          <td><strong>Long-term community maintenance</strong></td>
+          <td><span class="pill pill-warning">Medium</span></td>
+          <td><span class="pill pill-warning">Medium</span></td>
+          <td>Modular design with independently maintained layers, and the dxmt community already has 70+ contributors</td>
         </tr>
       </tbody>
     </table>
@@ -973,71 +965,71 @@ tr:last-child td { border-bottom: none; }
 
 <!-- Section 9: Key Repositories -->
 <div class="section">
-  <h2 class="section-title">九、关键开源项目总览</h2>
-  <p class="section-subtitle">调研涉及的核心仓库与技术参考</p>
+  <h2 class="section-title">9. Overview of key open-source projects</h2>
+  <p class="section-subtitle">Core repositories and technical references covered in the research</p>
   <hr class="section-rule">
 
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>项目</th><th>类型</th><th>语言</th><th>Stars</th><th>与本方案的关系</th></tr>
+        <tr><th>Project</th><th>Type</th><th>Language</th><th>Stars</th><th>Relevance to this proposal</th></tr>
       </thead>
       <tbody>
         <tr>
           <td><a href="https://github.com/3Shain/dxmt" target="_blank" style="color:var(--text-primary);font-weight:600;">3Shain/dxmt</a></td>
-          <td>D3D11→Metal 翻译层</td>
+          <td>D3D11→Metal translation layer</td>
           <td>C++</td>
           <td>1,087</td>
-          <td>核心依赖：复用 airconv + dxmt 后端</td>
+          <td>Core dependency: Reuse airconv + dxmt backend</td>
         </tr>
         <tr>
           <td><a href="https://github.com/strato-emu/strato" target="_blank" style="color:var(--text-primary);font-weight:600;">strato-emu/strato</a></td>
-          <td>Switch 模拟器 (Android)</td>
+          <td>Switch emulator (Android)</td>
           <td>C++</td>
           <td>2,335</td>
-          <td>参考 NVN 实现和着色器解码</td>
+          <td>Reference for NVN implementation and shader decoding</td>
         </tr>
         <tr>
-          <td>Ryujinx (多镜像)</td>
-          <td>Switch 模拟器</td>
+          <td>Ryujinx (multiple mirrors)</td>
+          <td>Switch emulator</td>
           <td>C#</td>
           <td>~3,000+</td>
-          <td>着色器 IR 管线复用，GAL 后端参考</td>
+          <td>Shader IR pipeline reuse, GAL backend reference</td>
         </tr>
         <tr>
           <td><a href="https://github.com/V380-Ori/Astris.Binaries" target="_blank" style="color:var(--text-primary);font-weight:600;">V380-Ori/Astris</a></td>
-          <td>macOS Switch 模拟器</td>
+          <td>macOS Switch emulator</td>
           <td>C#</td>
           <td>602</td>
-          <td>macOS 原生集成参考</td>
+          <td>Native macOS integration reference</td>
         </tr>
         <tr>
           <td><a href="https://gitlab.freedesktop.org/mesa/mesa" target="_blank" style="color:var(--text-primary);font-weight:600;">Mesa (KosmicKrisp)</a></td>
-          <td>Vulkan→Metal 驱动</td>
+          <td>Vulkan→Metal driver</td>
           <td>C</td>
           <td>-</td>
-          <td>替代 MoltenVK 的参考实现</td>
+          <td>Reference implementation for replacing MoltenVK</td>
         </tr>
         <tr>
           <td><a href="https://github.com/KhronosGroup/SPIRV-Cross" target="_blank" style="color:var(--text-primary);font-weight:600;">SPIRV-Cross</a></td>
-          <td>SPIR-V→MSL 翻译</td>
+          <td>SPIR-V→MSL translation</td>
           <td>C++</td>
           <td>2,000+</td>
-          <td>路线三的核心依赖</td>
+          <td>Core dependency of approach 3</td>
         </tr>
         <tr>
           <td><a href="https://github.com/KhronosGroup/MoltenVK" target="_blank" style="color:var(--text-primary);font-weight:600;">MoltenVK</a></td>
-          <td>Vulkan→Metal 运行时</td>
+          <td>Vulkan→Metal runtime</td>
           <td>C++/ObjC</td>
           <td>5,000+</td>
-          <td>当前 macOS Switch 模拟的事实标准</td>
+          <td>The current de facto standard for Switch emulation on macOS</td>
         </tr>
         <tr>
           <td><a href="https://github.com/envytools/envytools" target="_blank" style="color:var(--text-primary);font-weight:600;">envytools</a></td>
-          <td>NVIDIA GPU 逆向工具</td>
+          <td>NVIDIA GPU reverse engineering tools</td>
           <td>C</td>
           <td>500+</td>
-          <td>Maxwell ISA 文档和反汇编</td>
+          <td>Maxwell ISA documentation and disassembly</td>
         </tr>
       </tbody>
     </table>
@@ -1046,51 +1038,50 @@ tr:last-child td { border-bottom: none; }
 
 <!-- Section 10: Conclusion -->
 <div class="section" style="background:var(--hero-bg);">
-  <h2 class="section-title">十、结论与建议</h2>
+  <h2 class="section-title">X. Conclusions and recommendations</h2>
   <hr class="section-rule">
 
   <div class="alert alert-success">
-    <div class="alert-title">✅ 核心结论</div>
+    <div class="alert-title">✅ Key conclusion</div>
     <div class="alert-body">
-      在 Apple Silicon Mac 上实现 Switch 模拟器的原生 Metal 后端是<strong>技术上可行的</strong>。
-      dxmt 项目的 airconv 着色器编译器和成熟的 Metal 后端提供了坚实的基础。
+      Implementing a native Metal backend for a Switch emulator on Apple Silicon Macs is<strong>Technically feasible</strong>. The dxmt project&#39;s airconv shader compiler and mature Metal backend provide a solid foundation.
     </div>
   </div>
 
   <div class="card" style="margin-top:16px;">
-    <div class="card-title">📋 行动建议</div>
+    <div class="card-title">📋 Recommended actions</div>
     <div class="card-body">
       <ol style="margin:8px 0 0 16px;line-height:2.2;">
-        <li><strong>首选路线一</strong>（NVN→D3D11→DXMT→Metal），在最大化复用与可控工作量之间取得最佳平衡。</li>
-        <li><strong>Phase 1 作为关键里程碑</strong>：验证 Maxwell IR→DXBC→Metal AIR 的着色器转换可行性。这是整个方案的核心技术风险点。</li>
-        <li><strong>与 dxmt 上游保持协作</strong>：建立与 3Shain 及 dxmt 社区的沟通渠道，贡献 Patch 并将 Metal 后端能力泛化。</li>
-        <li><strong>关注 KosmicKrisp 发展</strong>：Mesa 的 Vulkan-on-Metal 驱动在持续改进，可作为中期替代方案或性能对比基线。</li>
-        <li><strong>模块化设计</strong>：确保着色器编译器、命令翻译层、Metal 后端各自独立，便于替代和演进。</li>
+        <li><strong>Prefer Approach 1</strong>(NVN→D3D11→DXMT→Metal), striking the best balance between maximum reuse and manageable effort.</li>
+        <li><strong>Phase 1 as a key milestone</strong>: Verify the feasibility of Maxwell IR→DXBC→Metal AIR shader conversion. This is the main technical risk in the entire proposal.</li>
+        <li><strong>Maintain collaboration with upstream dxmt</strong>: Establish communication with 3Shain and the dxmt community, contribute Patches, and generalize the Metal backend.</li>
+        <li><strong>Track KosmicKrisp development</strong>: Mesa&#39;s Vulkan-on-Metal driver continues to improve and could serve as a medium-term alternative or performance baseline.</li>
+        <li><strong>Modular design</strong>: Keep the shader compiler, command translation layer, and Metal backend independent so each can be replaced and improved separately.</li>
       </ol>
     </div>
   </div>
 
   <div class="card-grid" style="margin-top:16px;">
     <div class="card">
-      <div class="card-title">📊 预期性能收益</div>
+      <div class="card-title">📊 Expected performance gains</div>
       <div class="card-body">
-        相比当前 MoltenVK 路径：
-        <br>• <strong>着色器编译：</strong>消除 SPIR-V→MSL 翻译环节，减少卡顿
-        <br>• <strong>命令提交：</strong>NVN→D3D11 单次翻译 vs NVN→Vulkan→Metal 双翻译
-        <br>• <strong>CPU 开销：</strong>预计降低 20-40%（去除 MoltenVK 中间层）
-        <br>• <strong>MetalFX 集成：</strong>利用 dxmt 已有的空间上采样能力
+        Compared with the current MoltenVK path:
+        <br>• <strong>Shader compilation:</strong>Eliminate the SPIR-V→MSL translation step to reduce stuttering
+        <br>• <strong>Command submission:</strong>NVN→D3D11 single translation vs NVN→Vulkan→Metal double translation
+        <br>• <strong>CPU overhead:</strong>Estimated 20-40% reduction (remove the MoltenVK intermediate layer)
+        <br>• <strong>MetalFX integration:</strong>Use dxmt&#39;s existing spatial upscaling capabilities
       </div>
     </div>
     <div class="card">
-      <div class="card-title">⏱️ 时间估算</div>
+      <div class="card-title">⏱️ Time estimate</div>
       <div class="card-body">
-        <strong>总计：11-16 个月</strong>（从 Phase 1 到 Phase 4）
-        <br>• Phase 1 (验证)：2-3 个月
-        <br>• Phase 2 (核心)：4-6 个月
-        <br>• Phase 3 (优化)：3-4 个月
-        <br>• Phase 4 (发布)：2-3 个月
+        <strong>Total: 11-16 months</strong>(from Phase 1 to Phase 4)
+        <br>• Phase 1 (validation): 2-3 months
+        <br>• Phase 2 (core): 4-6 months
+        <br>• Phase 3 (optimization): 3-4 months
+        <br>• Phase 4 (release): 2-3 months
         <br><br>
-        依赖团队规模和对 Maxwell ISA 的熟悉程度。
+        Depends on team size and familiarity with the Maxwell ISA.
       </div>
     </div>
   </div>
@@ -1101,18 +1092,18 @@ tr:last-child td { border-bottom: none; }
   <div class="footer-content">
     <div class="footer-grid">
       <div>
-        <div class="footer-brand">Switch Metal Backend 调研</div>
-        <div class="footer-label">技术方案与可行性报告</div>
+        <div class="footer-brand">Switch Metal Backend research</div>
+        <div class="footer-label">Technical design and feasibility report</div>
       </div>
       <div class="footer-links">
-        <strong>参考资源</strong><br>
+        <strong>Reference resources</strong><br>
         <a href="https://github.com/3Shain/dxmt" target="_blank">dxmt</a> ·
-        <a href="https://github.com/3Shain/dxmt/blob/main/docs/DEVELOPMENT.md" target="_blank">DXMT 开发文档</a> ·
+        <a href="https://github.com/3Shain/dxmt/blob/main/docs/DEVELOPMENT.md" target="_blank">DXMT development documentation</a> ·
         <a href="https://github.com/V380-Ori/Astris.Binaries" target="_blank">Astris</a> ·
         <a href="https://github.com/strato-emu/strato" target="_blank">Strato</a>
       </div>
       <div class="footer-links">
-        <strong>技术参考</strong><br>
+        <strong>Technical references</strong><br>
         <a href="https://github.com/KhronosGroup/MoltenVK" target="_blank">MoltenVK</a> ·
         <a href="https://github.com/KhronosGroup/SPIRV-Cross" target="_blank">SPIRV-Cross</a> ·
         <a href="https://github.com/envytools/envytools" target="_blank">envytools</a> ·
@@ -1121,7 +1112,7 @@ tr:last-child td { border-bottom: none; }
     </div>
     <hr class="footer-divider">
     <div class="footer-bottom">
-      <span>2026-06-11 · 调研版本 1.0</span>
+      <span>2026-06-11 · Research version 1.0</span>
       <span>Generated by <a href="https://allyhub.com" target="_blank" style="color:var(--text-secondary);">AllyHub AI</a></span>
     </div>
   </div>
@@ -1135,10 +1126,10 @@ const ctx = document.getElementById('comparisonChart').getContext('2d');
 new Chart(ctx, {
   type: 'radar',
   data: {
-    labels: ['开发效率', '性能潜力', '兼容性', '可维护性', '社区生态', '风险控制'],
+    labels: ['Development efficiency', 'Performance potential', 'Compatibility', 'Maintainability', 'Community ecosystem', 'Risk management'],
     datasets: [
       {
-        label: '路线一: NVN→D3D11→DXMT',
+        label: 'Approach 1: NVN→D3D11→DXMT',
         data: [4.5, 4, 4, 4, 5, 4],
         borderColor: '#5E8F52',
         backgroundColor: 'rgba(94,143,82,0.1)',
@@ -1147,7 +1138,7 @@ new Chart(ctx, {
         pointBackgroundColor: '#5E8F52',
       },
       {
-        label: '路线二: airconv+自研Metal',
+        label: 'Approach 2: airconv+In-house developmentMetal',
         data: [2.5, 5, 4, 3, 3, 3],
         borderColor: '#3E54CE',
         backgroundColor: 'rgba(62,84,206,0.08)',
@@ -1156,7 +1147,7 @@ new Chart(ctx, {
         pointBackgroundColor: '#3E54CE',
       },
       {
-        label: '路线三: SPIR-V→MSL',
+        label: 'Approach 3: SPIR-V→MSL',
         data: [5, 3, 5, 5, 5, 4.5],
         borderColor: '#E47700',
         backgroundColor: 'rgba(228,119,0,0.08)',
@@ -1165,7 +1156,7 @@ new Chart(ctx, {
         pointBackgroundColor: '#E47700',
       },
       {
-        label: '路线四: GPTK桥接',
+        label: 'Approach 4: GPTKBridging',
         data: [4, 4, 3, 2, 1, 3],
         borderColor: '#C4433A',
         backgroundColor: 'rgba(196,67,58,0.08)',
@@ -1174,7 +1165,7 @@ new Chart(ctx, {
         pointBackgroundColor: '#C4433A',
       },
       {
-        label: '路线五: Maxwell→MSL',
+        label: 'Approach 5: Maxwell→MSL',
         data: [0.5, 5, 2, 2, 1, 1],
         borderColor: '#7C746F',
         backgroundColor: 'rgba(124,116,111,0.08)',

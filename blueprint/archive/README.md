@@ -1,18 +1,19 @@
-# Blueprint Archives
+# Early Metal project reports
 
-This directory stores complete blueprint HTML documents generated during the project design phase.
+These are English translations of the project’s original design documents. They describe what the authors planned and investigated. For the Mac app, use [the current setup guide](../../smash-couch/HOW-TO-USE.md) and [the list of completed checks](../../smash-couch/STATUS.md).
 
-## File list
+The reports are web pages. On GitHub, open a file and use **Download raw file** to save the HTML. Open the saved copy in a browser to read the formatted report. Some charts use an external JavaScript library.
 
-| File | Explanation |
-|------|------|
-| `switch-macos-metal-backend-blueprint.html` | Complete project blueprint V8 (Final Version) |
-| `switch-macos-metal-backend-report.html` | Initial technical research report V1 |
-| `switch-macos-metal-backend-report-v2~v7.html` | Iteration versions V2–V7 |
-| `agent-operations-manual.html` | Agent Operating System Manual |
+| Report | What it covers |
+| --- | --- |
+| [First survey](switch-macos-metal-backend-report.html) | Possible approaches to graphics on a Mac |
+| [Second survey](switch-macos-metal-backend-report-v2.html) | Shader translation with Slang |
+| [Testing plan](switch-macos-metal-backend-report-v3.html) | How to find rendering errors |
+| [Tools and roadmap](switch-macos-metal-backend-report-v4.html) | Which tools were considered |
+| [Metal Shader Converter](switch-macos-metal-backend-report-v5.html) | Using Apple’s shader tools |
+| [Ecosystem survey](switch-macos-metal-backend-report-v6.html) | Other graphics and emulator projects |
+| [Implementation stages](switch-macos-metal-backend-report-v7.html) | The original ten phases and eight graphics demos |
+| [Complete blueprint](switch-macos-metal-backend-blueprint.html) | How the components fit together |
+| [Original workflow](agent-operations-manual.html) | How earlier development sessions were tracked |
 
-## Usage method
-
-Open any HTML file in the browser to view it.
-
-> Note: These are archived files from the design phase. Please refer to the latest architecture specifications `blueprint/architecture.md`.
+For historical comparisons, see the [original reports before translation](https://github.com/AOE-234/metal-backend/tree/67ca68b/blueprint/archive). Use the [current development records](../../docs/backend/) for the new file locations.
