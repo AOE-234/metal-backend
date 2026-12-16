@@ -64,7 +64,7 @@ For performance work, add these fields.
 
 ## Recording progress
 
-When marking a P2 task `✅` in `PROGRESS.md`, cite at least one existing evidence file. Examples include `docs/evidence/P2.1-build.log + P2.1-run.log` and `docs/evidence/P2.8-perf.json — Bloom pass worked, averaging 58fps`. A bare “passed” gives the reader nothing to check.
+When marking a P2 task `✅` in [the backend roadmap](backend/PROGRESS.md), cite at least one existing evidence file. Examples include `docs/evidence/P2.1-build.log + P2.1-run.log` and `docs/evidence/P2.8-perf.json — Bloom pass worked, averaging 58fps`. A bare “passed” gives the reader nothing to check.
 
 ## When the rules apply
 

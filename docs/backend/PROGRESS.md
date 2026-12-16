@@ -1,6 +1,6 @@
-> **Smash Couch history** — On October 11, 2026, the 58.2.0 launcher and r15 game software were checked. The player reported smooth play. On October 12, the installed versions were 58.3.0 and r16. The r19 experiment remained uninstalled. On October 13, the 58.4.0 and r21 checks were complete and the launcher ZIP and instructions were published without the game or emulator app. See [current launcher status](smash-couch/STATUS.md). Results for one game do not complete the broader compatibility roadmap.
+> **Smash Couch history** — On October 11, 2026, the 58.2.0 launcher and r15 game software were checked. The player reported smooth play. On October 12, the installed versions were 58.3.0 and r16. The r19 experiment remained uninstalled. On October 13, the 58.4.0 and r21 checks were complete and the launcher ZIP and instructions were published without the game or emulator app. See [current launcher status](../../smash-couch/STATUS.md). Results for one game do not complete the broader compatibility roadmap.
 
-# Project progress
+# Metal backend roadmap
 # Last updated: 2026-06-14T14:48:46+08:00
 # Current phase: Phase 3 — Ryubing fork and GAL integration
 # Progress: 78/153 tasks (51.0%)

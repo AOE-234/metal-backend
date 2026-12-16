@@ -122,8 +122,8 @@ def verify_progress(progress_path: Path, next_task_path: Path) -> tuple[bool, li
 
 def main():
     repo_root = Path(__file__).resolve().parent.parent
-    progress_path = repo_root / "PROGRESS.md"
-    next_task_path = repo_root / "NEXT_TASK.md"
+    progress_path = repo_root / "docs" / "backend" / "PROGRESS.md"
+    next_task_path = repo_root / "docs" / "backend" / "NEXT_TASK.md"
 
     print(f"Checking {progress_path} ...")
     passed, errors = verify_progress(progress_path, next_task_path)

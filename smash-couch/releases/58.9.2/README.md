@@ -1,6 +1,6 @@
 # Launcher 58.9.2 for Apple Silicon
 
-[Player setup](../../HOW-TO-USE.md) · [Controller guide](../../CONTROLLERS.md)
+[58.9.2 launcher and instructions for r24-named](../../downloads/#only-for-older-installations) · [Controller guide](../../CONTROLLERS.md) · [59.0.0 preview setup](../../HOW-TO-USE.md)
 
 This folder contains the launcher source used with r24-named. It does not supply the matching emulator, private configuration, or installation tools. The earlier r21 source is for 58.4.0.
 

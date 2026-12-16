@@ -1,4 +1,4 @@
-# Next task — P3.1a Finalize the libmetal_bridge module structure and C ABI with opaque handles
+# Next Metal backend task — P3.1a Finalize the libmetal_bridge module structure and C ABI with opaque handles
 
 > Generated at 2026-06-13 12:29:21
 > Phase: Phase 3 — Ryubing fork and GAL integration
@@ -31,6 +31,6 @@
 
 ## References
 
-- [Instructions for agents](AGENTS.md)
+- [Instructions for agents](../../AGENTS.md)
 - [Overall progress](PROGRESS.md)
-- [Technical specifications](blueprint/architecture.md)
+- [Technical specifications](../../blueprint/architecture.md)

@@ -1,6 +1,6 @@
 # Architecture specifications
 
-> Simplified from the complete blueprint. Complete document: `deliverables/switch-macos-metal-backend-blueprint.html`
+> See the [archived Metal backend blueprint](archive/switch-macos-metal-backend-blueprint.html) for the original design.
 
 ## Five shader compilation paths
 

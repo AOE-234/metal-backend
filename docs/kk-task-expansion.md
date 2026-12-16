@@ -34,7 +34,7 @@ The report lists resource alignment rules, limits on viewports, render targets a
 
 ## 3. Why smaller tasks help
 
-The existing `P3.4/P3.7/P3.8/P4.1/P4.2/P5.1/P6.2` entries in `PROGRESS.md` leave two risks.
+The existing `P3.4/P3.7/P3.8/P4.1/P4.2/P5.1/P6.2` entries in [the backend roadmap](backend/PROGRESS.md) leave two risks.
 
 - Designing the compiler singleton, opaque handles and enumeration mappings late could force changes to `MetalNative.cs`, `MetalShaderCompiler.cs` and resource management.
 - Checking Metal limits only after connecting the emulator would delay failures and make them harder to diagnose.
@@ -83,4 +83,4 @@ Keep `P4.1.0`, `P4.2.0`, `P5.0` and `P6.2.0` at the beginning of their respectiv
 
 ## 7. Changes recorded
 
-The update added `P3.0`, `P3.1a`, `P3.1b`, `P4.1.0`, `P4.2.0`, `P5.0` and `P6.2.0` to `PROGRESS.md`. The planning work described here belongs to `P3.0`. Implementation begins at `P3.1`.
+The update added `P3.0`, `P3.1a`, `P3.1b`, `P4.1.0`, `P4.2.0`, `P5.0` and `P6.2.0` to [the backend roadmap](backend/PROGRESS.md). The planning work described here belongs to `P3.0`. Implementation begins at `P3.1`.

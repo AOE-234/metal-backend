@@ -1,3 +1,5 @@
+> **Historical template.** This page records how the original project was published. To work on the current Mac app, use [Contributing](../CONTRIBUTING.md).
+
 # Switch Metal Backend — Operating Manual
 
 > This historical example shows how the original team published its template and tested the workflow with a second agent. The remote address belongs to the upstream project. Use your own repository address when following the example.

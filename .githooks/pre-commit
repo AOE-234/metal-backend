@@ -4,15 +4,15 @@
 
 set -e
 
-# Refresh NEXT_TASK.md and the summary in PROGRESS.md.
-echo "🔄 Updating NEXT_TASK.md from PROGRESS.md…"
+# Refresh docs/backend/NEXT_TASK.md and the summary in docs/backend/PROGRESS.md.
+echo "🔄 Updating docs/backend/NEXT_TASK.md from docs/backend/PROGRESS.md…"
 
-if [ -f "tools/gen_next_task.py" ] && [ -f "PROGRESS.md" ]; then
-    python3 tools/gen_next_task.py --path PROGRESS.md
-    git add PROGRESS.md NEXT_TASK.md
+if [ -f "tools/gen_next_task.py" ] && [ -f "docs/backend/PROGRESS.md" ]; then
+    python3 tools/gen_next_task.py --path docs/backend/PROGRESS.md
+    git add docs/backend/PROGRESS.md docs/backend/NEXT_TASK.md
     echo "✅ Updated the progress summary and next task."
 else
-    echo "⚠️  Skipping the update because gen_next_task.py or PROGRESS.md is missing."
+    echo "⚠️  Skipping the update because gen_next_task.py or docs/backend/PROGRESS.md is missing."
 fi
 
 # Make sure the two files agree.

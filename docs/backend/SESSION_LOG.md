@@ -1,6 +1,6 @@
 # Session log index
 
-See `NEXT_TASK.md` and `PROGRESS.md` for current work. These entries record what was known at the time of each session.
+These entries record Metal backend work as understood at the time. See the [backend task queue](NEXT_TASK.md) or [Smash Couch preview results](../../smash-couch/STATUS.md).
 
 ## Where to look
 

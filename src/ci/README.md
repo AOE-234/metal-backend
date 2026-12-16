@@ -1,26 +1,7 @@
-# CI/CD workflow configuration
+# Automatic checks
 
-## Flow line documents
+The [GitHub workflow](../../.github/workflows/ci.yml) checks changes to the Metal graphics project. It runs on updates to `main` and `develop` and on pull requests into `main` when GitHub Actions is enabled.
 
-| File | Uses |
-|------|------|
-| `ci.yml` | Main CI: Build + Verify + Test |
-| (More to be added in Phase 6) | |
+The jobs check the build tools, compile the C++ bridge and graphics demos, and check the shell scripts and [backend task records](../../docs/backend/). A successful build tells you the code compiled. See the [Mac preview results](../../smash-couch/STATUS.md) for what was checked in the app.
 
-## Trigger conditions
-
-- `push` To `main` or `develop`
-- `pull_request` To `main`
-
-## Homework
-
-1. **Environmental verification** — Running `tools-verify.sh`
-2. **Build libmetal_bridge** — CMake compiles the C++ bridge layer
-3. **Build Demo** — Compile D1–D8 rendering Demo
-4. **Code check** — Python compilation check + PROGRESS.md verification + ShellCheck
-
-## Runtime requirements
-
-- macOS (Apple Silicon or Intel + Metal support)
-- Xcode Command Line Tools (including the Metal framework)
-- Homebrew (install dependencies such as SPIRV-Tools)
+For local development, see the [toolchain guide](../../docs/toolchain.md). To use Smash Couch, start with [the Mac download](../../README.md).

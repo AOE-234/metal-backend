@@ -178,7 +178,7 @@ def generate_next_task(progress_path: Path, output_path: Path) -> bool:
         )
         return True
 
-    title = "Current task" if task["status"] == "🔄" else "Next task"
+    title = "Current Metal backend task" if task["status"] == "🔄" else "Next Metal backend task"
 
     content = f"""# {title} — {task['task_id']} {task['task_desc']}
 
@@ -213,9 +213,9 @@ def generate_next_task(progress_path: Path, output_path: Path) -> bool:
 
 ## References
 
-- [Instructions for agents](AGENTS.md)
+- [Instructions for agents](../../AGENTS.md)
 - [Overall progress](PROGRESS.md)
-- [Technical specifications](blueprint/architecture.md)
+- [Technical specifications](../../blueprint/architecture.md)
 """
     output_path.write_text(content, encoding="utf-8")
     print(f"Generated {output_path}")
@@ -225,8 +225,8 @@ def generate_next_task(progress_path: Path, output_path: Path) -> bool:
 
 def main():
     parser = argparse.ArgumentParser(description="Generate NEXT_TASK.md from PROGRESS.md")
-    parser.add_argument("--path", default="PROGRESS.md", help="Progress file path")
-    parser.add_argument("--output", default="NEXT_TASK.md", help="Output file path")
+    parser.add_argument("--path", default="docs/backend/PROGRESS.md", help="Progress file path")
+    parser.add_argument("--output", default="docs/backend/NEXT_TASK.md", help="Output file path")
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parent.parent

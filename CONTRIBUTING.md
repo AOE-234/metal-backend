@@ -6,6 +6,8 @@ Keep personal paths, device identifiers and private files out of reports. Never 
 
 ## Code changes
 
-Use a separate branch and a short English summary. Explain how to reproduce the problem and how you checked the fix. For controller work, run the [offline checks](smash-couch/releases/58.9.2/) and distinguish simulated input from physical play. Preserve the checks that protect existing installations.
+Use a separate branch and a short English summary. Explain how to reproduce the problem and how you checked the fix. Preserve the checks that protect existing installations.
 
-The upstream graphics project keeps its own engineering records and task list. Use its contribution rules when submitting changes there.
+Follow the [59.0.0 build and test instructions](smash-couch/releases/59.0.0/) for the preview. For controller changes, also run the [58.9.2 offline input checks](smash-couch/releases/58.9.2/#check-controller-input-without-a-game) for the shared launcher code. Report simulated input and hands-on play separately.
+
+The [Metal backend task list](docs/backend/PROGRESS.md) tracks graphics work. Use [preview test results](smash-couch/STATUS.md) for Smash Couch.
