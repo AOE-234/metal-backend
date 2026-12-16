@@ -8,7 +8,7 @@ help:
 	@echo "  make build-bridge # Build the starter project in src/libmetal_bridge"
 	@echo "  make build-demos  # Build the graphics demos in src/demos"
 	@echo "  make evidence     # Collect demo results"
-	@echo "  make test         # Show the status of the test tools"
+	@echo "  make test         # Check Mac downloads and project records offline"
 	@echo "  make clean        # Remove build output"
 
 verify:
@@ -25,7 +25,10 @@ evidence:
 	@$(MAKE) -C src/demos evidence
 
 test:
-	@echo "The Phase 6 test command is still under development. See src/tests/README.md."
+	@cd smash-couch/downloads && shasum -a 256 -c SHA256SUMS
+	@set -e; for archive in smash-couch/downloads/*.zip; do unzip -tqq "$$archive"; done
+	@python3 -B tools/verify_progress.py
+	@echo "The downloads and records passed. No app or game was started."
 
 clean:
 	@rm -rf src/libmetal_bridge/build build/

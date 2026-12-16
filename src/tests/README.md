@@ -1,4 +1,8 @@
-# Phase 6 test plan
+# Checks you can run today
+
+From the top of the project, run **make test**. This checks all four download checksums, tests the ZIP contents and checks the progress record. It works offline without a game, a controller or a GPU session. See [the Mac results](../../smash-couch/STATUS.md) for the limits of those checks.
+
+## Phase 6 graphics test plan
 
 The plan calls for many small unit tests and a few full system tests. Each level checks a different part of the graphics backend.
 
