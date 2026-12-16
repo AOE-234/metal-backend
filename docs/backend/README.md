@@ -4,6 +4,7 @@ These records come from the graphics project that Smash Couch builds on. Its tas
 
 | Looking for | Open |
 |---|---|
+| Earlier Ryubing reference | [Source copy used for the P3.1 build record](https://github.com/AOE-234/metal-backend/tree/4e30a188c0e64b8de402137f09e0113e6dd55f2e/src/ryubing). The [Mac build](../../smash-couch/releases/59.0.0/) uses its own pinned version. |
 | Original development milestones | [Roadmap](PROGRESS.md) and [next backend task](NEXT_TASK.md) |
 | Decisions and earlier investigations | [Session index](SESSION_LOG.md) and [phase notes](../session-logs/) |
 | Design and setup | [Architecture](../../blueprint/architecture.md) and [toolchain](../toolchain.md) |

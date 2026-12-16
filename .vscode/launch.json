@@ -2,19 +2,6 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run Ryujinx with Metal",
-      "type": "coreclr",
-      "request": "launch",
-      "preLaunchTask": "build",
-      "program": "${workspaceFolder}/src/ryubing/src/Ryujinx/bin/Debug/net10.0/Ryujinx.dll",
-      "cwd": "${workspaceFolder}/src/ryubing",
-      "console": "internalConsole",
-      "stopAtEntry": false,
-      "env": {
-        "RYUJINX_GRAPHICS_BACKEND": "Metal"
-      }
-    },
-    {
       "name": "Debug the triangle demo with LLDB",
       "type": "lldb",
       "request": "launch",

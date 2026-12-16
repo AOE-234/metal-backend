@@ -6,10 +6,14 @@
   "files.eol": "\n",
   "files.trimTrailingWhitespace": true,
   "files.insertFinalNewline": true,
-  "[csharp]": { "editor.tabSize": 4 },
-  "[cpp]": { "editor.tabSize": 4 },
-  "[metal]": { "editor.tabSize": 4 },
-  "[python]": { "editor.tabSize": 4 },
-  "cmake.sourceDirectory": "${workspaceFolder}/src/libmetal_bridge",
-  "dotnet.defaultSolution": "src/ryubing/Ryujinx.sln"
+  "[cpp]": {
+    "editor.tabSize": 4
+  },
+  "[metal]": {
+    "editor.tabSize": 4
+  },
+  "[python]": {
+    "editor.tabSize": 4
+  },
+  "cmake.sourceDirectory": "${workspaceFolder}/src/libmetal_bridge"
 }

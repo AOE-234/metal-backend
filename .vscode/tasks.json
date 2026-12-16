@@ -2,18 +2,28 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "build",
-      "command": "dotnet",
+      "label": "Check all Mac downloads",
       "type": "process",
-      "args": ["build", "-c", "Debug", "src/ryubing/src/Ryujinx/Ryujinx.csproj"],
-      "problemMatcher": "$msCompile",
-      "group": { "kind": "build", "isDefault": true }
+      "command": "shasum",
+      "args": [
+        "-a",
+        "256",
+        "-c",
+        "SHA256SUMS"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/smash-couch/downloads"
+      },
+      "problemMatcher": [],
+      "group": "test"
     },
     {
       "label": "verify-tools",
       "command": "bash",
       "type": "shell",
-      "args": ["tools/tools-verify.sh"],
+      "args": [
+        "tools/tools-verify.sh"
+      ],
       "problemMatcher": [],
       "group": "test"
     },
@@ -21,9 +31,14 @@
       "label": "build-metal-bridge",
       "command": "make",
       "type": "shell",
-      "args": ["build-bridge"],
+      "args": [
+        "build-bridge"
+      ],
       "problemMatcher": "$gcc",
-      "group": "build"
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
     }
   ]
 }
