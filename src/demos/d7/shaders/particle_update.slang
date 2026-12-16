@@ -1,3 +1,4 @@
+// Advance each particle and restart it when its lifetime runs out. The draw uses the updated buffer.
 struct Particle
 {
     float2 position;

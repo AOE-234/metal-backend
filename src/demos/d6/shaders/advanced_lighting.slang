@@ -1,3 +1,4 @@
+// Draw the shadow map first, then compare scene depth against it to shade the lit view.
 struct SceneUniforms
 {
     float4x4 viewProj;

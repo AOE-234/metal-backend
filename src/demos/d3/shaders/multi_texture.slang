@@ -1,3 +1,4 @@
+// Blend two images using separate samplers and different texture coordinates.
 struct VertexOutput
 {
     float4 position : SV_Position;

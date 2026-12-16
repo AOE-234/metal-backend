@@ -1,3 +1,4 @@
+// Draw a rectangle from vertex IDs and look up its color in one texture.
 struct VertexOutput
 {
     float4 position : SV_Position;

@@ -36,15 +36,15 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
   - `python3 tools/verify_progress.py` → `41/138` Task completed
 - **Key results**:
   - The running log confirms that the CPU only submits per frame `1 compute dispatch + 1 indirect draw`
-  - `docs/evidence/P2.9-perf.json` Average record `2968.0604 fps`, average `0.3369 ms`
+  - `docs/evidence/results/P2.9-perf.json` Average record `2968.0604 fps`, average `0.3369 ms`
   - indirect `instanceCount` ranged from `[3112, 4095]`, proving that the draw parameters are dynamically driven by the GPU side buffer
   - The compute reflection file shows the top-level parameter buffer layout as follows `UAV + UAV + CBV`
 - **Evidence**:
   - `docs/evidence/P2.9-run.txt`
-  - `docs/evidence/P2.9-d7-gpu-driven.png`
-  - `docs/evidence/P2.9-perf.json`
-  - `docs/evidence/P2.9-compute-reflection.json`
-  - `docs/evidence/P2.9-meta.json`
+  - `docs/evidence/pictures/P2.9-d7-gpu-driven.png`
+  - `docs/evidence/results/P2.9-perf.json`
+  - `docs/evidence/results/P2.9-compute-reflection.json`
+  - `docs/evidence/results/P2.9-meta.json`
 
 ### 2026-06-12 | P2.8a/P2.8b/P2.8c D6 Path A bridging, two-path contrast and semantic regression | ✅ Completed
 
@@ -64,11 +64,11 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
   - `P2.8b` Only two-path control is available `10 / 589824` Unequal pixels,`RMSE = 0.035754`
   - `P2.8c` All five high-risk checks were passed: `uniform/matrix CBV`, `depth compare + sampler`, `HDR attachment`, `shadow compare`, `path parity`
 - **Evidence**:
-  - `docs/evidence/P2.8a-meta.json`
+  - `docs/evidence/results/P2.8a-meta.json`
   - `docs/evidence/P2.8b-compare.txt`
-  - `docs/evidence/P2.8b-d6-diff-heatmap.png`
+  - `docs/evidence/pictures/P2.8b-d6-diff-heatmap.png`
   - `docs/evidence/P2.8c-semantics.txt`
-  - `docs/evidence/P2.8c-meta.json`
+  - `docs/evidence/results/P2.8c-meta.json`
 
 ### 2026-06-12 | P2.8 D6 Advanced lighting and post-processing link | ✅ Completed
 
@@ -90,8 +90,8 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
   - The execution log confirms that all four pass segments were executed, and the evidence verification result is as follows `Highlight pixels 14907`
 - **Evidence**:
   - `docs/evidence/P2.8-run.txt`
-  - `docs/evidence/P2.8-d6-advanced-lighting.png`
-  - `docs/evidence/P2.8-meta.json`
+  - `docs/evidence/pictures/P2.8-d6-advanced-lighting.png`
+  - `docs/evidence/results/P2.8-meta.json`
 
 ### 2026-06-12 | P2.7 D5 Advanced Sticker Collection | ✅ Completed
 
@@ -110,7 +110,7 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
 - **Verification**:
   - `make -C src/demos/d5 evidence`
   - Diary confirmation `MSAA is enabled: sampleCount=4`
-  - Already exported `docs/evidence/P2.7-d5-advanced-texturing.png`
+  - Already exported `docs/evidence/pictures/P2.7-d5-advanced-texturing.png`
 - **Explanation**:
   - `RTT` Do not force yourself to join in the first version of this task to avoid turning it into two sets of semi-finished products
   - If the subsequent `D6` HDR/Bloom needs a post-processing pipeline, and introducing RTT would make it more natural
@@ -130,8 +130,8 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
   - Window log confirmation `Present has been called: 178 frames`, average `57.6298 fps`
 - **Evidence**:
   - `docs/evidence/P2.6b-window.txt`
-  - `docs/evidence/P2.6b-d4-rotating-window.png`
-  - `docs/evidence/P2.6b-meta.json`
+  - `docs/evidence/pictures/P2.6b-d4-rotating-window.png`
+  - `docs/evidence/results/P2.6b-meta.json`
 - **Explanation**:
   - The window version still renders as a single sample, so the jagged edges become more noticeable when rotating
   - Anti-aliasing remains part of the MSAA work in `P2.7 / D5`.
@@ -148,7 +148,7 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
 - **Verification**:
   - `make -C src/demos/preview evidence`
   - Diary confirmation `Present has been called: 106 frames`
-  - The combination diagram has been generated: `docs/evidence/P2.6a-preview-grid.png`
+  - The combination diagram has been generated: `docs/evidence/pictures/P2.6a-preview-grid.png`
 - **Explanation**:
   - The previewer is deliberately kept lightweight to serve for eye-level observation and debugging during the P2 stage
   - This implementation does not replace the complete Presenter / swap chain path of P4
@@ -217,18 +217,18 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
   - Add `src/demos/d3/Makefile`supports building, running, evidence export and MSC reflection file deployment
   - Update `src/demos/d3/README.md`, `src/demos/README.md`, `src/demos/Makefile`, integrate D3 into Phase 2 unified entry point
   - Add `docs/evidence/P2.5-d3-multi-texture.ppm`
-  - Add `docs/evidence/P2.5-d3-multi-texture.png`
+  - Add `docs/evidence/pictures/P2.5-d3-multi-texture.png`
   - Add `docs/evidence/P2.5-run.txt`
-  - Add `docs/evidence/P2.5-meta.json`
-  - Add `docs/evidence/P2.5-vertex-reflection.json`
-  - Add `docs/evidence/P2.5-fragment-reflection.json`
+  - Add `docs/evidence/results/P2.5-meta.json`
+  - Add `docs/evidence/results/P2.5-vertex-reflection.json`
+  - Add `docs/evidence/results/P2.5-fragment-reflection.json`
 - **Verification**:
   - `make -C src/demos/d3 evidence`
   - `make -C src/demos build-demos`
-  - Manual review `docs/evidence/P2.5-d3-multi-texture.png`The main texture is laid flat, and the mixed effect of overlapping in the center can be seen
+  - Manual review `docs/evidence/pictures/P2.5-d3-multi-texture.png`The main texture is laid flat, and the mixed effect of overlapping in the center can be seen
 - **Key discoveries**:
   - The MSC top-level parameter buffer layout for D3 is "all SRV, then all Sampler", which cannot follow the crossover intuition of D2
-  - `docs/evidence/P2.5-fragment-reflection.json` of `TopLevelArgumentBuffer` The order is the direct basis for repairing the problem with the black picture
+  - `docs/evidence/results/P2.5-fragment-reflection.json` of `TopLevelArgumentBuffer` The order is the direct basis for repairing the problem with the black picture
 
 ### 2026-06-12 | P2.4 D2 Runtime verification and MSC parameter binding repair | ✅ Completed
 
@@ -239,15 +239,15 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
   - Update `src/demos/d2/Makefile` — Export MSC reflection JSON during the build,`make evidence` Hardened running logs, PNG, PPM and reflection files
   - Update `src/demos/d2/README.md` — Supplement the current parameter buffering binding method and evidence product description used by D2
   - Add `docs/evidence/P2.4-d2-textured-quad.ppm`
-  - Add `docs/evidence/P2.4-d2-textured-quad.png`
+  - Add `docs/evidence/pictures/P2.4-d2-textured-quad.png`
   - Add `docs/evidence/P2.4-run.txt`
-  - Add `docs/evidence/P2.4-meta.json`
-  - Add `docs/evidence/P2.4-vertex-reflection.json`
-  - Add `docs/evidence/P2.4-fragment-reflection.json`
+  - Add `docs/evidence/results/P2.4-meta.json`
+  - Add `docs/evidence/results/P2.4-vertex-reflection.json`
+  - Add `docs/evidence/results/P2.4-fragment-reflection.json`
 - **Verification**:
   - `make -C src/demos/d2 evidence`
-  - Manual review `docs/evidence/P2.4-d2-textured-quad.png`, the quad texture is normally visible
-  - Check `docs/evidence/P2.4-fragment-reflection.json`, confirm `struct.top_level_global_ab` To be actively bound
+  - Manual review `docs/evidence/pictures/P2.4-d2-textured-quad.png`, the quad texture is normally visible
+  - Check `docs/evidence/results/P2.4-fragment-reflection.json`, confirm `struct.top_level_global_ab` To be actively bound
 - **Key discoveries**:
   - `metal-shaderconverter` Generated fragments `metallib` Not direct consumption `setFragmentTexture(0)`, but instead requires that the texture and sampler description are passed in through top-level parameter buffers
   - The root cause of the first time D2 outputting a blank PNG is that the MSC resource binding agreement was not met, rather than an abnormal screenshot or PPM conversion logic error
@@ -280,14 +280,14 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
   - Update `src/demos/d1/Makefile` — Add new `evidence` Goal, automatically generated `PPM`, `PNG`, running instructions and JSON metadata
   - Update `src/demos/d1/README.md` — Supplement `make -C src/demos/d1 evidence` Usage
   - Add `docs/evidence/P2.2-d1-triangle.ppm`
-  - Add `docs/evidence/P2.2-d1-triangle.png`
+  - Add `docs/evidence/pictures/P2.2-d1-triangle.png`
   - Add `docs/evidence/P2.2-run.txt`
-  - Add `docs/evidence/P2.2-meta.json`
+  - Add `docs/evidence/results/P2.2-meta.json`
 - **Verification**:
   - `make -C src/demos/d1 evidence`
-  - `file docs/evidence/P2.2-d1-triangle.ppm docs/evidence/P2.2-d1-triangle.png`
-  - `wc -c docs/evidence/P2.2-d1-triangle.ppm docs/evidence/P2.2-d1-triangle.png`
-  - Manual review `docs/evidence/P2.2-d1-triangle.png`, the image displays a normal colored triangle
+  - `file docs/evidence/P2.2-d1-triangle.ppm docs/evidence/pictures/P2.2-d1-triangle.png`
+  - `wc -c docs/evidence/P2.2-d1-triangle.ppm docs/evidence/pictures/P2.2-d1-triangle.png`
+  - Manual review `docs/evidence/pictures/P2.2-d1-triangle.png`, the image displays a normal colored triangle
 - **Explanation**:
   - Currently, it is still displaying an offscreen rendering verification; the window suggests that it should be handled in the subsequent Demo or as a separate clip
 
@@ -324,9 +324,9 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
   - Diary confirmation `Difference pixels = 1381`, and generate `P2.7a-d5-showcase.png` and `P2.7a-d5-msaa-compare.png`
 - **Evidence**:
   - `docs/evidence/P2.7a-run.txt`
-  - `docs/evidence/P2.7a-d5-showcase.png`
-  - `docs/evidence/P2.7a-d5-msaa-compare.png`
-  - `docs/evidence/P2.7a-meta.json`
+  - `docs/evidence/pictures/P2.7a-d5-showcase.png`
+  - `docs/evidence/pictures/P2.7a-d5-msaa-compare.png`
+  - `docs/evidence/results/P2.7a-meta.json`
 - **Explanation**:
   - Currently, D1 uses offscreen rendering output `triangle.ppm`First verify the minimum Metal wiring; P2.2 then supplement the official running evidence and framebuffer description
 
@@ -369,7 +369,7 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
 - **Result**: ✅ Rebuild a separate repository + Restore lost files + Update progress
 - **Change**:
   - In `~/metal-backend/` Initialize a separate git repository (alternative `~/` Parent repository at the level)
-  - Old commit from the parent repository `84c1359` Recovery `tools/bench_compile.sh`(24KB) and `docs/evidence/bench-20260612-040600.json`
+  - Old commit from the parent repository `84c1359` Recovery `tools/bench_compile.sh`(24KB) and `docs/evidence/results/bench-20260612-040600.json`
   - Update `PROGRESS.md` — P1.9 → ✅, completion rate 17/220 (7.7%)
   - Generate again `NEXT_TASK.md` — Next task → P2.1
 - **Verification**:
@@ -475,7 +475,7 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
   - Complete rewrite `src/demos/d8/src/main.cpp` (1704 lines): Includes all embedded MSL shaders, sphere vertex generation, matrix math, multi-pass rendering pipeline
   - Add `src/demos/d8/shaders/particle_update.slang` — Path A (Slang→DXIL→MSC) compute shader
   - Update `src/demos/d8/Makefile` — Integrate Slang+MSC compilation steps + evidence target
-  - Evidence generation: `docs/evidence/P2.10-d8-complex-showcase.png` (453KB) + run.txt + meta.json + perf.json
+  - Evidence generation: `docs/evidence/pictures/P2.10-d8-complex-showcase.png` (453KB) + run.txt + meta.json + perf.json
 - **Key decisions**:
   - Use `metal_irconverter_runtime` Binding method for IR parameter buffer (rather than direct buffer set) to fix indirect parameter writing between computing shaders
   - The rendering shader is entirely inline MSL (simplified deployment); the computing shader follows Path A
