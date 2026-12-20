@@ -6,6 +6,8 @@
 
 The Mac app now includes a separate copy of the player software. A new setup screen remembers your game and imports your keys and firmware. It starts with its own settings, controller preferences and saves. Older profiles stay separate.
 
+Setup accepts one full game. It has no option to import a separate update, extra fighter packs or saves from an older app. Keep your old app if you rely on those.
+
 - The setup window opened under a clean home folder on an Apple Silicon Mac running macOS 27.2.1.
 - Sixteen offline checks with synthetic files covered imports, bad files, a moved game, reopening the profile, settings checks, backup exclusions and preparing one, four and eight player slots.
 - The app and its bundled player passed their local signature checks. The player rejected a direct start without the required launch settings.

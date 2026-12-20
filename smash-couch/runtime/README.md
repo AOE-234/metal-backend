@@ -12,6 +12,10 @@ Smash Couch uses a specific version of [Ryubing](https://github.com/skybuleli/Ry
 | [r21](r21/) | 5,198 | [58.4.0](../releases/58.4.0/) and the starting point for 59.0.0 |
 | [59.0.0](../releases/59.0.0/) | 5,201 | The self-contained Mac preview |
 
+Starting with r16, one offline test script reads the .NET SDK location from `DOTNET_ROOT`. The player's code is unchanged. You can skip the test script when building the app. Running that historical test also requires the original offline packages.
+
+The original `SOURCE-MANIFEST.json` files still describe the exact release sources. For r16, r21 and 59.0.0, use `PUBLIC-SOURCE.json` to check the copy you can build here. The checker verifies the original record, substitutes only the recorded test script checksum and checks every file and the entire public tree. The commands below choose the correct record for each step.
+
 ## Prepare r21
 
 Use Bash, Python 3.9 or newer and Git on an Apple Silicon Mac. Start at the top of this repository. Pick an empty working folder for the build. The commands below create one.
@@ -29,7 +33,11 @@ for stage in 53 r15 r16 r21
 do
     folder="$RUNTIME/$stage"
     (cd base && git apply --check "$folder"/*.patch && git apply "$folder"/*.patch)
-    python3 "$RUNTIME/verify-source.py" "$folder/SOURCE-MANIFEST.json" base
+    case "$stage" in
+        53|r15) record=SOURCE-MANIFEST.json ;;
+        r16|r21) record=PUBLIC-SOURCE.json ;;
+    esac
+    python3 "$RUNTIME/verify-source.py" "$folder/$record" base
 done
 printf 'Build folder: %s\n' "$WORK"
 ```
@@ -38,6 +46,6 @@ For an earlier version, end the list after its stage. The 53 patch preserves som
 
 After each step, look for `"source_match": true` and the file count in the table. The checker compares paths and SHA-256 checksums, skipping Git metadata and build output directories. If you see missing, extra or changed files, stop and start again with a fresh copy of the original source.
 
-To make the current app, continue in the same shell and working folder with the [59.0.0 build instructions](../releases/59.0.0/). Its final check compares every file using the [r21 record](r21/SOURCE-MANIFEST.json) and the [13 files that changed](../releases/59.0.0/SOURCE-MANIFEST.json). The [native bridge](native/) is built separately.
+To make the current app, continue in the same shell and working folder with the [59.0.0 build instructions](../releases/59.0.0/). The [final check](../releases/59.0.0/PUBLIC-SOURCE.json) covers the r21 source, the [13 release changes](../releases/59.0.0/SOURCE-MANIFEST.json) and the portable test script. The [native bridge](native/) is built separately.
 
 Matching source files establishes which code you have. The SDK, libraries, signing and packaging steps also affect the finished app.

@@ -16,6 +16,8 @@ The app includes the software that runs the game. You supply three files from yo
 
 If you don’t have all three, you can quit and come back later. The app can’t download them for you. You don’t need to send anyone your files.
 
+**What about updates or extra fighters?** This preview lets you choose one full game. It can’t add a separate game update or a fighter pack during setup. If you use those in another version, keep that app and its saves. Your progress and add-ons won’t carry over automatically.
+
 ## 2. Open the app
 
 1. Open **Finder → Downloads**. If you see **Smash-Couch-59.0.0-Mac.zip**, double-click it. Safari may have already opened it.
@@ -30,12 +32,15 @@ If you don’t have all three, you can quit and come back later. The app can’t
 
 Click **Choose** on each row. A check mark shows what you selected. Click **Change** to pick a different file. When all three are selected, click **Continue to controllers**. Wait for the controller screen.
 
+**Can’t select a file?** In Finder, open the folder where the original file is stored. Choose the file itself. A shortcut to the file or its folder may be rejected.
+
 The app remembers where your game is. Leave the game file there and keep its drive connected. The keys and firmware are copied into a separate folder on your Mac. Your earlier saves and settings stay where they are.
 
 ## 4. Join and play
 
 - Turn on your controllers. If one doesn’t appear, [find the pairing steps for your model](CONTROLLERS.md).
-- Press a face button on each controller. Each player should get a card.
+- Using two Joy-Con 2 controllers as a pair? Hold **L** on the left one and **R** on the right one together. When the screen says the pair is ready, let go and press **A** to join.
+- For other controllers, press a letter or symbol button on the front to join. Each player should get a card.
 - Press the button marked **Start** on your card. To return to the lobby, hold your card’s **Start** and **Leave** buttons together for two seconds.
 - To quit normally, press **Command–Q** in the game window.
 

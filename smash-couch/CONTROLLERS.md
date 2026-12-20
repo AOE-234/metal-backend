@@ -19,13 +19,13 @@ All layouts come in the same app. You do not need a separate download for each c
 
 **Switch 2** — Open Smash Couch and allow Bluetooth access if asked. Press the controller's sync button and wait for it to appear in the lobby. The app connects directly. Skip the Mac's Bluetooth device list.
 
-- **Two Joy-Con 2 for one player** — While both are waiting, press L on the left one and R on the right one. Check that you get one player card.
+- **Two Joy-Con 2 for one player** — Before you join, hold **L** on the left one and **R** on the right one together. When the screen says the pair is ready, let go and press **A**. You should see one player card.
 - **One Joy-Con 2 per player** — Hold each sideways and press a face button on each to join separately.
 - **Switch 2 Pro or wireless GameCube for Switch 2** — Press a face button to join. The GameCube instructions cover the Switch 2 model only.
 
 ## Start, leave or return
 
-Press a face button to join. **Start** begins the game. **Leave** frees your spot in the lobby. During a game, **hold both buttons together for two seconds** to return to the lobby.
+Press a letter or symbol button on the front of the controller to join. **Start** begins the game. **Leave** frees your spot on the controller screen. During a game, **hold both buttons together for two seconds** to return to that screen.
 
 | Controller | Start | Leave | What has been tried |
 |---|---|---|---|

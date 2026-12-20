@@ -4,7 +4,7 @@ Historical release. This version enabled revised frame timing. The shorter queue
 
 ## Recreate the source
 
-Follow the [runtime instructions](../../runtime/) through **r21**. Check that the [file list](../../runtime/r21/SOURCE-MANIFEST.json) matches all 5,198 files before you build.
+Follow the [runtime instructions](../../runtime/) through **r21**. Check all 5,198 files with the [public source record](../../runtime/r21/PUBLIC-SOURCE.json). Only the offline test script's SDK location differs from the [original release](../../runtime/r21/SOURCE-MANIFEST.json).
 
 ## Build the emulator
 

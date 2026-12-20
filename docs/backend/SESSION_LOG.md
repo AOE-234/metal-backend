@@ -520,7 +520,7 @@ At this point, 42/138 tasks were complete. P2.11 was next. The D8 test targeted 
 
 ## 2026-10-09 — Synchronize Smash Couch's latest Metal source code
 
-The user requested to update eatkinson234/metal-backend through the GitHub plugin. Added an independent `smash-couch/` source snapshot while preserving the original project structure, task progress and architecture decisions. The snapshot includes the cumulative .53 patch, 109 changed files, native bridge source, the 53.2.0 launcher with limited GC, a light UI preview and an evidence index. All 5,175 source files were reconstructed from the pinned upstream version and checked by hash. Publication checks did not launch the emulator, install an app or change saves. The Run199 diagnostic replay finished. Normal launch settings, physical controllers and UI integration still needed acceptance testing. The upload excluded games, firmware, keys, saves, runtime caches and signed apps.
+The fork gained a separate `smash-couch/` source snapshot. It preserved the original project structure, task progress and architecture decisions. The snapshot includes the cumulative .53 patch, 109 changed files, native bridge source, the 53.2.0 launcher with limited GC, a light UI preview and an evidence index. All 5,175 source files were reconstructed from the pinned upstream version and checked by hash. Publication checks did not launch the emulator, install an app or change saves. The Run199 diagnostic replay finished. Normal launch settings, physical controllers and UI integration still needed acceptance testing. The upload excluded games, firmware, keys, saves, runtime caches and signed apps.
 
 
 ### 2026-10-11 | Source update for the installed Smash Couch 58.2.0 launcher

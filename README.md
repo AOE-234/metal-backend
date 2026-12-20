@@ -16,6 +16,8 @@ The download includes the player and the controller screen. You don’t need any
 | Switch keys | The file named `prod.keys` |
 | Switch firmware | The system software ZIP. Keep this file zipped. |
 
+**Already playing on another version?** Keep that app and its saves. This preview starts a separate save and has no setup step for game updates or extra fighters you bought.
+
 ### Your first time
 
 1. Open the **Smash Couch** download. Drag the app into **Applications**. If you have an older copy, choose **Keep Both**.

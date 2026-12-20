@@ -4,7 +4,7 @@ Historical release. Players could join together by pressing a face button. This 
 
 ## Recreate the source
 
-Follow the [runtime instructions](../../runtime/) through **r16**. Check that the [file list](../../runtime/r16/SOURCE-MANIFEST.json) matches all 5,197 files before you build.
+Follow the [runtime instructions](../../runtime/) through **r16**. Check all 5,197 files with the [public source record](../../runtime/r16/PUBLIC-SOURCE.json). Only the offline test script's SDK location differs from the [original release](../../runtime/r16/SOURCE-MANIFEST.json).
 
 ## Build the emulator
 

@@ -9,7 +9,15 @@ from pathlib import Path
 
 def read_manifest(path: Path) -> dict[str, str]:
     record = json.loads(path.read_text(encoding="utf-8"))
-    if record.get("format") == "smash-couch-59-delta-v1":
+    if record.get("format") == "smash-couch-public-test-script-v1":
+        if path.name != "PUBLIC-SOURCE.json":
+            raise ValueError("Use PUBLIC-SOURCE.json for the portable test script.")
+        files = read_manifest(path.with_name("SOURCE-MANIFEST.json"))
+        script = "tests/couch-window/build-and-run.sh"
+        if script not in files or tree_hash(files) != record["original_tree_sha256"]:
+            raise ValueError("The original source record does not match this public copy.")
+        files[script] = record["test_script_sha256"]
+    elif record.get("format") == "smash-couch-59-delta-v1":
         base = Path(__file__).with_name("r21") / "SOURCE-MANIFEST.json"
         files = read_manifest(base)
         if tree_hash(files) != record["base_source_tree_sha256"]:

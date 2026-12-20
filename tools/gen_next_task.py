@@ -16,7 +16,7 @@ from pathlib import Path
 TASK_RE = re.compile(
     r"^\|\s*(P\d+\.\d+(?:\.\d+)?[a-z]?)\s*\|\s*(.*?)\s*\|\s*([⬜🔄✅🚫⏸️])\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|"
 )
-PHASE_RE = re.compile(r"^##\s*Phase\s+(\d+)\s*[:：—\-]\s*(.+?)\s*$")
+PHASE_RE = re.compile(r"^##\s*Phase\s+(\d+)\s*[:\uff1a—\-]\s*(.+?)\s*$")
 
 
 def read_progress(progress_path: Path) -> str | None:

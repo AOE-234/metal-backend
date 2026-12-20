@@ -2983,7 +2983,7 @@ index 0000000..7a89223
 +}
 diff --git a/source-r16/tests/couch-window/build-and-run.sh b/tests/couch-window/build-and-run.sh
 new file mode 100755
-index 0000000..4715d0f
+index 0000000..6ce5be7
 --- /dev/null
 +++ b/tests/couch-window/build-and-run.sh
 @@ -0,0 +1,24 @@
@@ -2995,7 +2995,7 @@ index 0000000..4715d0f
 +set -uo pipefail
 +HERE="$(cd "$(dirname "$0")" && pwd)"
 +K="$(cd "$HERE/../../../.." && pwd)"
-+SDK="/Users/eatkinson234/Desktop/Smash Couch/work/controller-launcher/dotnet"
++SDK="${DOTNET_ROOT:?Set DOTNET_ROOT to the folder containing the dotnet executable}"
 +PREP="$K/shutdown-cancellation-implementation-r1/full-app-build-r1/preparation"
 +LABEL="$1"
 +pgrep -f 'Smash Couch Smooth.app/Contents/MacOS/SmashCouchNativeMetal' >/dev/null && { echo "user launcher open; not building"; exit 3; }
