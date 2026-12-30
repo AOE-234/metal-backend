@@ -1,0 +1,595 @@
+diff --git a/src/Ryujinx.Graphics.Gpu/Shader/DiskCache/DiskCacheHostStorage.cs b/src/Ryujinx.Graphics.Gpu/Shader/DiskCache/DiskCacheHostStorage.cs
+--- a/src/Ryujinx.Graphics.Gpu/Shader/DiskCache/DiskCacheHostStorage.cs
++++ b/src/Ryujinx.Graphics.Gpu/Shader/DiskCache/DiskCacheHostStorage.cs
+@@ -28,6 +28,7 @@
+         private const string SharedDataFileName = "shared.data";
+ 
+         private readonly string _basePath;
++        internal string DirectoryPath => _basePath;
+ 
+         public bool CacheEnabled => !string.IsNullOrEmpty(_basePath);
+ 
+@@ -771,7 +772,7 @@
+         /// </summary>
+         /// <param name="dataReader">Cache data reader</param>
+         /// <returns>Shader program info</returns>
+-        private static ShaderProgramInfo ReadShaderProgramInfo(ref BinarySerializer dataReader)
++        internal static ShaderProgramInfo ReadShaderProgramInfo(ref BinarySerializer dataReader)
+         {
+             DataShaderInfo dataInfo = new();
+ 
+@@ -824,7 +825,7 @@
+         /// </summary>
+         /// <param name="dataWriter">Cache data writer</param>
+         /// <param name="info">Program info</param>
+-        private static void WriteShaderProgramInfo(ref BinarySerializer dataWriter, ShaderProgramInfo info)
++        internal static void WriteShaderProgramInfo(ref BinarySerializer dataWriter, ShaderProgramInfo info)
+         {
+             if (info == null)
+             {
+diff --git a/src/Ryujinx.Graphics.Shader/MslNumericVaryingFacts.cs b/src/Ryujinx.Graphics.Shader/MslNumericVaryingFacts.cs
+--- a/src/Ryujinx.Graphics.Shader/MslNumericVaryingFacts.cs
++++ b/src/Ryujinx.Graphics.Shader/MslNumericVaryingFacts.cs
+@@ -34,6 +34,20 @@
+             RefusalCounts = new ReadOnlyDictionary<string, int>(reasons);
+         }
+ 
++        // Read only after the caller has authenticated its local cache entry.
++        // Restore the same immutable facts, with the original source identity.
++        public static MslNumericVaryingFacts ReadFromLocalCache(ShaderStage stage, string source, System.IO.BinaryReader reader)
++        {
++            string expected = reader.ReadString();
++            if (expected != Hash(source)) throw new System.IO.InvalidDataException();
++            byte[] masks = reader.ReadBytes(32);
++            int count = reader.ReadInt32();
++            if (masks.Length != 32 || count < 0 || count > 256) throw new System.IO.InvalidDataException();
++            var reasons = new Dictionary<string, int>(StringComparer.Ordinal);
++            for (int i = 0; i < count; i++) reasons.Add(reader.ReadString(), reader.ReadInt32());
++            return new MslNumericVaryingFacts(stage, source, masks, reasons);
++        }
++
+         public byte GetComponentMask(int location)
+         {
+             if ((uint)location >= 32) throw new ArgumentOutOfRangeException(nameof(location));
+diff --git a/src/Ryujinx.Graphics.Gpu/Shader/DiskCache/ParallelDiskCacheLoader.cs b/src/Ryujinx.Graphics.Gpu/Shader/DiskCache/ParallelDiskCacheLoader.cs
+--- a/src/Ryujinx.Graphics.Gpu/Shader/DiskCache/ParallelDiskCacheLoader.cs
++++ b/src/Ryujinx.Graphics.Gpu/Shader/DiskCache/ParallelDiskCacheLoader.cs
+@@ -12,7 +12,7 @@
+ 
+ namespace Ryujinx.Graphics.Gpu.Shader.DiskCache
+ {
+-    class ParallelDiskCacheLoader
++    partial class ParallelDiskCacheLoader
+     {
+         private const int ThreadCount = 8;
+ 
+@@ -20,6 +20,7 @@
+         private readonly ShaderCacheHashTable _graphicsCache;
+         private readonly ComputeShaderCacheHashTable _computeCache;
+         private readonly DiskCacheHostStorage _hostStorage;
++        private readonly MetalTranslationCache _translations;
+         private readonly CancellationToken _cancellationToken;
+         private readonly Action<ShaderCacheState, int, int> _stateChangeCallback;
+ 
+@@ -216,6 +217,7 @@
+             _graphicsCache = graphicsCache;
+             _computeCache = computeCache;
+             _hostStorage = hostStorage;
++            _translations = MetalTranslationCache.Open(context, hostStorage.DirectoryPath);
+             _stateChangeCallback = stateChangeCallback;
+             _cancellationToken = cancellationToken;
+             _validationQueue = new Queue<ProgramEntry>();
+@@ -290,6 +292,7 @@
+             }
+ 
+             CheckCompilationBlocking();
++            _translations?.Report();
+ 
+             // Metal stores no host binaries: every program is translated again from its guest code at each boot, which
+             // alone marks the cache for a rebuild. When every program of the shared cache read and compiled, the
+@@ -463,7 +466,13 @@
+                 byte[] binaryCode = entry.BinaryCode ?? entry.CachedProgram.HostProgram.GetBinary();
+ 
+                 _programList.Add(entry.ProgramIndex, (entry.CachedProgram, binaryCode));
++                _translations?.Complete(entry.ProgramIndex);
+                 SignalCompiled();
++            }
++            else if (_translations?.Retry(entry.ProgramIndex, this) == true)
++            {
++                entry.CachedProgram.Dispose();
++                if (!asyncCompile) ProcessCompilationQueue();
+             }
+             else if (entry.IsBinary)
+             {
+@@ -508,6 +517,7 @@
+         {
+             while (_compilationQueue.TryDequeue(out ProgramCompilation compilation) && Active)
+             {
++                _translations?.Capture(compilation);
+                 ShaderSource[] shaderSources = new ShaderSource[compilation.TranslatedStages.Length];
+ 
+                 ref GpuChannelComputeState computeState = ref compilation.SpecializationState.ComputeState;
+@@ -525,7 +535,16 @@
+                 }
+ 
+                 ShaderInfo shaderInfo = shaderInfoBuilder.Build(compilation.SpecializationState.PipelineState, fromCache: true);
+-                IProgram hostProgram = _context.Renderer.CreateProgram(shaderSources, shaderInfo);
++                IProgram hostProgram;
++                try
++                {
++                    hostProgram = _context.Renderer.CreateProgram(shaderSources, shaderInfo);
++                }
++                catch (Exception e) when (e is not OutOfMemoryException)
++                {
++                    if (_translations?.Retry(compilation.ProgramIndex, this) == true) continue;
++                    throw;
++                }
+                 CachedShaderProgram program = new(hostProgram, compilation.SpecializationState, compilation.Shaders);
+ 
+                 // Vulkan's binary code is the SPIR-V used for compilation, so it is ready immediately. Other APIs get this after compilation.
+@@ -583,10 +602,17 @@
+         /// <param name="specState">Specialization state</param>
+         /// <param name="programIndex">Program index</param>
+         /// <param name="isCompute">Indicates if the program is a compute shader</param>
+-        private void RecompileFromGuestCode(GuestCodeAndCbData?[] guestShaders, ShaderSpecializationState specState, int programIndex, bool isCompute)
++        private void RecompileFromGuestCode(GuestCodeAndCbData?[] guestShaders, ShaderSpecializationState specState, int programIndex, bool isCompute,
++            bool allowRestore = true)
+         {
+             try
+             {
++                if (allowRestore && _translations != null &&
++                    _translations.TryRestore(guestShaders, specState, programIndex, isCompute, out var translated))
++                {
++                    _compilationQueue.Enqueue(translated);
++                    return;
++                }
+                 if (isCompute)
+                 {
+                     RecompileComputeFromGuestCode(guestShaders, specState, programIndex);
+@@ -598,6 +624,7 @@
+             }
+             catch (Exception exception)
+             {
++                _translations?.Forget(programIndex);
+                 Logger.Error?.Print(LogClass.Gpu, $"Error translating guest shader. {exception.Message}");
+ 
+                 ErrorCount++;
+diff --git a/src/Ryujinx.Graphics.Gpu/Shader/DiskCache/MetalTranslationCache.cs b/src/Ryujinx.Graphics.Gpu/Shader/DiskCache/MetalTranslationCache.cs
+new file mode 100644
+--- /dev/null
++++ b/src/Ryujinx.Graphics.Gpu/Shader/DiskCache/MetalTranslationCache.cs
+@@ -0,0 +1,434 @@
++using Ryujinx.Common.Logging;
++using Ryujinx.Graphics.GAL;
++using Ryujinx.Graphics.Shader;
++using Ryujinx.Graphics.Shader.Translation;
++using System;
++using System.Collections.Concurrent;
++using System.Collections.Generic;
++using System.IO;
++using System.IO.Compression;
++using System.Linq;
++using System.Security.Cryptography;
++using System.Text;
++using System.Threading;
++
++namespace Ryujinx.Graphics.Gpu.Shader.DiskCache
++{
++    partial class ParallelDiskCacheLoader
++    {
++        // Stores the result of CPU translation only. All hits still go through
++        // ShaderInfoBuilder and the same renderer, compilation and link checks.
++        // This optional layer never opens guest/shared cache files for writing.
++        private sealed class MetalTranslationCache
++        {
++            private const int MaxDecoded = 4 * 1024 * 1024;
++            private const int MaxFile = 2 * 1024 * 1024;
++            private const long Limit = 256L * 1024 * 1024;
++            private const int MaxItems = 32768;
++            private const int Schema = 1;
++            private const UnixFileMode Private = UnixFileMode.UserRead | UnixFileMode.UserWrite;
++            private static readonly UTF8Encoding Utf8 = new(false, true);
++
++            private sealed class Pending
++            {
++                internal string Path;
++                internal byte[] Key;
++                internal GuestCodeAndCbData?[] Input;
++                internal ShaderSpecializationState Original;
++                internal bool IsCompute, Hit;
++                internal ProgramCompilation? Output;
++            }
++
++            private readonly ConcurrentDictionary<int, Pending> _pending = new();
++            private readonly string _folder;
++            private readonly byte[] _secret;
++            private readonly byte[] _scope;
++            private long _bytes;
++            private int _count, _hits, _misses, _written, _rejected, _failedWrites, _retries;
++
++            // Exported saves must not supply shader code, keys or cache paths.
++            // Put the private key outside both the save root and the disposable
++            // translation cache. A missing key simply invalidates old entries.
++            private static string LocalFolder(string path)
++            {
++                if (!OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException();
++                if (Directory.Exists(path)) {
++                    if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
++                        throw new IOException("Unexpected alias.");
++                } else {
++                    Directory.CreateDirectory(path, Private | UnixFileMode.UserExecute);
++                }
++                if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
++                    throw new IOException("Unexpected alias.");
++                return path;
++            }
++
++            private static byte[] ReadBounded(string path, int max)
++            {
++                var file = new FileInfo(path);
++                if (!file.Exists || file.Length <= 0 || file.Length > max ||
++                    (file.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
++                    throw new InvalidDataException();
++                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
++                var bytes = new byte[checked((int)file.Length)];
++                stream.ReadExactly(bytes);
++                if (stream.ReadByte() != -1) throw new InvalidDataException();
++                return bytes;
++            }
++
++            private static FileStream Exclusive(string path) => OperatingSystem.IsMacOS() ? new FileStream(path, new FileStreamOptions {
++                Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None,
++                UnixCreateMode = Private
++            }) : throw new PlatformNotSupportedException();
++
++            private static byte[] LocalKey(string profile)
++            {
++                if (!OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException();
++                string dir = LocalFolder(Path.Combine(profile, "Library", "Application Support", "Smash Couch"));
++                string file = Path.Combine(dir, "Metal translation identity");
++                if (!File.Exists(file))
++                {
++                    using var writer = Exclusive(file);
++                    writer.Write(RandomNumberGenerator.GetBytes(32));
++                }
++                if ((File.GetUnixFileMode(file) & ~Private) != 0) throw new InvalidDataException();
++                byte[] secret = ReadBounded(file, 32);
++                if (secret.Length != 32) throw new InvalidDataException();
++                return secret;
++            }
++
++            internal static MetalTranslationCache Open(GpuContext context, string basePath)
++            {
++                if (!OperatingSystem.IsMacOS() || context.Capabilities.Api != TargetApi.Metal ||
++                    !GraphicsConfig.EnableShaderCache || string.IsNullOrEmpty(basePath) ||
++                    !string.Equals(GraphicsConfig.TitleId, "01006a800016e000", StringComparison.OrdinalIgnoreCase) ||
++                    !string.IsNullOrEmpty(GraphicsConfig.ShadersDumpPath) ||
++                    Environment.GetEnvironmentVariable("SMASH_COUCH_REUSE_MSL") != "1") return null;
++                try { return new MetalTranslationCache(context); }
++                catch (Exception e) when (e is not OutOfMemoryException) { return null; }
++            }
++
++            private MetalTranslationCache(GpuContext context)
++            {
++                string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
++                if (string.IsNullOrEmpty(profile) || !Path.IsPathFullyQualified(profile)) throw new IOException();
++                _secret = LocalKey(profile);
++                _folder = LocalFolder(Path.Combine(profile, "Library", "Caches", "local.smash.couch.translations.v1"));
++                // A process-independent identity for all translation inputs outside an individual record.
++                using var data = new MemoryStream();
++                using var w = new BinaryWriter(data, Utf8, true);
++                w.Write(Schema);
++                w.Write(typeof(GpuContext).Module.ModuleVersionId.ToByteArray());
++                w.Write(typeof(ShaderProgram).Module.ModuleVersionId.ToByteArray());
++                w.Write(typeof(ShaderInfo).Module.ModuleVersionId.ToByteArray());
++                w.Write(MslNumericVaryingFacts.PolicyVersion);
++                w.Write((int)ShaderCache.DefaultFlags);
++                w.Write(GraphicsConfig.TitleId);
++                w.Write(GraphicsConfig.ResScale);
++                w.Write(GraphicsConfig.EnableTextureRecompression);
++                w.Write(GraphicsConfig.EnableColorSpacePassthrough);
++                w.Write(Environment.OSVersion.VersionString);
++                var caps=context.Capabilities;
++                WriteCapabilities(w,caps);
++                w.Write(context.DirtyHacks.Count);
++                foreach (var h in context.DirtyHacks.OrderBy(v => (int)v.Key))
++                {
++                    w.Write((int)h.Key);
++                    w.Write(h.Value);
++                }
++                w.Flush();
++                _scope = SHA256.HashData(data.GetBuffer().AsSpan(0,(int)data.Length));
++                foreach(var f in Directory.EnumerateFiles(_folder,"*.mslcache"))
++                {
++                    if (++_count > MaxItems) break;
++                    _bytes += Math.Max(4096,new FileInfo(f).Length);
++                    if (_bytes >= Limit) break;
++                }
++            }
++
++            private static void WriteCapabilities(BinaryWriter w, Capabilities caps)
++            {
++                w.Write((int)caps.Api);
++                w.Write(caps.VendorName ?? string.Empty);
++                w.Write((int)caps.MemoryType);
++                w.Write(caps.HasFrontFacingBug);
++                w.Write(caps.HasVectorIndexingBug);
++                w.Write(caps.NeedsFragmentOutputSpecialization);
++                w.Write(caps.ReduceShaderPrecision);
++                w.Write(caps.SupportsAstcCompression);
++                w.Write(caps.SupportsBc123Compression);
++                w.Write(caps.SupportsBc45Compression);
++                w.Write(caps.SupportsBc67Compression);
++                w.Write(caps.SupportsEtc2Compression);
++                w.Write(caps.Supports3DTextureCompression);
++                w.Write(caps.SupportsBgraFormat);
++                w.Write(caps.SupportsR4G4Format);
++                w.Write(caps.SupportsR4G4B4A4Format);
++                w.Write(caps.SupportsScaledVertexFormats);
++                w.Write(caps.SupportsSnormBufferTextureFormat);
++                w.Write(caps.SupportsSparseBuffer);
++                w.Write(caps.Supports5BitComponentFormat);
++                w.Write(caps.SupportsBlendEquationAdvanced);
++                w.Write(caps.SupportsFragmentShaderInterlock);
++                w.Write(caps.SupportsFragmentShaderOrderingIntel);
++                w.Write(caps.SupportsGeometryShader);
++                w.Write(caps.SupportsGeometryShaderPassthrough);
++                w.Write(caps.SupportsTransformFeedback);
++                w.Write(caps.SupportsImageLoadFormatted);
++                w.Write(caps.SupportsLayerVertexTessellation);
++                w.Write(caps.SupportsMismatchingViewFormat);
++                w.Write(caps.SupportsCubemapView);
++                w.Write(caps.SupportsNonConstantTextureOffset);
++                w.Write(caps.SupportsQuads);
++                w.Write(caps.SupportsSeparateSampler);
++                w.Write(caps.SupportsShaderBallot);
++                w.Write(caps.SupportsShaderBarrierDivergence);
++                w.Write(caps.SupportsShaderFloat64);
++                w.Write(caps.SupportsTextureGatherOffsets);
++                w.Write(caps.SupportsTextureShadowLod);
++                w.Write(caps.SupportsVertexStoreAndAtomics);
++                w.Write(caps.SupportsViewportIndexVertexTessellation);
++                w.Write(caps.SupportsViewportMask);
++                w.Write(caps.SupportsViewportSwizzle);
++                w.Write(caps.SupportsIndirectParameters);
++                w.Write(caps.SupportsDepthClipControl);
++                w.Write(caps.UniformBufferSetIndex);
++                w.Write(caps.StorageBufferSetIndex);
++                w.Write(caps.TextureSetIndex);
++                w.Write(caps.ImageSetIndex);
++                w.Write(caps.ExtraSetBaseIndex);
++                w.Write(caps.MaximumExtraSets);
++                w.Write(caps.MaximumUniformBuffersPerStage);
++                w.Write(caps.MaximumStorageBuffersPerStage);
++                w.Write(caps.MaximumTexturesPerStage);
++                w.Write(caps.MaximumImagesPerStage);
++                w.Write(caps.MaximumComputeSharedMemorySize);
++                w.Write(caps.MaximumSupportedAnisotropy);
++                w.Write(caps.ShaderSubgroupSize);
++                w.Write(caps.StorageBufferOffsetAlignment);
++                w.Write(caps.TextureBufferOffsetAlignment);
++                w.Write(caps.GatherBiasPrecision);
++                w.Write(caps.MaximumGpuMemory);
++            }
++
++            private static void AddBlock(BinaryWriter w, byte[] data)
++            {
++                w.Write(data.Length);
++                w.Write(data);
++            }
++
++            private byte[] Address(GuestCodeAndCbData?[] inputs, ShaderSpecializationState state, bool compute)
++            {
++                using var stream = new MemoryStream();
++                using var w = new BinaryWriter(stream, Utf8, true);
++                w.Write(_scope);
++                w.Write(compute);
++                w.Write(inputs.Length);
++                foreach(var entry in inputs)
++                {
++                    w.Write(entry.HasValue);
++                    if (entry.HasValue)
++                    {
++                        AddBlock(w,entry.Value.Code);
++                        AddBlock(w,entry.Value.Cb1Data);
++                    }
++                }
++                var format = new BinarySerializer(stream);
++                state.Write(ref format);
++                return SHA256.HashData(stream.GetBuffer().AsSpan(0,checked((int)stream.Length)));
++            }
++
++            // Prevent an incomplete cache record looping inside the historical
++            // fixed-width serializer if a read reaches the end unexpectedly.
++            private sealed class StrictStream : MemoryStream
++            {
++                public StrictStream(byte[] data) : base(data,writable:false) {}
++                public override int Read(Span<byte> destination)
++                {
++                    if (Length-Position < destination.Length) throw new EndOfStreamException();
++                    return base.Read(destination);
++                }
++            }
++
++            private static void WriteStage(BinaryWriter w, ref BinarySerializer format, ShaderProgram shader)
++            {
++                if (shader.Language != TargetLanguage.Msl || shader.Code is not { Length: > 0 } || shader.BinaryCode != null)
++                    throw new InvalidDataException();
++                var info=shader.Info;
++                if(info.GeometryVerticesPerPrimitive is <0 or >255 || info.GeometryMaxOutputVertices is <0 or >65535 ||
++                   info.ThreadsPerInputPrimitive is <0 or >65535 || info.CBuffers.Count>65535 || info.SBuffers.Count>65535 ||
++                   info.Images.Count>65535 || info.Textures.Count>65535) throw new InvalidDataException();
++                DiskCacheHostStorage.WriteShaderProgramInfo(ref format,info);
++                w.Write(shader.Code);
++                var facts=shader.NumericVaryings;
++                w.Write(facts!=null);
++                if (facts==null) return;
++                if (!facts.Matches(shader.Code,info.Stage) || facts.RefusalCounts.Count>256)
++                    throw new InvalidDataException();
++                w.Write(facts.SourceSha256);
++                for(int i=0;i<32;i++) w.Write(facts.GetComponentMask(i));
++                w.Write(facts.RefusalCounts.Count);
++                foreach(var pair in facts.RefusalCounts.OrderBy(x=>x.Key,StringComparer.Ordinal))
++                {
++                    w.Write(pair.Key);
++                    w.Write(pair.Value);
++                }
++            }
++
++            private static ShaderProgram ReadStage(BinaryReader r,ref BinarySerializer format)
++            {
++                var info=DiskCacheHostStorage.ReadShaderProgramInfo(ref format);
++                string code=r.ReadString();
++                if(code.Length==0 || !Enum.IsDefined(info.Stage)) throw new InvalidDataException();
++                var facts=r.ReadBoolean() ? MslNumericVaryingFacts.ReadFromLocalCache(info.Stage,code,r) : null;
++                return new ShaderProgram(info,TargetLanguage.Msl,code,facts);
++            }
++
++            private static byte[] Encode(ProgramCompilation output)
++            {
++                using var stream = new MemoryStream();
++                using var w = new BinaryWriter(stream,Utf8,true);
++                var format=new BinarySerializer(stream);
++                w.Write(output.TranslatedStages.Length);
++                foreach(var stage in output.TranslatedStages) WriteStage(w,ref format,stage);
++                w.Write(output.Shaders.Length);
++                foreach(var stage in output.Shaders)
++                {
++                    if(stage == null) { w.Write(-1); continue; }
++                    if(stage.Info == null) { w.Write(-2); continue; }
++                    int index=Array.FindIndex(output.TranslatedStages,x=>ReferenceEquals(x.Info,stage.Info));
++                    if(index<0) throw new InvalidDataException();
++                    w.Write(index);
++                }
++                output.SpecializationState.Write(ref format);
++                if(stream.Length>MaxDecoded) throw new InvalidDataException();
++                return stream.ToArray();
++            }
++
++            private static ProgramCompilation Decode(byte[] bytes, Pending p, int index)
++            {
++                using var stream = new StrictStream(bytes);
++                using var r = new BinaryReader(stream,Utf8,true);
++                var format=new BinarySerializer(stream);
++                int count=r.ReadInt32();
++                if(count<1 || count>6 || (p.IsCompute && count!=1)) throw new InvalidDataException();
++                var stages=new ShaderProgram[count];
++                for(int i=0;i<count;i++) stages[i]=ReadStage(r,ref format);
++                if(r.ReadInt32()!=p.Input.Length) throw new InvalidDataException();
++                var cached=new CachedShaderStage[p.Input.Length];
++                for(int i=0;i<cached.Length;i++)
++                {
++                    int binding=r.ReadInt32();
++                    if(!p.Input[i].HasValue)
++                    {
++                        if(binding!=-1)throw new InvalidDataException();
++                        continue;
++                    }
++                    if(binding<0 && !(binding==-2 && i==0 && !p.IsCompute))throw new InvalidDataException();
++                    if(binding>=count)throw new InvalidDataException();
++                    var original=p.Input[i].Value;
++                    cached[i]=new CachedShaderStage(binding==-2?null:stages[binding].Info,original.Code,original.Cb1Data);
++                }
++                var outputState=ShaderSpecializationState.Read(ref format);
++                if(stream.Position!=stream.Length)throw new InvalidDataException();
++                return new ProgramCompilation(stages,cached,outputState,index,p.IsCompute);
++            }
++
++            private ProgramCompilation Read(Pending p,int index)
++            {
++                var raw=ReadBounded(p.Path, MaxFile);
++                if(raw.Length<=68 || !raw.AsSpan(32,32).SequenceEqual(p.Key))throw new InvalidDataException();
++                var tag=HMACSHA256.HashData(_secret,raw.AsSpan(32));
++                if(!CryptographicOperations.FixedTimeEquals(tag,raw.AsSpan(0,32)))throw new InvalidDataException();
++                int size=BitConverter.ToInt32(raw,64);
++                if(size<1 || size>MaxDecoded)throw new InvalidDataException();
++                byte[] decoded = new byte[size];
++                if(!BrotliDecoder.TryDecompress(raw.AsSpan(68),decoded,out int length) || length!=size)
++                    throw new InvalidDataException();
++                return Decode(decoded,p,index);
++            }
++
++            private void Store(Pending p)
++            {
++                if(_bytes>=Limit || _count>=MaxItems || !p.Output.HasValue)return;
++                byte[] plain=Encode(p.Output.Value);
++                int capacity=Math.Min(MaxFile,68+BrotliEncoder.GetMaxCompressedLength(plain.Length));
++                var raw=new byte[capacity];
++                if(!BrotliEncoder.TryCompress(plain,raw.AsSpan(68),out int written,quality:1,window:19))return;
++                p.Key.CopyTo(raw,32);
++                BitConverter.TryWriteBytes(raw.AsSpan(64),plain.Length);
++                HMACSHA256.HashData(_secret,raw.AsSpan(32,36+written),raw.AsSpan(0,32));
++                int length=written+68;
++                if(_bytes+Math.Max(4096,length)>Limit) return;
++                string temporary=Path.Combine(_folder,Guid.NewGuid().ToString("N")+".part");
++                bool created=false;
++                try
++                {
++                    using (var file=Exclusive(temporary))
++                    {
++                        created=true;
++                        file.Write(raw.AsSpan(0,length));
++                    }
++                    File.Move(temporary,p.Path,true);
++                    created=false;
++                }
++                finally { if(created) File.Delete(temporary); }
++                _count++;
++                _bytes+=Math.Max(4096,length);
++                _written++;
++            }
++
++            public bool TryRestore(GuestCodeAndCbData?[] input, ShaderSpecializationState state, int index, bool compute,
++                                   out ProgramCompilation result)
++            {
++                result=default;
++                try
++                {
++                    var key=Address(input,state,compute);
++                    var p=new Pending{Key=key,Path=Path.Combine(_folder,Convert.ToHexString(key)+".mslcache"),
++                        Input=input,Original=state,IsCompute=compute};
++                    _pending[index]=p;
++                    if(File.Exists(p.Path))
++                    {
++                        result=Read(p,index);
++                        p.Hit=true;
++                        Interlocked.Increment(ref _hits);
++                        return true;
++                    }
++                }
++                catch(Exception e) when (e is not OutOfMemoryException) { Interlocked.Increment(ref _rejected); }
++                Interlocked.Increment(ref _misses);
++                return false;
++            }
++
++            public void Capture(ProgramCompilation compiled)
++            {
++                if(_pending.TryGetValue(compiled.ProgramIndex,out var p) && !p.Hit)
++                    p.Output=compiled;
++            }
++
++            public void Complete(int index)
++            {
++                if(!_pending.TryRemove(index,out var p) || p.Hit)return;
++                try { Store(p); }
++                catch(Exception e) when (e is not OutOfMemoryException) { _failedWrites++; }
++            }
++
++            public bool Retry(int index,ParallelDiskCacheLoader loader)
++            {
++                if(!_pending.TryGetValue(index,out var p) || !p.Hit)return false;
++                p.Hit=false;
++                _retries++;
++                loader.RecompileFromGuestCode(p.Input,p.Original,index,p.IsCompute,allowRestore:false);
++                return true;
++            }
++
++            public void Forget(int index) => _pending.TryRemove(index,out _);
++            public void Report()
++            {
++                _pending.Clear();
++                Logger.Info?.Print(LogClass.Gpu,$"Metal source reuse: hits={_hits} misses={_misses} stored={_written} rejected={_rejected} retries={_retries} failedWrites={_failedWrites}");
++            }
++        }
++    }
++}
