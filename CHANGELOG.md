@@ -2,6 +2,7 @@
 
 [Find the right download](smash-couch/downloads/) · [Full controller guide](smash-couch/CONTROLLERS.md)
 
+- **59.0.4** — [Launcher source with a progress library, save protection, reuse of prepared graphics, controller fixes and faster startup checks](smash-couch/releases/59.0.4/). Source only; no app download.
 - **59.0.0 preview** — [One Mac download with a built-in player, guided setup and separate saves](smash-couch/HOW-TO-USE.md).
 - **58.9.2** — [Switch 2 support, original right Joy-Con improvements, clearer prompts and automatic save backups](smash-couch/releases/58.9.2/). Requires r24-named.
 - **58.4.0** — [First launcher ZIP and revised frame timing](smash-couch/releases/58.4.0/). Requires r21.

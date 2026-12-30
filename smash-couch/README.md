@@ -6,6 +6,7 @@
 
 | Version | What it includes |
 |---|---|
+| [59.0.4](releases/59.0.4/) | Launcher source only, no app download |
 | [59.0.0 preview](releases/59.0.0/) | Mac app with guided setup and its own player and saves |
 | [58.9.2](releases/58.9.2/) | Older launcher only, requires r24-named |
 | [58.4.0](releases/58.4.0/) | Older launcher only, requires r21 |
